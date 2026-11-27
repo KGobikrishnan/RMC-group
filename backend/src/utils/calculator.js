@@ -65,8 +65,9 @@ export function calculateCivilEstimateComplete(data, rates) {
     const pccCft = footingL * footingB * pccDepth * nos;
     const footingConcreteCft = footingL * footingB * footingD * nos;
     const colConcreteCft = colL * colB * colD * nos;
-    // Backfilling = Excavation Volume - (PCC Volume + Footing Concrete Volume + Column Concrete Volume)
-    const backfillingCft = Math.max(0, excavationCft - (pccCft + footingConcreteCft + colConcreteCft));
+    // Backfilling uses the column shaft through the full excavation depth
+    const colInPitCft = colL * colB * depth * nos;
+    const backfillingCft = Math.max(0, excavationCft - (pccCft + footingConcreteCft + colInPitCft));
 
     totalColumnsCount += nos;
     totalExcavationCft += excavationCft;
@@ -302,21 +303,25 @@ export function calculateCivilEstimateComplete(data, rates) {
     return { ...r, length: l, breadth: b, height: h, ceilingArea, wallArea };
   });
 
-  // Inner Wall Plaster Area (1:6) = Wall Area (2*(L+B)*H) = 3115 sq.ft
-  const netInnerPlasteringSqft = Math.max(0, totalInnerWallGrossSqft - (Number(plastering?.innerDeductionsSqft) || 0));
+  const singleSidePlasterDeductionSqft = (Number(plastering?.innerDeductionsSqft) || 0) / 2;
+
+  // Inner Wall Plaster Area (1:6) = Gross Inner Wall - Half of 2-sided deductions
+  const netInnerPlasteringSqft = Math.max(0, totalInnerWallGrossSqft - singleSidePlasterDeductionSqft);
 
   // Outer Plastering Surfaces (Building outer 122*13.5 + Parapet 132*4 + Sunshade 22.5*2.25*2) = 2276.25 sq.ft
   const rawOuter = plastering?.outerSurfaces || [];
-  let totalOuterPlasteringSqft = 0;
+  let grossOuterPlasteringSqft = 0;
 
   const itemizedOuterSurfaces = rawOuter.map((o) => {
     const l = Number(o.length) || 0;
     const h = Number(o.height) || 0;
     const mult = Number(o.multiplier) || 0;
     const area = l * h * mult;
-    totalOuterPlasteringSqft += area;
+    grossOuterPlasteringSqft += area;
     return { ...o, length: l, height: h, multiplier: mult, area };
   });
+
+  const totalOuterPlasteringSqft = Math.max(0, grossOuterPlasteringSqft - singleSidePlasterDeductionSqft);
 
   // Plastering Materials from BOQ Rows 14, 15, 16:
   // Ceiling Plaster (1:3 Mortar): Cement = ((808 * 0.05)/35.314) * 11.08 = 12.676 bags, P-Sand = Cement * 4.0 = 50.703 CFT
@@ -411,23 +416,30 @@ export function calculateCivilEstimateComplete(data, rates) {
   
   // Calculate dynamic room areas from plastering.rooms if user altered rooms:
   const roomsList = plastering?.rooms || [];
-  const hallRoom = roomsList.find(r => /hall/i.test(r.name)) || {};
+  const hallRooms = roomsList.filter(r => /hall/i.test(r.name));
   const bedRooms = roomsList.filter(r => /bed/i.test(r.name));
-  const poojaRoom = roomsList.find(r => /pooja/i.test(r.name)) || {};
-  const kitchenRoom = roomsList.find(r => /kitchen/i.test(r.name)) || {};
-  const toiletRooms = roomsList.filter(r => /toilet|bath/i.test(r.name));
-  const porticoRoom = roomsList.find(r => /portico|parking/i.test(r.name)) || {};
+  const poojaRooms = roomsList.filter(r => /pooja/i.test(r.name));
+  const kitchenRooms = roomsList.filter(r => /kitchen/i.test(r.name));
+  const toiletRooms = roomsList.filter(r => /toilet|toielt|bath/i.test(r.name));
+  const porticoRooms = roomsList.filter(r => /portico|parking/i.test(r.name));
+  const counterRooms = roomsList.filter(r => /counter/i.test(r.name));
 
-  const dynFlooringSqft = ((Number(hallRoom.length)||0)*(Number(hallRoom.breadth)||0)) +
-    bedRooms.reduce((acc, r) => acc + ((Number(r.length)||0)*(Number(r.breadth)||0)), 0) +
-    ((Number(poojaRoom.length)||0)*(Number(poojaRoom.breadth)||0)) +
-    ((Number(kitchenRoom.length)||0)*(Number(kitchenRoom.breadth)||0));
+  const sumArea = (arr) => arr.reduce((acc, r) => acc + ((Number(r.length) || 0) * (Number(r.breadth) || 0)), 0);
 
-  const dynBathroomFloorSqft = toiletRooms.reduce((acc, r) => acc + ((Number(r.length)||0)*(Number(r.breadth)||0)), 0);
-  const dynParkingSqft = ((Number(porticoRoom.length)||0)*(Number(porticoRoom.breadth)||0));
-  const dynKitchenWallSqft = ((Number(kitchenRoom.length)||0) + (Number(kitchenRoom.breadth)||0)) > 0 ? ((Number(kitchenRoom.length)||10) * 4) : 0;
-  const dynBathroomWallSqft = toiletRooms.reduce((acc, r) => acc + (2 * ((Number(r.length)||0) + (Number(r.breadth)||0)) * 7), 0); // 7ft dadoing
-  const dynCountertopSqft = ((Number(kitchenRoom.length)||0) * (Number(kitchenRoom.breadth)||0) > 0) ? 60 : 0;
+  const dynFlooringSqft = sumArea(hallRooms) + sumArea(bedRooms) + sumArea(poojaRooms) + sumArea(kitchenRooms);
+  const flooringRooms = [...hallRooms, ...bedRooms, ...poojaRooms, ...kitchenRooms];
+  const flooringPerimeterSum = flooringRooms.reduce((acc, r) => acc + (2 * ((Number(r.length) || 0) + (Number(r.breadth) || 0))), 0);
+  const dynBathroomFloorSqft = sumArea(toiletRooms);
+  const dynParkingSqft = sumArea(porticoRooms);
+  const dynKitchenWallSqft = counterRooms.length > 0
+    ? counterRooms.reduce((acc, r) => acc + ((Number(r.length) || 0) * 4), 0)
+    : kitchenRooms.reduce((acc, r) => acc + ((Number(r.length) || 0) * 4), 0);
+  const dynBathroomWallSqft = toiletRooms.reduce((acc, r) => {
+    const h = r.height !== undefined && r.height !== null && r.height !== '' ? Number(r.height) : 10;
+    return acc + (2 * ((Number(r.length) || 0) + (Number(r.breadth) || 0)) * h);
+  }, 0);
+  const dynSkirtingRft = flooringPerimeterSum > 0 ? ((flooringPerimeterSum / 4) * 1.33) : 0;
+  const dynCountertopSqft = counterRooms.length > 0 ? (sumArea(counterRooms) * 1.5) : (sumArea(kitchenRooms) > 0 ? 60 : 0);
 
   const tileFlooringSqft = (tilesInput?.isFlooringManual && tilesInput.flooringArea !== undefined && tilesInput.flooringArea !== '') 
     ? Number(tilesInput.flooringArea) 
@@ -451,11 +463,11 @@ export function calculateCivilEstimateComplete(data, rates) {
 
   const tileSkirtingRft = (tilesInput?.isSkirtingManual && tilesInput.skirtingLength !== undefined && tilesInput.skirtingLength !== '') 
     ? Number(tilesInput.skirtingLength) 
-    : (dynFlooringSqft > 0 ? (dynFlooringSqft / 6.17) : (Number(tilesInput?.skirtingLength) || 0));
+    : (dynSkirtingRft > 0 ? dynSkirtingRft : (Number(tilesInput?.skirtingLength) || 0));
 
-  const tileCountertopSqft = (tilesInput.countertopArea !== undefined && tilesInput.countertopArea !== '') 
+  const tileCountertopSqft = (tilesInput?.isCountertopManual && tilesInput.countertopArea !== undefined && tilesInput.countertopArea !== '') 
     ? Number(tilesInput.countertopArea) 
-    : 0;
+    : (dynCountertopSqft > 0 ? dynCountertopSqft : (Number(tilesInput?.countertopArea) || 0));
 
   // Tile Material Costs (Supply)
   const tileFlooringMatCost = tileFlooringSqft * (rates.rateFlooringTile ?? 60);

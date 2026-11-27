@@ -40,14 +40,6 @@ import { calculateCivilEstimateComplete } from '../utils/calculator';
 import { DEFAULT_RATES } from '../data/initialData';
 
 export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProject }) {
-  if (!project) return null;
-
-  const estimateData = project.estimate_data || project.estimateData || {};
-  const rates = { ...DEFAULT_RATES, ...(project.schedule_rates || project.scheduleRates || {}) };
-  
-  // Recalculate using audited engine to ensure 100% precision
-  const estimate = calculateCivilEstimateComplete(estimateData, rates);
-
   const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'sections' | 'boq' | 'materials'
   const [openSections, setOpenSections] = useState({
     'sec-1': true,
@@ -66,6 +58,14 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
     'sec-14': false,
     'sec-15': false,
   });
+
+  if (!project) return null;
+
+  const estimateData = project.estimate_data || project.estimateData || {};
+  const rates = { ...DEFAULT_RATES, ...(project.schedule_rates || project.scheduleRates || {}) };
+  
+  // Recalculate using audited engine to ensure 100% precision
+  const estimate = calculateCivilEstimateComplete(estimateData, rates);
 
   const toggleSection = (id) => {
     setOpenSections(prev => ({ ...prev, [id]: !prev[id] }));

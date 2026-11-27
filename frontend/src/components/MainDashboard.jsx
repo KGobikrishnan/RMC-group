@@ -16,13 +16,30 @@ import {
   Paintbrush,
   Compass,
   Plus,
+  Users,
+  FolderGit2,
 } from 'lucide-react';
+import { fetchProjects, fetchClients } from '../api/rmcApi';
 
 export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scrollToModule, updateProjectInfo }) {
   const [isEditingInfo, setIsEditingInfo] = useState(false);
   const [clientName, setClientName] = useState(data.builtup?.clientName || data.projectInfo?.clientName || '');
   const [siteLocation, setSiteLocation] = useState(data.builtup?.siteLocation || data.projectInfo?.siteLocation || '');
   const [contactNumber, setContactNumber] = useState(data.projectInfo?.contactNumber || '');
+  const [dbProjects, setDbProjects] = useState([]);
+  const [dbClients, setDbClients] = useState([]);
+
+  useEffect(() => {
+    let mounted = true;
+    Promise.all([fetchProjects(), fetchClients()])
+      .then(([projRes, clientRes]) => {
+        if (!mounted) return;
+        if (projRes?.success && Array.isArray(projRes.data)) setDbProjects(projRes.data);
+        if (clientRes?.success && Array.isArray(clientRes.data)) setDbClients(clientRes.data);
+      })
+      .catch(() => { /* keep empty on offline */ });
+    return () => { mounted = false; };
+  }, []);
 
   const totalCost = estimate?.grandTotalCost || 0;
   const margin = Number(rates?.contractorMarginPct ?? 12);
@@ -104,21 +121,43 @@ export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scro
     highlight: p.cost > 0 && p.cost === maxPhaseCost,
   }));
 
-  const simTotal = directCivil * (1 + simMargin / 100);
-  const simProfit = simTotal - directCivil;
-  const simRate = totalBuiltup > 0 ? simTotal / totalBuiltup : 0;
+  const portfolioTotalValue = dbProjects.reduce((sum, p) => sum + (Number(p.total_cost) || 0), 0);
+  const portfolioTotalSqft = dbProjects.reduce((sum, p) => sum + (Number(p.total_builtup_sqft) || 0), 0);
+  const portfolioAvgRate = portfolioTotalSqft > 0 ? portfolioTotalValue / portfolioTotalSqft : 0;
+
+  const hasActiveEstimate = totalCost > 0;
+  const effectiveTotalCost = hasActiveEstimate ? totalCost : portfolioTotalValue;
+  const effectiveDirectCost = hasActiveEstimate ? directCivil : portfolioTotalValue / (1 + margin / 100);
+  const effectiveBuiltup = hasActiveEstimate ? totalBuiltup : portfolioTotalSqft;
+
+  const simTotal = effectiveDirectCost * (1 + simMargin / 100);
+  const simProfit = simTotal - effectiveDirectCost;
+  const simRate = effectiveBuiltup > 0 ? simTotal / effectiveBuiltup : 0;
+
+  const projectBars = dbProjects.slice(0, 6).map((p, idx) => {
+    const val = Number(p.total_cost) || 0;
+    const maxVal = Math.max(...dbProjects.map((x) => Number(x.total_cost) || 0), 1);
+    return {
+      label: (p.title || `P${idx + 1}`).split(' ').slice(0, 2).join(' '),
+      pct: val > 0 ? Math.max(20, Math.round((val / maxVal) * 100)) : 12,
+      active: val > 0,
+      highlight: val > 0 && val === maxVal,
+      amount: formatCompactInr(val),
+    };
+  });
+  const displayBars = hasActiveEstimate ? phaseBars : (projectBars.length > 0 ? projectBars : phaseBars);
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-6 pt-2 pb-8">
       {/* Top Header + Compact Client Chip Row */}
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-              Project Overview
+              Business Overview
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
-              Plan, estimate, and track civil BOQ & material costs with live Excel precision.
+              Live portfolio metrics from PostgreSQL along with active estimate analytics.
             </p>
           </div>
           <div className="flex items-center gap-2.5">
@@ -143,11 +182,11 @@ export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scro
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 font-semibold">
             <User className="w-3.5 h-3.5 text-emerald-700" />
-            {clientName || 'Er. Gobi Krishnan'}
+            {clientName || 'Active Workspace'}
           </span>
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 font-semibold">
             <MapPin className="w-3.5 h-3.5 text-emerald-700" />
-            {siteLocation || 'Kallalagar Nagar, Theni Road'}
+            {siteLocation || 'Site not set'}
           </span>
           {contactNumber ? (
             <button
@@ -209,44 +248,62 @@ export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scro
         )}
       </div>
 
-      {/* Row 1: 4-Card KPI Strip (Donezo Hero Card + 3 Clean White Cards) */}
+      {/* Row 1: 4-Card Business KPI Strip (Live from PostgreSQL) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div
-          onClick={() => setActiveTab && setActiveTab('boq')}
+          onClick={() => setActiveTab && setActiveTab('projects')}
           className="p-5 rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-700 text-white shadow-md cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[148px]"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-emerald-100">Total Project Estimate</span>
+            <span className="text-xs font-semibold text-emerald-100">Total Estimation Value</span>
             <span className="w-7 h-7 rounded-full bg-white text-emerald-900 flex items-center justify-center">
               <ArrowUpRight className="w-4 h-4" />
             </span>
           </div>
-          <div className="text-3xl font-black tracking-tight tabular-nums mt-2" title={`₹ ${Math.round(totalCost).toLocaleString('en-IN')}`}>
-            {formatCompactInr(animatedTotal)}
+          <div className="text-3xl font-black tracking-tight tabular-nums mt-2" title={`₹ ${Math.round(portfolioTotalValue).toLocaleString('en-IN')}`}>
+            {formatCompactInr(portfolioTotalValue)}
           </div>
           <div className="flex items-center gap-2 mt-2 text-[11px] text-emerald-100">
             <span className="px-1.5 py-0.5 rounded bg-white/15 font-bold tabular-nums">
-              ₹{Math.round(ratePerSqft).toLocaleString('en-IN')}/sq.ft
+              Avg ₹{Math.round(portfolioAvgRate).toLocaleString('en-IN')}/sq.ft
             </span>
-            <span>{margin}% Markup Incl.</span>
+            <span>Across {dbProjects.length} Projects</span>
           </div>
         </div>
 
         <div
-          onClick={() => scrollToModule && scrollToModule('sec1')}
+          onClick={() => setActiveTab && setActiveTab('projects')}
           className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[148px]"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-600">Contract Plinth Area</span>
-            <span className="w-7 h-7 rounded-full border border-slate-200 text-slate-700 flex items-center justify-center">
-              <ArrowUpRight className="w-4 h-4" />
+            <span className="text-xs font-semibold text-slate-600">Total Projects</span>
+            <span className="w-7 h-7 rounded-full border border-slate-200 text-emerald-700 flex items-center justify-center">
+              <FolderGit2 className="w-4 h-4" />
             </span>
           </div>
           <div className="text-3xl font-black text-slate-900 tracking-tight tabular-nums mt-2">
-            {gfArea.toLocaleString('en-IN')} <span className="text-base font-bold text-slate-500">Sq.ft</span>
+            {dbProjects.length} <span className="text-base font-bold text-slate-500">Projects</span>
           </div>
           <div className="text-[11px] text-slate-500 mt-2">
-            Total Built-Up: <span className="font-bold text-slate-700 tabular-nums">{totalBuiltup.toLocaleString('en-IN')} Sq.ft</span>
+            Total Area: <span className="font-bold text-slate-700 tabular-nums">{Math.round(portfolioTotalSqft).toLocaleString('en-IN')} Sq.ft</span>
+          </div>
+        </div>
+
+        <div
+          onClick={() => setActiveTab && setActiveTab('clients')}
+          className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[148px]"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-600">Total Clients</span>
+            <span className="w-7 h-7 rounded-full border border-slate-200 text-emerald-700 flex items-center justify-center">
+              <Users className="w-4 h-4" />
+            </span>
+          </div>
+          <div className="text-3xl font-black text-slate-900 tracking-tight tabular-nums mt-2">
+            {dbClients.length} <span className="text-base font-bold text-slate-500">Clients</span>
+          </div>
+          <div className="text-[11px] text-slate-500 mt-2">
+            Active CRM Directory
           </div>
         </div>
 
@@ -255,49 +312,68 @@ export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scro
           className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[148px]"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-600">Direct Construction Cost</span>
+            <span className="text-xs font-semibold text-slate-600">Active Workspace</span>
             <span className="w-7 h-7 rounded-full border border-slate-200 text-slate-700 flex items-center justify-center">
               <ArrowUpRight className="w-4 h-4" />
             </span>
           </div>
-          <div className="text-3xl font-black text-slate-900 tracking-tight tabular-nums mt-2" title={`₹ ${Math.round(directCivil).toLocaleString('en-IN')}`}>
-            {formatCompactInr(directCivil)}
+          <div className="text-3xl font-black text-emerald-700 tracking-tight tabular-nums mt-2" title={`₹ ${Math.round(totalCost).toLocaleString('en-IN')}`}>
+            {formatCompactInr(animatedTotal)}
           </div>
           <div className="text-[11px] text-slate-500 mt-2">
-            Base Material + Labour
-          </div>
-        </div>
-
-        <div
-          onClick={() => setActiveTab && setActiveTab('cost')}
-          className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[148px]"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-600">Contractor Profit Yield</span>
-            <span className="w-7 h-7 rounded-full border border-slate-200 text-slate-700 flex items-center justify-center">
-              <ArrowUpRight className="w-4 h-4" />
-            </span>
-          </div>
-          <div className="text-3xl font-black text-emerald-700 tracking-tight tabular-nums mt-2" title={`₹ ${Math.round(profitMarkup).toLocaleString('en-IN')}`}>
-            +{formatCompactInr(profitMarkup)}
-          </div>
-          <div className="text-[11px] text-slate-500 mt-2">
-            {margin}% Contractor Margin
+            {totalBuiltup.toLocaleString('en-IN')} Sq.ft • {margin}% Margin
           </div>
         </div>
       </div>
 
+      {/* Recent Projects Strip (Live from PostgreSQL) */}
+      {dbProjects.length > 0 && (
+        <div className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-slate-900">Recent Estimates (PostgreSQL)</h3>
+            <button
+              onClick={() => setActiveTab && setActiveTab('projects')}
+              className="text-xs font-bold text-emerald-700 hover:underline"
+            >
+              View All Projects →
+            </button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {dbProjects.slice(0, 3).map((proj) => (
+              <div
+                key={proj.id}
+                onClick={() => setActiveTab && setActiveTab('projects')}
+                className="p-3.5 rounded-2xl bg-slate-50/80 hover:bg-emerald-50/50 border border-slate-200/80 hover:border-emerald-300 cursor-pointer transition-all flex items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-slate-900 truncate">{proj.title}</div>
+                  <div className="text-[11px] text-slate-500 truncate">{proj.client_name || 'Client'} • {Math.round(Number(proj.total_builtup_sqft) || 0)} Sq.ft</div>
+                </div>
+                <div className="text-right shrink-0">
+                  <div className="text-xs font-black text-emerald-700 tabular-nums">{formatCompactInr(Number(proj.total_cost) || 0)}</div>
+                  <div className="text-[10px] text-slate-400 tabular-nums">₹{Math.round(Number(proj.rate_per_sqft) || 0)}/sq.ft</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Row 2: Bento Grid (Analytics Pill Chart + Payment Stepper + Specified Materials) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Phase Analytics Pill Chart */}
+        {/* Phase / Project Analytics Pill Chart */}
         <div className="lg:col-span-5 p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-bold text-slate-900">Phase Cost Analytics</h3>
-            <span className="text-[11px] font-semibold text-slate-500">BOQ Split</span>
+            <h3 className="text-sm font-bold text-slate-900">
+              {hasActiveEstimate ? 'Phase Cost Analytics' : 'Project Value Comparison'}
+            </h3>
+            <span className="text-[11px] font-semibold text-slate-500">
+              {hasActiveEstimate ? 'BOQ Split' : 'PostgreSQL Live'}
+            </span>
           </div>
           <div className="flex items-end justify-between gap-2.5 h-36 px-2">
-            {phaseBars.map((bar) => (
-              <div key={bar.label} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
+            {displayBars.map((bar) => (
+              <div key={bar.label} className="flex-1 flex flex-col items-center gap-2 h-full justify-end min-w-0" title={bar.amount || ''}>
                 <div
                   className={`w-full max-w-[34px] rounded-full transition-all ${
                     bar.highlight
@@ -308,7 +384,7 @@ export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scro
                   }`}
                   style={{ height: `${bar.pct}%` }}
                 />
-                <span className="text-[11px] font-semibold text-slate-500">{bar.label}</span>
+                <span className="text-[10px] font-semibold text-slate-500 truncate w-full text-center">{bar.label}</span>
               </div>
             ))}
           </div>
@@ -317,7 +393,9 @@ export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scro
         {/* Payment Milestones Horizontal Stepper */}
         <div className="lg:col-span-4 p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm flex flex-col justify-between space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900">Payment Milestones</h3>
+            <h3 className="text-sm font-bold text-slate-900">
+              {hasActiveEstimate ? 'Payment Milestones' : 'Pipeline Cashflow Split'}
+            </h3>
             <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
               4 Stages
             </span>
@@ -333,7 +411,7 @@ export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scro
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-slate-700">{stage.name} ({stage.pct}%)</span>
                   <span className="font-bold text-slate-900 tabular-nums">
-                    {formatCompactInr((totalCost * stage.pct) / 100)}
+                    {formatCompactInr((effectiveTotalCost * stage.pct) / 100)}
                   </span>
                 </div>
                 <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">

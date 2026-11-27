@@ -246,7 +246,7 @@ export function FootingModule({ footings, updateFootings, estimate }) {
                     (
                       (f.footingL * f.footingB * f.pccDepth * f.nos) +
                       (f.footingL * f.footingB * f.footingD * f.nos) +
-                      (f.nos * f.colL * f.colB * f.colD)
+                      (f.nos * f.colL * f.colB * f.depth)
                     )
                   );
               const rowBackfill = (Number(rawBackfill) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -1250,7 +1250,7 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate }) {
                     />
                   </td>
                   <td className="py-2 px-3 text-right font-bold text-amber-600">
-                    - {format2Dec(op.deductionCft)} CFT
+                    - {format2Dec((Number(op.nos) || 0) * (Number(op.width) || 0) * (Number(op.thickness) || 0) * (Number(op.height) || 0))} CFT
                   </td>
                   <td className="py-2 px-3 text-center">
                     <button
@@ -1427,7 +1427,7 @@ export function PlasteringModule({ plastering, updatePlastering, estimate }) {
                 {format2Dec(estimate.totalCeilingSqft)} Sq.ft (Ceiling)
               </td>
               <td className="py-2.5 px-3 text-right font-black text-slate-900">
-                {format2Dec(estimate.netInnerPlasteringSqft)} Sq.ft (Wall Area)
+                {format2Dec(estimate.totalInnerWallGrossSqft)} Sq.ft (Wall Area)
               </td>
               <td></td>
             </tr>
@@ -1444,10 +1444,32 @@ export function PlasteringModule({ plastering, updatePlastering, estimate }) {
         <div>
           <span className="text-slate-500 font-medium">Inner Wall Plaster (1:6): </span>
           <span className="font-extrabold text-slate-800">{format2Dec(estimate?.netInnerPlasteringSqft || 0)} Sq.ft</span>
+          {(Number(plastering?.innerDeductionsSqft) || 0) > 0 && (
+            <span className="text-[11px] text-slate-500 ml-1">
+              ({format2Dec(estimate?.totalInnerWallGrossSqft || 0)} − {format2Dec((Number(plastering?.innerDeductionsSqft) || 0) / 2)})
+            </span>
+          )}
         </div>
         <div>
           <span className="text-slate-500 font-medium">Outer Wall Plaster (1:6): </span>
           <span className="font-extrabold text-slate-800">{format2Dec(estimate?.totalOuterPlasteringSqft || 0)} Sq.ft</span>
+          {(Number(plastering?.innerDeductionsSqft) || 0) > 0 && (
+            <span className="text-[11px] text-slate-500 ml-1">
+              (− {format2Dec((Number(plastering?.innerDeductionsSqft) || 0) / 2)})
+            </span>
+          )}
+        </div>
+        <div>
+          <span className="text-slate-500 font-medium">Total Inner Plastering: </span>
+          <span className="font-black text-emerald-700">
+            {format2Dec((estimate?.totalCeilingSqft || 0) + (estimate?.netInnerPlasteringSqft || 0))} Sq.ft
+          </span>
+        </div>
+        <div>
+          <span className="text-slate-500 font-medium">Total Outer Plastering: </span>
+          <span className="font-black text-indigo-700">
+            {format2Dec(estimate?.totalOuterPlasteringSqft || 0)} Sq.ft
+          </span>
         </div>
         <div>
           <span className="text-slate-500 font-medium">Total Plastering: </span>
@@ -1778,11 +1800,39 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
 export function TilesModule({ tiles, updateTiles, estimate }) {
   const currentData = tiles || {};
 
+  const MANUAL_FLAGS = {
+    flooringArea: 'isFlooringManual',
+    bathroomFloorArea: 'isBathroomFloorManual',
+    parkingArea: 'isParkingManual',
+    kitchenWallArea: 'isKitchenWallManual',
+    bathroomWallArea: 'isBathroomWallManual',
+    skirtingLength: 'isSkirtingManual',
+    countertopArea: 'isCountertopManual',
+  };
+
   const handleChange = (field, val) => {
+    const manualKey = MANUAL_FLAGS[field];
     updateTiles({
       ...currentData,
-      [field]: val === '' ? '' : (isNaN(val) ? val : parseFloat(val))
+      [field]: val === '' ? '' : (isNaN(val) ? val : parseFloat(val)),
+      ...(manualKey ? { [manualKey]: true } : {}),
     });
+  };
+
+  const handleResetAuto = (field) => {
+    const manualKey = MANUAL_FLAGS[field];
+    updateTiles({
+      ...currentData,
+      ...(manualKey ? { [manualKey]: false } : {}),
+    });
+  };
+
+  const getVal = (field, estVal) => {
+    const manualKey = MANUAL_FLAGS[field];
+    if (manualKey && currentData[manualKey] && currentData[field] !== undefined) {
+      return currentData[field];
+    }
+    return Math.round((Number(estVal) || 0) * 100) / 100;
   };
 
   return (
@@ -1807,103 +1857,47 @@ export function TilesModule({ tiles, updateTiles, estimate }) {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
-          <label className="text-xs font-semibold text-slate-600 block mb-1">
-            General Flooring Area (Sq.ft)
-          </label>
-          <input
-            type="number"
-            step="0.1"
-            value={currentData.flooringArea ?? 0}
-            onChange={(e) => handleChange('flooringArea', e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none"
-          />
-          <span className="text-[10px] text-slate-400 block mt-1">Vitrified tiles @ ₹60/sq.ft</span>
-        </div>
-
-        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
-          <label className="text-xs font-semibold text-slate-600 block mb-1">
-            Bathroom Flooring Area (Sq.ft)
-          </label>
-          <input
-            type="number"
-            step="0.1"
-            value={currentData.bathroomFloorArea ?? 0}
-            onChange={(e) => handleChange('bathroomFloorArea', e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none"
-          />
-          <span className="text-[10px] text-slate-400 block mt-1">Anti-skid ceramic @ ₹50/sq.ft</span>
-        </div>
-
-        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
-          <label className="text-xs font-semibold text-slate-600 block mb-1">
-            Parking / Balcony Tiles (Sq.ft)
-          </label>
-          <input
-            type="number"
-            step="0.1"
-            value={currentData.parkingArea ?? 0}
-            onChange={(e) => handleChange('parkingArea', e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none"
-          />
-          <span className="text-[10px] text-slate-400 block mt-1">Heavy-duty exterior tiles @ ₹50/sq.ft</span>
-        </div>
-
-        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
-          <label className="text-xs font-semibold text-slate-600 block mb-1">
-            Kitchen Wall Dadoing (Sq.ft)
-          </label>
-          <input
-            type="number"
-            step="0.1"
-            value={currentData.kitchenWallArea ?? 0}
-            onChange={(e) => handleChange('kitchenWallArea', e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none"
-          />
-          <span className="text-[10px] text-slate-400 block mt-1">Glazed ceramic dadoing @ ₹50/sq.ft</span>
-        </div>
-
-        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
-          <label className="text-xs font-semibold text-slate-600 block mb-1">
-            Bathroom Wall Dadoing (Sq.ft)
-          </label>
-          <input
-            type="number"
-            step="0.1"
-            value={currentData.bathroomWallArea ?? 0}
-            onChange={(e) => handleChange('bathroomWallArea', e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none"
-          />
-          <span className="text-[10px] text-slate-400 block mt-1">Full 7ft wall dadoing @ ₹50/sq.ft</span>
-        </div>
-
-        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
-          <label className="text-xs font-semibold text-slate-600 block mb-1">
-            Tile Skirting (RFT)
-          </label>
-          <input
-            type="number"
-            step="0.1"
-            value={currentData.skirtingLength ?? 0}
-            onChange={(e) => handleChange('skirtingLength', e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none"
-          />
-          <span className="text-[10px] text-slate-400 block mt-1">4" border skirting @ ₹60/rft</span>
-        </div>
-
-        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
-          <label className="text-xs font-semibold text-slate-600 block mb-1">
-            Kitchen Granite Countertop (Sq.ft)
-          </label>
-          <input
-            type="number"
-            step="0.1"
-            value={currentData.countertopArea ?? 0}
-            onChange={(e) => handleChange('countertopArea', e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none"
-          />
-          <span className="text-[10px] text-slate-400 block mt-1">Polished Jet Black Granite @ ₹160/sq.ft</span>
-        </div>
+        {[
+          { field: 'flooringArea', label: 'General Flooring Area (Sq.ft)', est: estimate?.tileFlooringSqft, note: 'Auto from Hall, Bedrooms, Pooja & Kitchen' },
+          { field: 'bathroomFloorArea', label: 'Bathroom Flooring Area (Sq.ft)', est: estimate?.tileBathroomFloorSqft, note: 'Auto from Toilet 1 & 2' },
+          { field: 'parkingArea', label: 'Parking / Balcony Tiles (Sq.ft)', est: estimate?.tileParkingSqft, note: 'Auto from Portico' },
+          { field: 'kitchenWallArea', label: 'Kitchen Wall Dadoing (Sq.ft)', est: estimate?.tileKitchenWallSqft, note: 'Auto from Kitchen Length × 4 ft' },
+          { field: 'bathroomWallArea', label: 'Bathroom Wall Dadoing (Sq.ft)', est: estimate?.tileBathroomWallSqft, note: 'Auto from Toilet Walls' },
+          { field: 'skirtingLength', label: 'Tile Skirting (RFT)', est: estimate?.tileSkirtingRft, note: 'Auto 4" border skirting' },
+          { field: 'countertopArea', label: 'Kitchen Granite Countertop (Sq.ft)', est: estimate?.tileCountertopSqft, note: 'Auto from Counter Slab' },
+        ].map((item) => {
+          const isManual = Boolean(currentData[MANUAL_FLAGS[item.field]]);
+          return (
+            <div key={item.field} className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
+              <div className="flex items-center justify-between gap-1 mb-1">
+                <label className="text-xs font-semibold text-slate-600 block">
+                  {item.label}
+                </label>
+                {!isManual ? (
+                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded shrink-0">
+                    Auto 🔗
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => handleResetAuto(item.field)}
+                    className="text-[10px] font-bold text-slate-500 hover:text-emerald-700 underline shrink-0"
+                  >
+                    Reset 🔗
+                  </button>
+                )}
+              </div>
+              <input
+                type="number"
+                step="0.1"
+                value={getVal(item.field, item.est)}
+                onChange={(e) => handleChange(item.field, e.target.value)}
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none"
+              />
+              <span className="text-[10px] text-slate-400 block mt-1">{item.note}</span>
+            </div>
+          );
+        })}
       </div>
 
       {/* Module 8 Results Strip */}
@@ -1911,13 +1905,13 @@ export function TilesModule({ tiles, updateTiles, estimate }) {
         <div>
           <span className="text-slate-500 font-medium">Total Tiles Flooring: </span>
           <span className="font-extrabold text-amber-600">
-            {format2Dec((Number(currentData.flooringArea ?? 0)) + (Number(currentData.bathroomFloorArea ?? 0)) + (Number(currentData.parkingArea ?? 0)))} Sq.ft
+            {format2Dec((estimate?.tileFlooringSqft || 0) + (estimate?.tileBathroomFloorSqft || 0) + (estimate?.tileParkingSqft || 0))} Sq.ft
           </span>
         </div>
         <div>
           <span className="text-slate-500 font-medium">Wall Dadoing: </span>
           <span className="font-extrabold text-orange-600">
-            {format2Dec((Number(currentData.kitchenWallArea ?? 0)) + (Number(currentData.bathroomWallArea ?? 0)))} Sq.ft
+            {format2Dec((estimate?.tileKitchenWallSqft || 0) + (estimate?.tileBathroomWallSqft || 0))} Sq.ft
           </span>
         </div>
         <div>

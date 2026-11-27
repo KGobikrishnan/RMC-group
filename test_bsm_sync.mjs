@@ -1,7 +1,8 @@
 import { calculateCivilEstimateComplete } from './frontend/src/utils/calculator.js';
-import { INITIAL_PROJECT_DATA, DEFAULT_RATES } from './frontend/src/data/initialData.js';
+import { DEFAULT_RATES } from './frontend/src/data/initialData.js';
+import { BLANK_PROJECT_DATA } from './frontend/src/data/blankProjectData.js';
 
-const testData = JSON.parse(JSON.stringify(INITIAL_PROJECT_DATA));
+const testData = JSON.parse(JSON.stringify(BLANK_PROJECT_DATA));
 // Change Section 4 Basement Masonry Length to 301
 testData.basement.flyashLength = 301;
 
