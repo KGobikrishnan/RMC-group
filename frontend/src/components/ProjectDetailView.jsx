@@ -109,8 +109,8 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
       title: 'Footings & Column Substructure',
       category: 'Foundation',
       cost: Math.round((estimate.footingTotalCost || 0) + (estimate.colTotalCost || 0) + (estimate.pccTotalCost || 0) + (estimate.excavationLabCost || 0) + (estimate.backfillingLabCost || 0)),
-      summary: `${estimate.totalColumnsCount || 8} Columns (${(estimate.totalFootingConcreteCft || 0).toFixed(1)} CFT M20)`,
-      highlight: `${(estimate.footingRebarKg || 0).toFixed(0)} kg Rebar`,
+      summary: `${estimate.totalColumnsCount ?? 0} Columns (${(estimate.totalFootingConcreteCft || 0).toFixed(1)} CFT M20)`,
+      highlight: `${(((estimate.totalFootingConcreteCft || 0) * 0.95) + ((estimate.totalColumnConcreteCft || 0) * 7)).toFixed(0)} kg Rebar`,
       desc: 'Excavation, PCC 1:4:8 bed, trapezoidal footings & column stubs'
     },
     {
@@ -160,7 +160,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
       category: 'RCC Elements',
       cost: Math.round((estimate.sillTotalCost || 0) + (estimate.lintelTotalCost || 0) + (estimate.loftsTotalCost || 0)),
       summary: `${estimate.lintelLen || 0} RFT Lintel + ${estimate.sillLen || 0} RFT Sill`,
-      highlight: `${(estimate.loftsSteelKg || 0 + estimate.lintelSteelKg || 0).toFixed(0)} kg Steel`,
+      highlight: `${((estimate.sillSteelKg || 0) + (estimate.lintelSteelKg || 0) + (estimate.loftsSteelKg || 0)).toFixed(0)} kg Steel`,
       desc: 'Continuous sill band, full perimeter lintel beam and kitchen/room lofts'
     },
     {
@@ -179,7 +179,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
       title: 'Doors & Windows Joinery',
       category: 'Carpentry & UPVC',
       cost: Math.round(estimate.totalJoineryCost || 0),
-      summary: `${estimate.itemizedJoinery?.length || 5} Fixture Types`,
+      summary: `${estimate.itemizedJoinery?.length ?? 0} Fixture Types`,
       highlight: `Teak + UPVC`,
       desc: 'Main Teak door, flush doors, waterproof PVC bathroom doors & UPVC sliding windows'
     },
@@ -209,7 +209,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
       title: 'Staircase Works',
       category: 'Circulation',
       cost: Math.round(estimate.totalStaircaseCost || 0),
-      summary: `${estimate.scStepsCount || 18} Steps + Handrail`,
+      summary: `${estimate.scStepsCount ?? 0} Steps + Handrail`,
       highlight: `Black Granite + SS`,
       desc: 'Brickwork steps, 6" RCC waist slab, granite cladding and SS 304 safety railing'
     },
@@ -220,7 +220,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
       category: 'Services',
       cost: Math.round(estimate.electricalTotalCost || 0),
       summary: `Turnkey Concealed MEP`,
-      highlight: `₹${rates.electricalPlumbingRate || 200}/sq.ft`,
+      highlight: `₹${rates.rateElectricalPlumbing ?? 0}/sq.ft`,
       desc: 'Concealed wiring, modular switches, CPVC water distribution & sanitary fittings'
     },
     {
@@ -239,7 +239,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
       title: 'Site Infrastructure & External',
       category: 'External Works',
       cost: Math.round(estimate.totalAdditionalCost || 0),
-      summary: `${estimate.itemizedAdditional?.length || 8} Site Items`,
+      summary: `${estimate.itemizedAdditional?.length ?? 0} Site Items`,
       highlight: `Sump, Tank, Wall`,
       desc: 'UG Sump, Septic tank, overhead tank stand, compound wall, soakpit, ramp & gate'
     }
@@ -377,7 +377,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
             <Building2 className="w-4 h-4 text-[#0f766e]" />
           </div>
           <div className="text-2xl font-black text-[#17211f] font-mono">
-            {estimate.totalColumnsCount || 8} <span className="text-sm font-semibold text-[#667772]">Columns</span>
+            {estimate.totalColumnsCount ?? 0} <span className="text-sm font-semibold text-[#667772]">Columns</span>
           </div>
           <div className="pt-2 border-t border-[#e2e9e6] flex items-center justify-between text-xs text-[#667772]">
             <span>Floors:</span>

@@ -483,7 +483,8 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
               clientName: p.client_name,
               siteLocation: p.site_address,
               title: p.title,
-              estimateData: p.estimate_data || p.estimateData
+              estimateData: p.estimate_data || p.estimateData,
+              scheduleRates: p.schedule_rates || p.scheduleRates
             });
           }
           if (setActiveTab) setActiveTab('quotation');

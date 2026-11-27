@@ -1,8 +1,7 @@
 import { pool } from '../config/db.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-
-const JWT_SECRET = process.env.JWT_SECRET || 'rmc_super_secret_jwt_key_2026';
+import { getJwtSecret } from '../middleware/authMiddleware.js';
 
 // POST /api/auth/login
 export async function login(req, res) {
@@ -38,7 +37,7 @@ export async function login(req, res) {
     // Generate JWT token
     const token = jwt.sign(
       { id: user.id, username: user.username, role: user.role },
-      JWT_SECRET,
+      getJwtSecret(),
       { expiresIn: '7d' }
     );
 
@@ -68,7 +67,7 @@ export async function getMe(req, res) {
     }
 
     const token = authHeader.split(' ')[1];
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, getJwtSecret());
 
     const result = await pool.query('SELECT id, username, full_name, role FROM users WHERE id = $1', [decoded.id]);
     if (result.rows.length === 0) {

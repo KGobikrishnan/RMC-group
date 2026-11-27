@@ -79,8 +79,8 @@ export async function saveClient(req, res) {
       city || '',
       status || 'Active',
       address || '',
-      JSON.stringify(basicInfo || {}),
-      JSON.stringify(siteAssessment || {})
+      basicInfo !== undefined && basicInfo !== null ? JSON.stringify(basicInfo) : null,
+      siteAssessment !== undefined && siteAssessment !== null ? JSON.stringify(siteAssessment) : null
     ]);
 
     res.json({ success: true, data: result.rows[0] });

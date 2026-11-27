@@ -75,9 +75,7 @@ function loadInitialProjectData() {
   if (saved) {
     try {
       const parsed = JSON.parse(saved);
-      const isOldSample = parsed.builtup?.clientName === 'Er. M. Jahir Hussain Villa'
-        || parsed.builtup?.floors?.some((floor) => Number(floor.length) === 22 && Number(floor.breadth) === 39);
-      if (!isOldSample) return parsed;
+      if (parsed && typeof parsed === 'object') return parsed;
     } catch { /* discard malformed local estimate and start clean */ }
   }
   return JSON.parse(JSON.stringify(BLANK_PROJECT_DATA));
@@ -245,14 +243,19 @@ export default function App() {
         scheduleRates: rates
       });
 
-      if (savedProject.success) setActiveProject(savedProject.data);
-
-      setSaveSuccess(false);
-      setTimeout(() => setSaveSuccess(false), 2000);
+      if (savedProject?.success) {
+        setActiveProject(savedProject.data);
+        setSaveSuccess(true);
+        setTimeout(() => setSaveSuccess(false), 2000);
+      } else {
+        setSaveSuccess(false);
+        console.error('Backend save failed:', savedProject?.error);
+        alert(savedProject?.error || 'Saved locally, but failed to sync to database.');
+      }
     } catch (e) {
       console.error('Failed to save to backend / local storage', e);
-      setSaveSuccess(true);
-      setTimeout(() => setSaveSuccess(false), 2000);
+      setSaveSuccess(false);
+      alert('Saved locally, but failed to connect to backend.');
     }
   };
 

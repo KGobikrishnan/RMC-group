@@ -77,16 +77,19 @@ export async function initDatabase() {
     await pool.query(queryText);
     console.log('PostgreSQL: Schema initialized successfully in database RMC');
 
-    // Seed default admin user (admin / admin123) if not present
-    const checkUser = await pool.query('SELECT id FROM users WHERE username = $1', ['admin']);
-    if (checkUser.rows.length === 0) {
-      const salt = await bcrypt.genSalt(10);
-      const hashedPassword = await bcrypt.hash('admin123', salt);
-      await pool.query(`
-        INSERT INTO users (id, username, password_hash, full_name, role)
-        VALUES ($1, $2, $3, $4, $5)
-      `, ['user_admin_01', 'admin', hashedPassword, 'Er. M. Jahir Hussain', 'admin']);
-      console.log('PostgreSQL: Seeded default admin user (admin / admin123) into database RMC');
+    // Seed default admin user only in non-production when explicitly allowed
+    if (process.env.NODE_ENV !== 'production' && process.env.SEED_DEFAULT_ADMIN !== 'false') {
+      const checkUser = await pool.query('SELECT id FROM users WHERE username = $1', ['admin']);
+      if (checkUser.rows.length === 0) {
+        const initialPassword = process.env.ADMIN_INITIAL_PASSWORD || 'admin123';
+        const salt = await bcrypt.genSalt(10);
+        const hashedPassword = await bcrypt.hash(initialPassword, salt);
+        await pool.query(`
+          INSERT INTO users (id, username, password_hash, full_name, role)
+          VALUES ($1, $2, $3, $4, $5)
+        `, ['user_admin_01', 'admin', hashedPassword, 'Er. M. Jahir Hussain', 'admin']);
+        console.log('PostgreSQL: Seeded dev admin user into database RMC');
+      }
     }
   } catch (err) {
     console.error('PostgreSQL: Error initializing schema:', err);

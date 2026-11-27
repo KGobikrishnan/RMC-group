@@ -71,30 +71,38 @@ export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scro
     setIsEditingInfo(false);
   };
 
+  const plasterTotalSqft = (estimate?.totalCeilingSqft || 0) + (estimate?.netInnerPlasteringSqft || 0) + (estimate?.totalOuterPlasteringSqft || 0);
   const moduleCards = [
-    { id: 'mod-1', num: '01', title: 'Built-Up Area', desc: 'Outer-to-outer floors', val: `${Math.round(totalBuiltup)} Sq.ft`, active: totalBuiltup > 0, icon: Maximize2, color: 'text-emerald-700' },
-    { id: 'mod-2', num: '02', title: 'Footings & Columns', desc: `${data.footings?.length || 0} Footing Groups`, val: `${Math.round(estimate?.totalFootingConcCft || 0)} CFT`, active: (estimate?.totalFootingConcCft || 0) > 0, icon: Box, color: 'text-blue-600' },
-    { id: 'mod-3', num: '03', title: 'Plinth Beams', desc: `${Math.round(estimate?.totalPbLength || 0)} RFT Beams`, val: `${Math.round(estimate?.totalPlinthConcreteCft || 0)} CFT`, active: (estimate?.totalPlinthConcreteCft || 0) > 0, icon: Compass, color: 'text-teal-600' },
-    { id: 'mod-4', num: '04', title: 'Basement & Filling', desc: 'Flyash & gravel', val: `${Math.round(estimate?.basementGravelCft || 0)} CFT`, active: (estimate?.basementGravelCft || 0) > 0, icon: Grid, color: 'text-purple-600' },
-    { id: 'mod-5', num: '05', title: 'Superstructure', desc: 'Chamber Bricks 9" & 4.5"', val: `${Math.round(estimate?.chamberBricksNos || 0).toLocaleString('en-IN')} Nos`, active: (estimate?.chamberBricksNos || 0) > 0, icon: Hammer, color: 'text-amber-600' },
-    { id: 'mod-6', num: '06', title: 'Plastering Works', desc: '1:3 Ceiling & 1:6 Walls', val: `${Math.round((estimate?.ceilingPlasterSqft || 0) + (estimate?.wallPlasterSqft || 0))} Sq.ft`, active: ((estimate?.ceilingPlasterSqft || 0) + (estimate?.wallPlasterSqft || 0)) > 0, icon: Layers, color: 'text-indigo-600' },
-    { id: 'mod-7', num: '07', title: 'Sill, Lintel & Lofts', desc: 'Continuous RCC Bands', val: `${Math.round((estimate?.sillSteelKg || 0) + (estimate?.lintelSteelKg || 0))} kg`, active: ((estimate?.sillSteelKg || 0) + (estimate?.lintelSteelKg || 0)) > 0, icon: Building2, color: 'text-cyan-600' },
-    { id: 'mod-8', num: '08', title: 'Tiles & Painting', desc: 'Flooring & Finishes', val: `${Math.round(estimate?.totalPaintingCost || 0) > 0 ? 'Active' : 'Pending'}`, active: (estimate?.totalPaintingCost || 0) > 0 || (estimate?.totalTilesCost || 0) > 0, icon: Paintbrush, color: 'text-rose-600' },
+    { id: 'sec1', num: '01', title: 'Built-Up Area', desc: 'Outer-to-outer floors', val: `${Math.round(totalBuiltup)} Sq.ft`, active: totalBuiltup > 0, icon: Maximize2, color: 'text-emerald-700' },
+    { id: 'sec2', num: '02', title: 'Footings & Columns', desc: `${data.footings?.length || 0} Footing Groups`, val: `${Math.round(estimate?.totalFootingConcreteCft || 0)} CFT`, active: (estimate?.totalFootingConcreteCft || 0) > 0, icon: Box, color: 'text-blue-600' },
+    { id: 'sec3', num: '03', title: 'Plinth Beams', desc: `${Math.round(estimate?.totalPbLength || 0)} RFT Beams`, val: `${Math.round(estimate?.totalPlinthConcreteCft || 0)} CFT`, active: (estimate?.totalPlinthConcreteCft || 0) > 0, icon: Compass, color: 'text-teal-600' },
+    { id: 'sec4', num: '04', title: 'Basement & Filling', desc: 'Flyash & gravel', val: `${Math.round(estimate?.basementGravelCft || 0)} CFT`, active: (estimate?.basementGravelCft || 0) > 0, icon: Grid, color: 'text-purple-600' },
+    { id: 'sec5', num: '05', title: 'Superstructure', desc: 'Chamber Bricks 9" & 4.5"', val: `${Math.round(estimate?.chamberBricksNos || 0).toLocaleString('en-IN')} Nos`, active: (estimate?.chamberBricksNos || 0) > 0, icon: Hammer, color: 'text-amber-600' },
+    { id: 'sec6', num: '06', title: 'Plastering Works', desc: '1:3 Ceiling & 1:6 Walls', val: `${Math.round(plasterTotalSqft)} Sq.ft`, active: plasterTotalSqft > 0, icon: Layers, color: 'text-indigo-600' },
+    { id: 'sec7', num: '07', title: 'Sill, Lintel & Lofts', desc: 'Continuous RCC Bands', val: `${Math.round((estimate?.sillSteelKg || 0) + (estimate?.lintelSteelKg || 0) + (estimate?.loftsSteelKg || 0))} kg`, active: ((estimate?.sillSteelKg || 0) + (estimate?.lintelSteelKg || 0) + (estimate?.loftsSteelKg || 0)) > 0, icon: Building2, color: 'text-cyan-600' },
+    { id: 'sec8', num: '08', title: 'Tiles & Painting', desc: 'Flooring & Finishes', val: `${(estimate?.totalPaintingCost || 0) > 0 || (estimate?.totalTilesCost || 0) > 0 ? 'Active' : 'Pending'}`, active: (estimate?.totalPaintingCost || 0) > 0 || (estimate?.totalTilesCost || 0) > 0, icon: Paintbrush, color: 'text-rose-600' },
   ];
 
   const completedCount = moduleCards.filter((m) => m.active).length;
   const completionPct = Math.round((completedCount / moduleCards.length) * 100);
 
-  // Pill bar chart data (Donezo-style)
-  const phaseBars = [
-    { label: 'Fdn', pct: 72, active: true },
-    { label: 'Plinth', pct: 58, active: true },
-    { label: 'Walls', pct: 88, active: true, highlight: true },
-    { label: 'Roof', pct: 64, active: true },
-    { label: 'Tiles', pct: 45, active: false },
-    { label: 'Paint', pct: 38, active: false },
-    { label: 'Extra', pct: 52, active: false },
+  // Dynamic pill bar chart data from actual phase costs
+  const rawPhaseCosts = [
+    { label: 'Fdn', cost: (estimate?.footingTotalCost || 0) + (estimate?.colTotalCost || 0) + (estimate?.pccTotalCost || 0) + (estimate?.excavationLabCost || 0) + (estimate?.backfillingLabCost || 0) },
+    { label: 'Plinth', cost: (estimate?.plinthConcreteTotalCost || 0) + (estimate?.plinthExcavationLabCost || 0) + (estimate?.basementTotalCost || 0) },
+    { label: 'Walls', cost: (estimate?.chamberBrickworkTotalCost || 0) + (estimate?.ceilingPlasterTotalCost || 0) + (estimate?.wallPlasterTotalCost || 0) },
+    { label: 'Roof', cost: (estimate?.totalRoofConcreteCost || 0) + (estimate?.sillTotalCost || 0) + (estimate?.lintelTotalCost || 0) + (estimate?.loftsTotalCost || 0) },
+    { label: 'Tiles', cost: (estimate?.totalTilesCost || 0) + (estimate?.totalJoineryCost || 0) },
+    { label: 'Paint', cost: estimate?.totalPaintingCost || 0 },
+    { label: 'Extra', cost: (estimate?.totalStaircaseCost || 0) + (estimate?.totalOthersCost || 0) + (estimate?.totalAdditionalCost || 0) },
   ];
+  const maxPhaseCost = Math.max(...rawPhaseCosts.map((p) => p.cost), 1);
+  const phaseBars = rawPhaseCosts.map((p) => ({
+    label: p.label,
+    pct: p.cost > 0 ? Math.max(18, Math.round((p.cost / maxPhaseCost) * 100)) : 12,
+    active: p.cost > 0,
+    highlight: p.cost > 0 && p.cost === maxPhaseCost,
+  }));
 
   const simTotal = directCivil * (1 + simMargin / 100);
   const simProfit = simTotal - directCivil;
@@ -225,7 +233,7 @@ export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scro
         </div>
 
         <div
-          onClick={() => scrollToModule && scrollToModule('mod-1')}
+          onClick={() => scrollToModule && scrollToModule('sec1')}
           className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[148px]"
         >
           <div className="flex items-center justify-between">

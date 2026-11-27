@@ -9,15 +9,14 @@ import {
   Eye, 
   EyeOff, 
   CheckCircle2, 
-  AlertCircle,
-  Sparkles
+  AlertCircle
 } from 'lucide-react';
 import rmcLogo from '../assets/logo-rmc.png';
 import { loginUser } from '../api/rmcApi';
 
 export function LoginPage({ onLoginSuccess }) {
-  const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('admin123');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -43,12 +42,6 @@ export function LoginPage({ onLoginSuccess }) {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleQuickFill = () => {
-    setUsername('admin');
-    setPassword('admin123');
-    setError('');
   };
 
   return (
@@ -85,24 +78,6 @@ export function LoginPage({ onLoginSuccess }) {
               Civil estimates, materials and client quotations
             </p>
           </div>
-        </div>
-
-        {/* Demo Credentials Pill */}
-        <div 
-          onClick={handleQuickFill}
-          className="mb-6 p-3 rounded-xl bg-blue-950/40 border border-blue-800/50 flex items-center justify-between text-xs cursor-pointer hover:bg-blue-900/30 transition-all group"
-          title="Click to fill credentials"
-        >
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-amber-400" />
-            <div className="text-left">
-              <span className="text-blue-300 font-semibold block">PostgreSQL Credentials</span>
-              <span className="text-[11px] text-slate-400">ID: <b className="text-slate-200">admin</b> | Pass: <b className="text-slate-200">admin123</b></span>
-            </div>
-          </div>
-          <span className="text-[10px] font-bold text-blue-400 group-hover:text-blue-300 uppercase tracking-wide">
-            Auto Fill ⚡
-          </span>
         </div>
 
         {/* Error Alert */}

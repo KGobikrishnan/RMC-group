@@ -1,6 +1,41 @@
 import { pool } from '../config/db.js';
 import { calculateCivilEstimateComplete } from '../utils/calculator.js';
 
+function findInvalidNumberPath(obj, path = '') {
+  if (typeof obj === 'number') {
+    if (!Number.isFinite(obj) || obj < 0) return `${path} (${obj})`;
+    return null;
+  }
+  if (Array.isArray(obj)) {
+    for (let i = 0; i < obj.length; i++) {
+      const bad = findInvalidNumberPath(obj[i], `${path}[${i}]`);
+      if (bad) return bad;
+    }
+    return null;
+  }
+  if (obj && typeof obj === 'object') {
+    for (const [key, val] of Object.entries(obj)) {
+      const bad = findInvalidNumberPath(val, path ? `${path}.${key}` : key);
+      if (bad) return bad;
+    }
+  }
+  return null;
+}
+
+function validateEstimatePayload(estimateData, scheduleRates) {
+  if (!estimateData || typeof estimateData !== 'object' || Array.isArray(estimateData)) {
+    return 'estimateData must be a valid object';
+  }
+  if (!scheduleRates || typeof scheduleRates !== 'object' || Array.isArray(scheduleRates)) {
+    return 'scheduleRates must be a valid object';
+  }
+  const badEstimate = findInvalidNumberPath(estimateData, 'estimateData');
+  if (badEstimate) return `Invalid negative or non-finite number in ${badEstimate}`;
+  const badRates = findInvalidNumberPath(scheduleRates, 'scheduleRates');
+  if (badRates) return `Invalid negative or non-finite number in ${badRates}`;
+  return null;
+}
+
 // GET all projects
 export async function getAllProjects(req, res) {
   try {
@@ -87,6 +122,11 @@ export async function saveProject(req, res) {
         success: false, 
         error: 'title, estimateData, and scheduleRates are required fields' 
       });
+    }
+
+    const validationError = validateEstimatePayload(estimateData, scheduleRates);
+    if (validationError) {
+      return res.status(400).json({ success: false, error: validationError });
     }
 
     const projectId = id || `proj_${Date.now()}`;
@@ -183,6 +223,10 @@ export function calculateEstimate(req, res) {
     const { estimateData, scheduleRates } = req.body;
     if (!estimateData || !scheduleRates) {
       return res.status(400).json({ success: false, error: 'estimateData and scheduleRates required' });
+    }
+    const validationError = validateEstimatePayload(estimateData, scheduleRates);
+    if (validationError) {
+      return res.status(400).json({ success: false, error: validationError });
     }
     const calculation = calculateCivilEstimateComplete(estimateData, scheduleRates);
     res.json({ success: true, data: calculation });
