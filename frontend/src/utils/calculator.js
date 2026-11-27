@@ -1063,7 +1063,6 @@ export function calculateCivilEstimateComplete(data, rates) {
     basementFlyashBricksNos,
     basementPlasteringSqft,
     plinthBeamDeductionArea,
-    gfArea,
     computedGfPerimeter,
     netBasementArea,
     basementGravelCft,

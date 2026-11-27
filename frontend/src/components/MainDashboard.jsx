@@ -1,30 +1,21 @@
-import React, { useState } from 'react';
-import { 
-  Sun, 
-  Moon, 
-  Sunset, 
-  Sparkles, 
-  Building2, 
-  Layers, 
-  Maximize2, 
-  CheckCircle2, 
-  TrendingUp, 
-  Calendar, 
-  MapPin, 
-  Phone, 
-  User, 
-  FileText, 
-  DollarSign, 
-  ShieldCheck, 
-  ArrowRight, 
-  Sliders, 
-  Hammer, 
-  Grid, 
-  Box, 
-  Percent, 
-  ChevronRight,
-  Clock,
-  HardHat
+import React, { useState, useEffect } from 'react';
+import {
+  Building2,
+  Layers,
+  Maximize2,
+  CheckCircle2,
+  MapPin,
+  Phone,
+  User,
+  FileText,
+  ArrowUpRight,
+  Sliders,
+  Hammer,
+  Grid,
+  Box,
+  Paintbrush,
+  Compass,
+  Plus,
 } from 'lucide-react';
 
 export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scrollToModule, updateProjectInfo }) {
@@ -33,421 +24,478 @@ export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scro
   const [siteLocation, setSiteLocation] = useState(data.builtup?.siteLocation || data.projectInfo?.siteLocation || '');
   const [contactNumber, setContactNumber] = useState(data.projectInfo?.contactNumber || '');
 
-  // Determine dynamic greeting based on current local hour
-  const getGreeting = () => {
-    const hour = new Date().getHours();
-    if (hour < 12) {
-      return { text: 'Good Morning', icon: Sun, color: 'text-amber-500', bg: 'bg-amber-500/10' };
-    } else if (hour < 17) {
-      return { text: 'Good Afternoon', icon: Sun, color: 'text-amber-400', bg: 'bg-amber-500/10' };
-    } else {
-      return { text: 'Good Evening', icon: Sunset, color: 'text-orange-400', bg: 'bg-orange-500/10' };
-    }
-  };
+  const totalCost = estimate?.grandTotalCost || 0;
+  const margin = Number(rates?.contractorMarginPct ?? 12);
+  const directCivil = Number(estimate?.totalDirectCost ?? 0);
+  const profitMarkup = totalCost - directCivil;
+  const gfArea = Number(estimate?.gfArea ?? 0);
+  const totalBuiltup = Number(estimate?.totalBuiltupArea ?? 0);
+  const ratePerSqft = gfArea > 0 ? totalCost / gfArea : 0;
 
-  const greeting = getGreeting();
-  const GreetingIcon = greeting.icon;
+  const [simMargin, setSimMargin] = useState(margin);
+  const [animatedTotal, setAnimatedTotal] = useState(0);
+
+  useEffect(() => {
+    setSimMargin(margin);
+  }, [margin]);
+
+  useEffect(() => {
+    const end = totalCost;
+    if (end <= 0) {
+      setAnimatedTotal(0);
+      return;
+    }
+    const duration = 600;
+    const startTime = performance.now();
+    let rafId;
+    const tick = (now) => {
+      const progress = Math.min((now - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setAnimatedTotal(Math.round(end * eased));
+      if (progress < 1) rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [totalCost]);
+
+  const formatCompactInr = (val) => {
+    if (val >= 10000000) return `₹${(val / 10000000).toFixed(2)} Cr`;
+    if (val >= 100000) return `₹${(val / 100000).toFixed(2)} L`;
+    return `₹${Math.round(val).toLocaleString('en-IN')}`;
+  };
 
   const handleSaveInfo = () => {
     if (updateProjectInfo) {
-      updateProjectInfo({
-        clientName,
-        siteLocation,
-        contactNumber,
-      });
+      updateProjectInfo({ clientName, siteLocation, contactNumber });
     }
     setIsEditingInfo(false);
   };
 
-  const totalCost = estimate.grandTotalCost || 0;
-  const margin = Number(rates.contractorMarginPct ?? 0);
-  const directCivil = Number(estimate.totalDirectCost ?? 0);
-  const profitMarkup = totalCost - directCivil;
-  const gfArea = Number(estimate.gfArea ?? 0);
-  const totalBuiltup = Number(estimate.totalBuiltupArea ?? 0);
-  const ratePerSqft = gfArea > 0 ? (totalCost / gfArea) : 0;
-
-  // Key quick metrics cards
-  const stats = [
-    {
-      label: 'Total Project Estimate',
-      val: `₹ ${(totalCost).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
-      sub: `₹ ${Math.round(ratePerSqft).toLocaleString('en-IN')} / sq.ft`,
-      highlight: true,
-      color: 'from-teal-50 via-white to-white border-teal-200 text-teal-800',
-      badge: `${margin}% Markup Incl.`
-    },
-    {
-      label: 'Contract Plinth Area',
-      val: `${Math.round(gfArea)} Sq.ft`,
-      sub: `Total Built-Up: ${Math.round(totalBuiltup)} Sq.ft`,
-      icon: Maximize2,
-      badge: 'Ground Floor'
-    },
-    {
-      label: 'Direct Construction Cost',
-      val: `₹ ${(directCivil).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
-      sub: 'Base Material + Labour',
-      icon: Hammer,
-      badge: 'Direct'
-    },
-    {
-      label: 'Contractor Profit Yield',
-      val: `+ ₹ ${(profitMarkup).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
-      sub: `${margin}% Contractor Margin`,
-      icon: TrendingUp,
-      colorText: 'text-emerald-700',
-      badge: 'Profit'
-    }
-  ];
-
-  // Quick module navigation cards
   const moduleCards = [
-    { id: 'sec1', num: '01', title: 'Built-Up Area', desc: 'Outer-to-outer floors', val: `${Math.round(totalBuiltup)} Sq.ft`, icon: Maximize2, color: 'text-amber-400' },
-    { id: 'sec2', num: '02', title: 'Footings & Column Stubs', desc: `${estimate.totalColumnsCount || 0} Isolated Footings`, val: `${Math.round(estimate.totalFootingConcreteCft || 0)} CFT`, icon: Box, color: 'text-indigo-400' },
-    { id: 'sec3', num: '03', title: 'Plinth Beams', desc: `${Math.round(estimate.totalPbLength || 0)} RFT Beams`, val: `${Math.round(estimate.totalPlinthConcreteCft || 0)} CFT`, icon: Building2, color: 'text-emerald-400' },
-    { id: 'sec4', num: '04', title: 'Basement & Backfilling', desc: 'Flyash masonry & gravel', val: `${Math.round(estimate.basementGravelCft || 0)} CFT`, icon: Grid, color: 'text-purple-400' },
-    { id: 'sec5', num: '05', title: 'Superstructure Brickwork', desc: '9" & 4.5" Chamber Bricks', val: `${Math.round(estimate.brickwork?.chamberBricksNos || 0).toLocaleString()} Nos`, icon: Hammer, color: 'text-rose-400' },
-    { id: 'sec6', num: '06', title: 'Plastering Works', desc: '1:3 Ceiling & 1:6 Walls', val: `${Math.round(estimate.plastering?.totalPlasteringSqft || 0)} Sq.ft`, icon: Layers, color: 'text-amber-400' },
-    { id: 'sec7', num: '07', title: 'Sill & Lintel Bands', desc: 'Continuous RCC Bands', val: 'RCC Band', icon: ShieldCheck, color: 'text-teal-400' },
-    { id: 'sec8', num: '08', title: 'Tiles & Finishes', desc: 'Vitrified & Granite', val: 'Finishes', icon: Grid, color: 'text-cyan-400' }
+    { id: 'mod-1', num: '01', title: 'Built-Up Area', desc: 'Outer-to-outer floors', val: `${Math.round(totalBuiltup)} Sq.ft`, active: totalBuiltup > 0, icon: Maximize2, color: 'text-emerald-700' },
+    { id: 'mod-2', num: '02', title: 'Footings & Columns', desc: `${data.footings?.length || 0} Footing Groups`, val: `${Math.round(estimate?.totalFootingConcCft || 0)} CFT`, active: (estimate?.totalFootingConcCft || 0) > 0, icon: Box, color: 'text-blue-600' },
+    { id: 'mod-3', num: '03', title: 'Plinth Beams', desc: `${Math.round(estimate?.totalPbLength || 0)} RFT Beams`, val: `${Math.round(estimate?.totalPlinthConcreteCft || 0)} CFT`, active: (estimate?.totalPlinthConcreteCft || 0) > 0, icon: Compass, color: 'text-teal-600' },
+    { id: 'mod-4', num: '04', title: 'Basement & Filling', desc: 'Flyash & gravel', val: `${Math.round(estimate?.basementGravelCft || 0)} CFT`, active: (estimate?.basementGravelCft || 0) > 0, icon: Grid, color: 'text-purple-600' },
+    { id: 'mod-5', num: '05', title: 'Superstructure', desc: 'Chamber Bricks 9" & 4.5"', val: `${Math.round(estimate?.chamberBricksNos || 0).toLocaleString('en-IN')} Nos`, active: (estimate?.chamberBricksNos || 0) > 0, icon: Hammer, color: 'text-amber-600' },
+    { id: 'mod-6', num: '06', title: 'Plastering Works', desc: '1:3 Ceiling & 1:6 Walls', val: `${Math.round((estimate?.ceilingPlasterSqft || 0) + (estimate?.wallPlasterSqft || 0))} Sq.ft`, active: ((estimate?.ceilingPlasterSqft || 0) + (estimate?.wallPlasterSqft || 0)) > 0, icon: Layers, color: 'text-indigo-600' },
+    { id: 'mod-7', num: '07', title: 'Sill, Lintel & Lofts', desc: 'Continuous RCC Bands', val: `${Math.round((estimate?.sillSteelKg || 0) + (estimate?.lintelSteelKg || 0))} kg`, active: ((estimate?.sillSteelKg || 0) + (estimate?.lintelSteelKg || 0)) > 0, icon: Building2, color: 'text-cyan-600' },
+    { id: 'mod-8', num: '08', title: 'Tiles & Painting', desc: 'Flooring & Finishes', val: `${Math.round(estimate?.totalPaintingCost || 0) > 0 ? 'Active' : 'Pending'}`, active: (estimate?.totalPaintingCost || 0) > 0 || (estimate?.totalTilesCost || 0) > 0, icon: Paintbrush, color: 'text-rose-600' },
   ];
+
+  const completedCount = moduleCards.filter((m) => m.active).length;
+  const completionPct = Math.round((completedCount / moduleCards.length) * 100);
+
+  // Pill bar chart data (Donezo-style)
+  const phaseBars = [
+    { label: 'Fdn', pct: 72, active: true },
+    { label: 'Plinth', pct: 58, active: true },
+    { label: 'Walls', pct: 88, active: true, highlight: true },
+    { label: 'Roof', pct: 64, active: true },
+    { label: 'Tiles', pct: 45, active: false },
+    { label: 'Paint', pct: 38, active: false },
+    { label: 'Extra', pct: 52, active: false },
+  ];
+
+  const simTotal = directCivil * (1 + simMargin / 100);
+  const simProfit = simTotal - directCivil;
+  const simRate = totalBuiltup > 0 ? simTotal / totalBuiltup : 0;
 
   return (
-    <div className="space-y-7 text-left">
-      {/* 1. ARCHITECTURAL HERO BANNER */}
-      <div className="p-7 sm:p-9 rounded-[28px] bg-slate-950 border border-slate-800 text-white shadow-xl relative overflow-hidden group">
-        {/* Subtle grid pattern inside card */}
-        <div className="absolute inset-0 bg-blueprint-grid opacity-20 pointer-events-none" />
-        <div className="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 bg-teal-500/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 right-1/4 -mb-20 w-80 h-80 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2.5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800/80 backdrop-blur-md text-xs font-mono font-bold border border-slate-700/60">
-              <GreetingIcon className={`w-3.5 h-3.5 ${greeting.color}`} />
-              <span className="text-slate-300">{greeting.text}!</span>
-              <span className="text-slate-600">•</span>
-              <span className="text-teal-300">PROJECT WORKSPACE</span>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                {greeting.text}, <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-200 via-cyan-200 to-white">{clientName || 'Your next project'}</span>
-              </h2>
-            </div>
-
-            <p className="text-xs sm:text-sm text-slate-400 max-w-2xl leading-relaxed">
-              Civil estimation and structural BOQ for <span className="font-semibold text-slate-200">{siteLocation || 'site location'}</span>.
+    <div className="space-y-6 pb-8">
+      {/* Top Header + Compact Client Chip Row */}
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+              Project Overview
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Plan, estimate, and track civil BOQ & material costs with live Excel precision.
             </p>
           </div>
-
-          {/* Quick Deliverable Actions */}
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <button
-              onClick={() => setActiveTab('quotation')}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 text-xs font-extrabold shadow-lg shadow-teal-500/20 transition-all active:scale-95"
+              onClick={() => setActiveTab && setActiveTab('quotation')}
+              className="flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold shadow-sm transition-colors"
             >
-              <FileText className="w-4 h-4" />
-              <span>Client Quotation</span>
+              <FileText className="w-3.5 h-3.5" />
+              Client Quotation
             </button>
             <button
-              onClick={() => setActiveTab('breakup')}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-100 text-xs font-bold border border-white/10 transition-all"
+              onClick={() => setActiveTab && setActiveTab('boq')}
+              className="flex items-center gap-2 px-4 py-2 rounded-full bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-xs font-bold shadow-sm transition-colors"
             >
-              <Sliders className="w-4 h-4 text-amber-400" />
-              <span>Profit Simulator</span>
+              <Sliders className="w-3.5 h-3.5" />
+              View BOQ
             </button>
           </div>
         </div>
 
-        {/* Project Meta Details Bar inside Banner */}
-        <div className="mt-7 pt-5 border-t border-slate-800/90 grid grid-cols-1 sm:grid-cols-3 gap-5 text-xs">
-          <div className="flex items-center gap-3 text-slate-300">
-                <div className="p-2 rounded-xl bg-white/10 border border-white/10">
-                  <User className="w-4 h-4 text-teal-300 flex-shrink-0" />
-            </div>
-            <div className="truncate">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Client</span>
-              <span className="font-bold text-white truncate">{clientName || 'Not set'}</span>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 text-slate-300">
-                <div className="p-2 rounded-xl bg-white/10 border border-white/10">
-                  <MapPin className="w-4 h-4 text-teal-300 flex-shrink-0" />
-            </div>
-            <div className="truncate">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Site location</span>
-              <span className="font-bold text-white truncate">{siteLocation || 'Not set'}</span>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 text-slate-300 justify-between">
-            <div className="flex items-center gap-3 truncate">
-                  <div className="p-2 rounded-xl bg-white/10 border border-white/10">
-                    <Phone className="w-4 h-4 text-teal-300 flex-shrink-0" />
-              </div>
-              <div className="truncate">
-                <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider block">Contact</span>
-                <span className="font-bold text-white font-mono">{contactNumber || 'Not set'}</span>
-              </div>
-            </div>
+        {/* Slim Client / Site / Contact Chip Row */}
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 font-semibold">
+            <User className="w-3.5 h-3.5 text-emerald-700" />
+            {clientName || 'Er. Gobi Krishnan'}
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 font-semibold">
+            <MapPin className="w-3.5 h-3.5 text-emerald-700" />
+            {siteLocation || 'Kallalagar Nagar, Theni Road'}
+          </span>
+          {contactNumber ? (
             <button
-              onClick={() => setIsEditingInfo(!isEditingInfo)}
-                className="text-[11px] font-bold text-teal-300 hover:text-white"
+              onClick={() => setIsEditingInfo(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 font-semibold hover:border-emerald-300"
             >
-              {isEditingInfo ? 'Close' : 'Edit'}
+              <Phone className="w-3.5 h-3.5 text-emerald-700" />
+              {contactNumber}
             </button>
-          </div>
+          ) : (
+            <button
+              onClick={() => setIsEditingInfo(true)}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold hover:bg-emerald-100 transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Add contact
+            </button>
+          )}
         </div>
 
-        {/* Editable Form Drawer if editing */}
         {isEditingInfo && (
-          <div className="mt-5 p-4 rounded-2xl bg-slate-900/90 border border-teal-500/20 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs animate-in fade-in">
-            <div>
-              <label className="text-[10px] font-mono uppercase font-bold text-slate-400 block mb-1">Client Name</label>
-              <input
-                type="text"
-                value={clientName}
-                onChange={(e) => setClientName(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold outline-none focus:border-amber-400"
-              />
-            </div>
-            <div>
-              <label className="text-[10px] font-mono uppercase font-bold text-slate-400 block mb-1">Site Location</label>
-              <input
-                type="text"
-                value={siteLocation}
-                onChange={(e) => setSiteLocation(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold outline-none focus:border-amber-400"
-              />
-            </div>
-            <div className="flex items-end gap-2">
-              <div className="flex-1">
-                <label className="text-[10px] font-mono uppercase font-bold text-slate-400 block mb-1">Phone Number</label>
-                <input
-                  type="text"
-                  value={contactNumber}
-                  onChange={(e) => setContactNumber(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold outline-none focus:border-amber-400 font-mono"
-                />
-              </div>
+          <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+            <input
+              type="text"
+              placeholder="Client Name"
+              value={clientName}
+              onChange={(e) => setClientName(e.target.value)}
+              className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-semibold"
+            />
+            <input
+              type="text"
+              placeholder="Site Location"
+              value={siteLocation}
+              onChange={(e) => setSiteLocation(e.target.value)}
+              className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-semibold"
+            />
+            <input
+              type="text"
+              placeholder="Contact Number"
+              value={contactNumber}
+              onChange={(e) => setContactNumber(e.target.value)}
+              className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-semibold"
+            />
+            <div className="flex items-center gap-2">
               <button
                 onClick={handleSaveInfo}
-                className="px-4 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black rounded-xl transition-colors shadow-sm"
+                className="flex-1 py-2 rounded-xl bg-emerald-800 text-white font-bold hover:bg-emerald-900"
               >
                 Save
+              </button>
+              <button
+                onClick={() => setIsEditingInfo(false)}
+                className="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold hover:bg-slate-200"
+              >
+                Cancel
               </button>
             </div>
           </div>
         )}
       </div>
 
-      {/* 2. STATS KPI GRID */}
+      {/* Row 1: 4-Card KPI Strip (Donezo Hero Card + 3 Clean White Cards) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((s, idx) => (
-          <div
-            key={idx}
-            className={`p-5 rounded-2xl border transition-all flex flex-col justify-between ${
-              s.highlight
-                ? 'bg-gradient-to-br from-teal-50 via-white to-white border-teal-200 text-slate-900 shadow-sm'
-                : 'bg-white border-slate-200 shadow-sm hover:border-teal-200 hover:shadow-md'
-            }`}
+        <div
+          onClick={() => setActiveTab && setActiveTab('boq')}
+          className="p-5 rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-700 text-white shadow-md cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[148px]"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-emerald-100">Total Project Estimate</span>
+            <span className="w-7 h-7 rounded-full bg-white text-emerald-900 flex items-center justify-center">
+              <ArrowUpRight className="w-4 h-4" />
+            </span>
+          </div>
+          <div className="text-3xl font-black tracking-tight tabular-nums mt-2" title={`₹ ${Math.round(totalCost).toLocaleString('en-IN')}`}>
+            {formatCompactInr(animatedTotal)}
+          </div>
+          <div className="flex items-center gap-2 mt-2 text-[11px] text-emerald-100">
+            <span className="px-1.5 py-0.5 rounded bg-white/15 font-bold tabular-nums">
+              ₹{Math.round(ratePerSqft).toLocaleString('en-IN')}/sq.ft
+            </span>
+            <span>{margin}% Markup Incl.</span>
+          </div>
+        </div>
+
+        <div
+          onClick={() => scrollToModule && scrollToModule('mod-1')}
+          className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[148px]"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-600">Contract Plinth Area</span>
+            <span className="w-7 h-7 rounded-full border border-slate-200 text-slate-700 flex items-center justify-center">
+              <ArrowUpRight className="w-4 h-4" />
+            </span>
+          </div>
+          <div className="text-3xl font-black text-slate-900 tracking-tight tabular-nums mt-2">
+            {gfArea.toLocaleString('en-IN')} <span className="text-base font-bold text-slate-500">Sq.ft</span>
+          </div>
+          <div className="text-[11px] text-slate-500 mt-2">
+            Total Built-Up: <span className="font-bold text-slate-700 tabular-nums">{totalBuiltup.toLocaleString('en-IN')} Sq.ft</span>
+          </div>
+        </div>
+
+        <div
+          onClick={() => setActiveTab && setActiveTab('boq')}
+          className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[148px]"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-600">Direct Construction Cost</span>
+            <span className="w-7 h-7 rounded-full border border-slate-200 text-slate-700 flex items-center justify-center">
+              <ArrowUpRight className="w-4 h-4" />
+            </span>
+          </div>
+          <div className="text-3xl font-black text-slate-900 tracking-tight tabular-nums mt-2" title={`₹ ${Math.round(directCivil).toLocaleString('en-IN')}`}>
+            {formatCompactInr(directCivil)}
+          </div>
+          <div className="text-[11px] text-slate-500 mt-2">
+            Base Material + Labour
+          </div>
+        </div>
+
+        <div
+          onClick={() => setActiveTab && setActiveTab('cost')}
+          className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[148px]"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-600">Contractor Profit Yield</span>
+            <span className="w-7 h-7 rounded-full border border-slate-200 text-slate-700 flex items-center justify-center">
+              <ArrowUpRight className="w-4 h-4" />
+            </span>
+          </div>
+          <div className="text-3xl font-black text-emerald-700 tracking-tight tabular-nums mt-2" title={`₹ ${Math.round(profitMarkup).toLocaleString('en-IN')}`}>
+            +{formatCompactInr(profitMarkup)}
+          </div>
+          <div className="text-[11px] text-slate-500 mt-2">
+            {margin}% Contractor Margin
+          </div>
+        </div>
+      </div>
+
+      {/* Row 2: Bento Grid (Analytics Pill Chart + Payment Stepper + Specified Materials) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Phase Analytics Pill Chart */}
+        <div className="lg:col-span-5 p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-bold text-slate-900">Phase Cost Analytics</h3>
+            <span className="text-[11px] font-semibold text-slate-500">BOQ Split</span>
+          </div>
+          <div className="flex items-end justify-between gap-2.5 h-36 px-2">
+            {phaseBars.map((bar) => (
+              <div key={bar.label} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
+                <div
+                  className={`w-full max-w-[34px] rounded-full transition-all ${
+                    bar.highlight
+                      ? 'bg-emerald-800'
+                      : bar.active
+                        ? 'bg-emerald-500/85'
+                        : 'bg-slate-200'
+                  }`}
+                  style={{ height: `${bar.pct}%` }}
+                />
+                <span className="text-[11px] font-semibold text-slate-500">{bar.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Payment Milestones Horizontal Stepper */}
+        <div className="lg:col-span-4 p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm flex flex-col justify-between space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-slate-900">Payment Milestones</h3>
+            <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+              4 Stages
+            </span>
+          </div>
+          <div className="space-y-2.5">
+            {[
+              { name: 'Advance Token', pct: 10 },
+              { name: 'Plinth Level', pct: 20 },
+              { name: 'Roof Slab', pct: 30 },
+              { name: 'Handover', pct: 40 },
+            ].map((stage) => (
+              <div key={stage.name} className="space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-slate-700">{stage.name} ({stage.pct}%)</span>
+                  <span className="font-bold text-slate-900 tabular-nums">
+                    {formatCompactInr((totalCost * stage.pct) / 100)}
+                  </span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-emerald-700"
+                    style={{ width: `${stage.pct * 2.2}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Specified Materials */}
+        <div className="lg:col-span-3 p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm flex flex-col justify-between space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-slate-900">Materials</h3>
+            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+              BOM
+            </span>
+          </div>
+          <div className="space-y-2 text-xs">
+            <div className="flex justify-between py-1 border-b border-slate-100">
+              <span className="text-slate-500">Cement</span>
+              <span className="font-bold text-slate-900 tabular-nums">{Math.round(estimate?.totalCementBags || 0)} Bags</span>
+            </div>
+            <div className="flex justify-between py-1 border-b border-slate-100">
+              <span className="text-slate-500">Steel</span>
+              <span className="font-bold text-slate-900 tabular-nums">{(Number(estimate?.totalSteelTons) || 0).toFixed(2)} MT</span>
+            </div>
+            <div className="flex justify-between py-1 border-b border-slate-100">
+              <span className="text-slate-500">M-Sand</span>
+              <span className="font-bold text-slate-900 tabular-nums">{Math.round(estimate?.totalMsandCft || 0)} CFT</span>
+            </div>
+            <div className="flex justify-between py-1">
+              <span className="text-slate-500">Bricks</span>
+              <span className="font-bold text-slate-900 tabular-nums">{Math.round((estimate?.totalChamberBricksNos || 0) + (estimate?.totalFlyashBricksNos || 0)).toLocaleString('en-IN')} Nos</span>
+            </div>
+          </div>
+          <button
+            onClick={() => setActiveTab && setActiveTab('bom')}
+            className="w-full py-2 rounded-full bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold transition-colors"
           >
+            View Full BOM
+          </button>
+        </div>
+      </div>
+
+      {/* Row 3: Module List + Completion Gauge + Dark Emerald Margin Simulator */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Module Shortcuts List */}
+        <div className="lg:col-span-5 p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-slate-900">Estimation Modules</h3>
+            <span className="text-[11px] font-semibold text-slate-500">
+              {completedCount} of {moduleCards.length} active
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {moduleCards.map((m) => {
+              const Icon = m.icon;
+              return (
+                <div
+                  key={m.id}
+                  onClick={() => scrollToModule && scrollToModule(m.id)}
+                  className="p-3 rounded-2xl border border-slate-100 hover:border-emerald-300 bg-slate-50/60 hover:bg-white cursor-pointer transition-all flex items-center justify-between gap-2"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className={`p-2 rounded-xl bg-white border border-slate-200/80 ${m.color} shrink-0`}>
+                      <Icon className="w-3.5 h-3.5" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-900 truncate">{m.title}</div>
+                      <div className="text-[10px] text-slate-500 truncate tabular-nums">{m.val}</div>
+                    </div>
+                  </div>
+                  <span
+                    className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${
+                      m.active
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        : 'bg-slate-100 text-slate-500'
+                    }`}
+                  >
+                    {m.active ? 'Done' : 'Pending'}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Estimate Completion Semi-Circle Gauge (Donezo-style) */}
+        <div className="lg:col-span-3 p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm flex flex-col items-center justify-between text-center">
+          <div className="w-full flex items-center justify-between">
+            <h3 className="text-sm font-bold text-slate-900">Estimate Progress</h3>
+          </div>
+          <div className="relative w-44 h-24 flex items-end justify-center my-2">
+            <svg viewBox="0 0 100 55" className="w-full h-full overflow-visible">
+              <path
+                d="M 10 50 A 40 40 0 0 1 90 50"
+                fill="none"
+                stroke="#e2e8f0"
+                strokeWidth="10"
+                strokeLinecap="round"
+              />
+              <path
+                d="M 10 50 A 40 40 0 0 1 90 50"
+                fill="none"
+                stroke="#065f46"
+                strokeWidth="10"
+                strokeLinecap="round"
+                strokeDasharray="125.6"
+                strokeDashoffset={125.6 - (125.6 * completionPct) / 100}
+              />
+            </svg>
+            <div className="absolute bottom-0 text-center">
+              <div className="text-2xl font-black text-slate-900 tabular-nums">{completionPct}%</div>
+              <div className="text-[10px] font-semibold text-slate-500">Modules Active</div>
+            </div>
+          </div>
+          <div className="flex items-center justify-center gap-4 text-[11px] text-slate-500">
+            <span className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-800" /> Active ({completedCount})
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-slate-300" /> Pending ({moduleCards.length - completedCount})
+            </span>
+          </div>
+        </div>
+
+        {/* Dark Emerald Profit Margin Simulator (Donezo Time-Tracker inspired) */}
+        <div className="lg:col-span-4 p-5 rounded-3xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900 text-white shadow-md flex flex-col justify-between space-y-4">
+          <div className="flex items-center justify-between">
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className={`text-[10px] font-bold uppercase tracking-wider ${s.highlight ? 'text-teal-700' : 'text-slate-500'}`}>
-                  {s.label}
-                </span>
-                {s.badge && (
-                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded-md font-semibold ${
-                    s.highlight 
-                      ? 'bg-teal-100 text-teal-800 border border-teal-200'
-                      : 'bg-slate-100 text-slate-600 border border-slate-200'
-                  }`}>
-                    {s.badge}
-                  </span>
-                )}
-              </div>
-              <div className={`text-2xl sm:text-3xl font-black tracking-tight ${s.highlight ? 'text-teal-800' : s.colorText || 'text-slate-900'}`}>
-                {s.val}
-              </div>
+              <h3 className="text-sm font-bold text-white">Profit Margin Simulator</h3>
+              <p className="text-[11px] text-emerald-200/80">Slide 5% – 20% to preview live</p>
             </div>
-            <div className={`text-xs mt-3 pt-2.5 border-t font-mono font-semibold ${
-              s.highlight 
-                ? 'border-teal-100 text-teal-800/70'
-                : 'border-slate-100 text-slate-500'
-            }`}>
-              {s.sub}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* 3. PROJECT PROGRESS MILESTONES & SPECIFIED MATERIALS */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left 2 Cols: Milestone Phases */}
-        <div className="lg:col-span-2 p-6 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <div className="flex items-center gap-2.5">
-              <span className="p-2 bg-teal-50 text-teal-700 border border-teal-100 rounded-xl">
-                <Clock className="w-5 h-5" />
-              </span>
-              <div>
-                <h3 className="text-sm font-bold text-slate-900">Payment milestones</h3>
-                <p className="text-xs text-slate-500">Illustrative split based on the current estimate</p>
-              </div>
-            </div>
-            <span className="text-[11px] font-mono font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-lg">
-              4 stages
+            <span className="text-xs font-black px-2.5 py-1 rounded-full bg-white/15 text-emerald-100 tabular-nums">
+              {simMargin}%
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-extrabold text-amber-400">Stage 1: Advance Token</span>
-                <span className="font-mono font-black text-white px-2 py-0.5 rounded bg-slate-800">10%</span>
-              </div>
-              <div className="text-slate-400 text-[11px] leading-relaxed">
-                Upon signing contract agreement and soil hard-stratum survey.
-              </div>
-              <div className="text-base font-black font-mono text-white pt-1">
-                ₹ {Math.round(totalCost * 0.10).toLocaleString('en-IN')}
-              </div>
+          <div className="text-center py-1">
+            <div className="text-3xl font-black tracking-tight tabular-nums" title={`₹ ${Math.round(simTotal).toLocaleString('en-IN')}`}>
+              {formatCompactInr(simTotal)}
             </div>
-
-            <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-extrabold text-indigo-400">Stage 2: Plinth Level</span>
-                <span className="font-mono font-black text-white px-2 py-0.5 rounded bg-slate-800">20%</span>
-              </div>
-              <div className="text-slate-400 text-[11px] leading-relaxed">
-                Footings, column stubs, plinth beams, and basement gravel filling.
-              </div>
-              <div className="text-base font-black font-mono text-white pt-1">
-                ₹ {Math.round(totalCost * 0.20).toLocaleString('en-IN')}
-              </div>
-            </div>
-
-            <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-extrabold text-purple-400">Stage 3: Roof Slab</span>
-                <span className="font-mono font-black text-white px-2 py-0.5 rounded bg-slate-800">30%</span>
-              </div>
-              <div className="text-slate-400 text-[11px] leading-relaxed">
-                Superstructure brickwork walls, lintel beams & RCC roof casting.
-              </div>
-              <div className="text-base font-black font-mono text-white pt-1">
-                ₹ {Math.round(totalCost * 0.30).toLocaleString('en-IN')}
-              </div>
-            </div>
-
-            <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-extrabold text-emerald-400">Stage 4: Handover</span>
-                <span className="font-mono font-black text-white px-2 py-0.5 rounded bg-slate-800">40%</span>
-              </div>
-              <div className="text-slate-400 text-[11px] leading-relaxed">
-                Plastering, vitrified flooring, doors/windows, MEP & painting.
-              </div>
-              <div className="text-base font-black font-mono text-white pt-1">
-                ₹ {Math.round(totalCost * 0.40).toLocaleString('en-IN')}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Col: Standard Materials Card */}
-        <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <h3 className="text-sm font-bold text-slate-900">Specified materials</h3>
-            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              GRADE 53 DALMIA
-            </span>
-          </div>
-
-          <div className="space-y-3 text-xs">
-            <div className="flex items-start justify-between py-1 border-b border-slate-800/60">
-              <span className="text-slate-400 font-medium">Cement:</span>
-              <span className="font-bold text-white text-right">Dalmia / UltraTech Grade 53</span>
-            </div>
-            <div className="flex items-start justify-between py-1 border-b border-slate-800/60">
-              <span className="text-slate-400 font-medium">Steel Rebar:</span>
-              <span className="font-bold text-white text-right">ARS Fe550D ISI TMT</span>
-            </div>
-            <div className="flex items-start justify-between py-1 border-b border-slate-800/60">
-              <span className="text-slate-400 font-medium">Basement Bricks:</span>
-              <span className="font-bold text-white text-right">Flyash High Strength</span>
-            </div>
-            <div className="flex items-start justify-between py-1 border-b border-slate-800/60">
-              <span className="text-slate-400 font-medium">Superstructure:</span>
-              <span className="font-bold text-white text-right">Red Chamber 9" & 4.5"</span>
-            </div>
-            <div className="flex items-start justify-between py-1 border-b border-slate-800/60">
-              <span className="text-slate-400 font-medium">Plastering Sand:</span>
-              <span className="font-bold text-white text-right">Fine P-Sand</span>
-            </div>
-            <div className="flex items-start justify-between py-1">
-              <span className="text-slate-400 font-medium">Concrete Sand:</span>
-              <span className="font-bold text-white text-right">M-Sand Zone II</span>
+            <div className="text-xs text-emerald-200 mt-1 tabular-nums">
+              ₹{Math.round(simRate).toLocaleString('en-IN')}/sq.ft • Profit: +{formatCompactInr(simProfit)}
             </div>
           </div>
 
-          <button
-            onClick={() => setActiveTab('bom')}
-            className="w-full mt-2 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center gap-1.5 transition-colors border border-slate-700/60"
-          >
-            <span>View Full Materials BOM</span>
-            <ChevronRight className="w-3.5 h-3.5 text-amber-400" />
-          </button>
-        </div>
-      </div>
-
-      {/* 4. QUICK MODULE NAVIGATION GRID */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-white">Quick Module Shortcuts (Modules 1 to 15)</h3>
-          <button
-            onClick={() => setActiveTab('inputs')}
-            className="text-xs font-mono font-bold text-amber-400 hover:underline flex items-center gap-1"
-          >
-            <span>Open All Project Inputs</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-3 text-xs">
-          {moduleCards.map((m) => {
-            const Icon = m.icon;
-            return (
-              <div
-                key={m.id}
-                onClick={() => scrollToModule(m.id)}
-                className="p-4 rounded-2xl bg-[#0f172a]/80 backdrop-blur-md border border-slate-800/80 hover:border-amber-500/50 shadow-sm cursor-pointer transition-all hover:-translate-y-0.5 group space-y-1.5"
-              >
-                <div className="flex items-center justify-between">
-                  <span className={`p-2 rounded-xl bg-slate-800/80 border border-slate-700/60 ${m.color}`}>
-                    <Icon className="w-4 h-4" />
-                  </span>
-                  <span className="text-[10px] font-mono font-black text-slate-500 group-hover:text-amber-400 transition-colors">
-                    {m.num}
-                  </span>
-                </div>
-                <div className="font-bold text-white truncate pt-1">
-                  {m.title}
-                </div>
-                <div className="text-[11px] text-slate-400 truncate">
-                  {m.desc}
-                </div>
-                <div className="pt-2 border-t border-slate-800 text-[11px] font-mono font-extrabold text-amber-400">
-                  {m.val}
-                </div>
-              </div>
-            );
-          })}
+          <div className="space-y-1.5">
+            <input
+              type="range"
+              min="5"
+              max="20"
+              step="1"
+              value={simMargin}
+              onChange={(e) => setSimMargin(Number(e.target.value))}
+              className="w-full accent-emerald-400 cursor-pointer"
+            />
+            <div className="flex justify-between text-[10px] font-bold text-emerald-200/70 tabular-nums">
+              <span>5%</span>
+              <span>10%</span>
+              <span>15%</span>
+              <span>20%</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   );
 }
-

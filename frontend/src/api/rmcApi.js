@@ -1,5 +1,10 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
+function getAuthHeaders(extra = {}) {
+  const token = sessionStorage.getItem('rmc_auth_token');
+  return token ? { Authorization: `Bearer ${token}`, ...extra } : { ...extra };
+}
+
 // Auth API Calls
 export async function loginUser(username, password) {
   const res = await fetch(`${API_BASE_URL}/auth/login`, {
@@ -31,19 +36,23 @@ export async function checkBackendHealth() {
 
 // Project API Calls
 export async function fetchProjects() {
-  const res = await fetch(`${API_BASE_URL}/projects`);
+  const res = await fetch(`${API_BASE_URL}/projects`, {
+    headers: getAuthHeaders(),
+  });
   return await res.json();
 }
 
 export async function fetchProjectById(id) {
-  const res = await fetch(`${API_BASE_URL}/projects/${id}`);
+  const res = await fetch(`${API_BASE_URL}/projects/${id}`, {
+    headers: getAuthHeaders(),
+  });
   return await res.json();
 }
 
 export async function saveProjectToBackend(projectPayload) {
   const res = await fetch(`${API_BASE_URL}/projects/save`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(projectPayload),
   });
   return await res.json();
@@ -52,20 +61,23 @@ export async function saveProjectToBackend(projectPayload) {
 export async function deleteProjectFromBackend(id) {
   const res = await fetch(`${API_BASE_URL}/projects/${id}`, {
     method: 'DELETE',
+    headers: getAuthHeaders(),
   });
   return await res.json();
 }
 
 // Client API Calls
 export async function fetchClients() {
-  const res = await fetch(`${API_BASE_URL}/clients`);
+  const res = await fetch(`${API_BASE_URL}/clients`, {
+    headers: getAuthHeaders(),
+  });
   return await res.json();
 }
 
 export async function saveClientToBackend(clientPayload) {
   const res = await fetch(`${API_BASE_URL}/clients/save`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(clientPayload),
   });
   return await res.json();
@@ -74,6 +86,7 @@ export async function saveClientToBackend(clientPayload) {
 export async function deleteClientFromBackend(id) {
   const res = await fetch(`${API_BASE_URL}/clients/${id}`, {
     method: 'DELETE',
+    headers: getAuthHeaders(),
   });
   return await res.json();
 }

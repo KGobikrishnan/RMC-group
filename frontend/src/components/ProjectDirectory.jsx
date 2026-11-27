@@ -473,7 +473,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
         onBack={() => setViewingProject(null)}
         onEditProject={(p) => {
           setViewingProject(null);
-          handleOpenEditProject(p);
+          handleEditProject(p);
         }}
         onOpenQuotation={(p) => {
           if (onSelectProject) {
@@ -702,7 +702,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
       {/* Add New Project Modal - Complete 15 Modules Estimation Engine Pop-Up */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 md:p-6 overflow-hidden">
-          <div className="w-full max-w-6xl max-h-[92vh] bg-white border border-[#e2e9e6] rounded-3xl shadow-2xl flex flex-col text-left animate-in fade-in zoom-in-95">
+          <div className="w-full max-w-[95vw] xl:max-w-[1440px] max-h-[92vh] bg-white border border-[#e2e9e6] rounded-3xl shadow-2xl flex flex-col text-left animate-in fade-in zoom-in-95">
             {/* Modal Header */}
             <div className="px-6 py-4 border-b border-[#e2e9e6] flex items-center justify-between bg-[#f8faf9] rounded-t-3xl shrink-0">
               <div className="flex items-center gap-3">

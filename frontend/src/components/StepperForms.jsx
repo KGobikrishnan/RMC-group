@@ -58,20 +58,20 @@ export function TotalAreaModule({ builtup, updateBuiltup }) {
   const totalArea = builtup.floors.reduce((acc, f) => acc + ((f.length || 0) * (f.breadth || 0)), 0);
 
   return (
-    <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5 text-left">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+    <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-5 text-left">
+      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 rounded-xl">
+          <div className="p-2 bg-blue-50 text-blue-600 rounded-xl">
             <Maximize2 className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">1. Total Built-Up Area (AutoCAD Outer-to-Outer)</h3>
+            <h3 className="text-base font-bold text-slate-900">1. Total Built-Up Area (AutoCAD Outer-to-Outer)</h3>
             <p className="text-xs text-slate-500">Floor-wise outer length and breadth measurements</p>
           </div>
         </div>
         <button
           onClick={addFloor}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded-xl transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100:bg-blue-900/40 rounded-xl transition-colors"
         >
           <PlusCircle className="w-4 h-4" />
           Add Floor
@@ -81,7 +81,7 @@ export function TotalAreaModule({ builtup, updateBuiltup }) {
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead>
-            <tr className="border-b border-slate-200 dark:border-slate-800 font-bold text-slate-500 uppercase bg-slate-50/60 dark:bg-slate-800/40">
+            <tr className="border-b border-slate-200 font-bold text-slate-500 uppercase bg-slate-50/60">
               <th className="py-2.5 px-3">Floor Level</th>
               <th className="py-2.5 px-3">Outer Length (ft)</th>
               <th className="py-2.5 px-3">Outer Breadth (ft)</th>
@@ -89,11 +89,11 @@ export function TotalAreaModule({ builtup, updateBuiltup }) {
               <th className="py-2.5 px-3 text-center">Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
+          <tbody className="divide-y divide-slate-100 font-medium">
             {builtup.floors.map((floor, idx) => {
               const floorArea = (floor.length || 0) * (floor.breadth || 0);
               return (
-                <tr key={floor.id || idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+                <tr key={floor.id || idx} className="hover:bg-slate-50/50:bg-slate-800/30">
                   <td className="py-2 px-3">
                     <input
                       type="text"
@@ -103,7 +103,7 @@ export function TotalAreaModule({ builtup, updateBuiltup }) {
                         newFloors[idx].name = e.target.value;
                         updateBuiltup({ ...builtup, floors: newFloors });
                       }}
-                      className="w-36 px-2.5 py-1 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      className="w-36 px-2.5 py-1 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-900"
                     />
                   </td>
                   <td className="py-2 px-3">
@@ -112,7 +112,7 @@ export function TotalAreaModule({ builtup, updateBuiltup }) {
                       step="0.5"
                       value={floor.length}
                       onChange={(e) => handleFloorChange(idx, 'length', e.target.value)}
-                      className="w-28 px-2.5 py-1 text-xs font-bold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      className="w-28 px-2.5 py-1 text-xs font-bold rounded-lg border border-slate-200 bg-white text-slate-900"
                     />
                   </td>
                   <td className="py-2 px-3">
@@ -121,10 +121,10 @@ export function TotalAreaModule({ builtup, updateBuiltup }) {
                       step="0.5"
                       value={floor.breadth}
                       onChange={(e) => handleFloorChange(idx, 'breadth', e.target.value)}
-                      className="w-28 px-2.5 py-1 text-xs font-bold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      className="w-28 px-2.5 py-1 text-xs font-bold rounded-lg border border-slate-200 bg-white text-slate-900"
                     />
                   </td>
-                  <td className="py-2 px-3 text-right font-extrabold text-blue-600 dark:text-blue-400 text-sm">
+                  <td className="py-2 px-3 text-right font-extrabold text-blue-600 text-sm">
                     {format2Dec(floorArea)} sq.ft
                   </td>
                   <td className="py-2 px-3 text-center">
@@ -144,13 +144,13 @@ export function TotalAreaModule({ builtup, updateBuiltup }) {
       </div>
 
       <div className="p-3.5 rounded-xl bg-gradient-to-r from-blue-500/10 to-indigo-500/10 border border-blue-500/20 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-2">
+        <div className="text-xs text-slate-600 flex items-center gap-2">
           <Info className="w-4 h-4 text-blue-500" />
           <span>Ground floor outer area is used as reference for plinth backfilling.</span>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs font-bold text-slate-500 uppercase">Total Built-Up Area:</span>
-          <span className="text-lg font-black text-blue-600 dark:text-blue-400">
+          <span className="text-lg font-black text-blue-600">
             {format2Dec(totalArea)} Sq.ft
           </span>
         </div>
@@ -196,20 +196,20 @@ export function FootingModule({ footings, updateFootings, estimate }) {
   };
 
   return (
-    <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5 text-left">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+    <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-5 text-left">
+      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 rounded-xl">
+          <div className="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
             <Layers className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">2. Footing & Column Schedule</h3>
+            <h3 className="text-base font-bold text-slate-900">2. Footing & Column Schedule</h3>
             <p className="text-xs text-slate-500">Nos, Column size (L x B x D), Footing size (L x B x D), Excavation Depth & PCC Bed</p>
           </div>
         </div>
         <button
           onClick={addFootingRow}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 rounded-xl transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100:bg-indigo-900/40 rounded-xl transition-colors"
         >
           <PlusCircle className="w-4 h-4" />
           Add Footing Group
@@ -219,7 +219,7 @@ export function FootingModule({ footings, updateFootings, estimate }) {
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead>
-            <tr className="border-b border-slate-200 dark:border-slate-800 font-bold text-slate-500 uppercase bg-slate-50/60 dark:bg-slate-800/40">
+            <tr className="border-b border-slate-200 font-bold text-slate-500 uppercase bg-slate-50/60">
               <th className="py-2.5 px-2">Footing Type</th>
               <th className="py-2.5 px-2">Col Type</th>
               <th className="py-2.5 px-2">Nos</th>
@@ -235,7 +235,7 @@ export function FootingModule({ footings, updateFootings, estimate }) {
               <th className="py-2.5 px-2 text-center">Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
+          <tbody className="divide-y divide-slate-100 font-medium">
             {footings.map((f, idx) => {
               const itemCalculated = estimate?.itemizedFootings?.[idx];
               const rawBackfill = itemCalculated?.backfillingCft !== undefined
@@ -252,13 +252,13 @@ export function FootingModule({ footings, updateFootings, estimate }) {
               const rowBackfill = (Number(rawBackfill) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
               return (
-              <tr key={f.id || idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+              <tr key={f.id || idx} className="hover:bg-slate-50/50:bg-slate-800/30">
                 <td className="py-2 px-2">
                   <input
                     type="text"
                     value={f.id}
                     onChange={(e) => handleFootingChange(idx, 'id', e.target.value)}
-                    className="w-14 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold text-blue-600"
+                    className="w-14 px-2 py-1 rounded border border-slate-200 bg-white font-bold text-blue-600"
                   />
                 </td>
                 <td className="py-2 px-2">
@@ -266,7 +266,7 @@ export function FootingModule({ footings, updateFootings, estimate }) {
                     type="text"
                     value={f.colId}
                     onChange={(e) => handleFootingChange(idx, 'colId', e.target.value)}
-                    className="w-14 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold"
+                    className="w-14 px-2 py-1 rounded border border-slate-200 bg-white font-semibold"
                   />
                 </td>
                 <td className="py-2 px-2">
@@ -274,7 +274,7 @@ export function FootingModule({ footings, updateFootings, estimate }) {
                     type="number"
                     value={f.nos}
                     onChange={(e) => handleFootingChange(idx, 'nos', e.target.value)}
-                    className="w-12 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold text-slate-900 dark:text-white"
+                    className="w-16 px-2 py-1 rounded border border-slate-200 bg-white font-bold text-slate-900"
                   />
                 </td>
                 <td className="py-2 px-2">
@@ -283,7 +283,7 @@ export function FootingModule({ footings, updateFootings, estimate }) {
                     step="0.05"
                     value={f.colL}
                     onChange={(e) => handleFootingChange(idx, 'colL', e.target.value)}
-                    className="w-14 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                    className="w-20 px-2 py-1 rounded border border-slate-200 bg-white"
                   />
                 </td>
                 <td className="py-2 px-2">
@@ -292,7 +292,7 @@ export function FootingModule({ footings, updateFootings, estimate }) {
                     step="0.05"
                     value={f.colB}
                     onChange={(e) => handleFootingChange(idx, 'colB', e.target.value)}
-                    className="w-14 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                    className="w-20 px-2 py-1 rounded border border-slate-200 bg-white"
                   />
                 </td>
                 <td className="py-2 px-2">
@@ -301,7 +301,7 @@ export function FootingModule({ footings, updateFootings, estimate }) {
                     step="0.5"
                     value={f.colD}
                     onChange={(e) => handleFootingChange(idx, 'colD', e.target.value)}
-                    className="w-14 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                    className="w-20 px-2 py-1 rounded border border-slate-200 bg-white"
                   />
                 </td>
                 <td className="py-2 px-2">
@@ -310,7 +310,7 @@ export function FootingModule({ footings, updateFootings, estimate }) {
                     step="0.5"
                     value={f.footingL}
                     onChange={(e) => handleFootingChange(idx, 'footingL', e.target.value)}
-                    className="w-14 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold"
+                    className="w-20 px-2 py-1 rounded border border-slate-200 bg-white font-semibold"
                   />
                 </td>
                 <td className="py-2 px-2">
@@ -319,7 +319,7 @@ export function FootingModule({ footings, updateFootings, estimate }) {
                     step="0.5"
                     value={f.footingB}
                     onChange={(e) => handleFootingChange(idx, 'footingB', e.target.value)}
-                    className="w-14 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold"
+                    className="w-20 px-2 py-1 rounded border border-slate-200 bg-white font-semibold"
                   />
                 </td>
                 <td className="py-2 px-2">
@@ -328,7 +328,7 @@ export function FootingModule({ footings, updateFootings, estimate }) {
                     step="0.25"
                     value={f.footingD}
                     onChange={(e) => handleFootingChange(idx, 'footingD', e.target.value)}
-                    className="w-14 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                    className="w-20 px-2 py-1 rounded border border-slate-200 bg-white"
                   />
                 </td>
                 <td className="py-2 px-2">
@@ -337,7 +337,7 @@ export function FootingModule({ footings, updateFootings, estimate }) {
                     step="0.5"
                     value={f.depth}
                     onChange={(e) => handleFootingChange(idx, 'depth', e.target.value)}
-                    className="w-14 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold text-amber-600 dark:text-amber-400"
+                    className="w-20 px-2 py-1 rounded border border-slate-200 bg-white font-bold text-amber-600"
                   />
                 </td>
                 <td className="py-2 px-2">
@@ -346,10 +346,10 @@ export function FootingModule({ footings, updateFootings, estimate }) {
                     step="0.25"
                     value={f.pccDepth}
                     onChange={(e) => handleFootingChange(idx, 'pccDepth', e.target.value)}
-                    className="w-14 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                    className="w-20 px-2 py-1 rounded border border-slate-200 bg-white"
                   />
                 </td>
-                <td className="py-2 px-2 text-right font-extrabold text-amber-600 dark:text-amber-400">
+                <td className="py-2 px-2 text-right font-extrabold text-amber-600">
                   {rowBackfill} CFT
                 </td>
                 <td className="py-2 px-2 text-center">
@@ -371,38 +371,38 @@ export function FootingModule({ footings, updateFootings, estimate }) {
       {/* Module 2 Results Strip (Footing & Column Totals + Backfilling Volume) */}
       <div className="p-3.5 rounded-xl bg-gradient-to-r from-indigo-500/10 to-blue-500/10 border border-indigo-500/20 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Earthwork Excavation: </span>
-          <span className="font-extrabold text-amber-600 dark:text-amber-400">
+          <span className="text-slate-500 font-medium">Earthwork Excavation: </span>
+          <span className="font-extrabold text-amber-600">
             {(estimate?.totalExcavationCft || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} CFT
           </span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">PCC 1:4:8 Bed: </span>
-          <span className="font-extrabold text-slate-700 dark:text-slate-300">
+          <span className="text-slate-500 font-medium">PCC 1:4:8 Bed: </span>
+          <span className="font-extrabold text-slate-700">
             {(estimate?.totalPccCft || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} CFT
           </span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Footing Concrete (M20): </span>
-          <span className="font-extrabold text-indigo-600 dark:text-indigo-400">
+          <span className="text-slate-500 font-medium">Footing Concrete (M20): </span>
+          <span className="font-extrabold text-indigo-600">
             {(estimate?.totalFootingConcreteCft || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} CFT
           </span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Column Stub (M20): </span>
-          <span className="font-extrabold text-blue-600 dark:text-blue-400">
+          <span className="text-slate-500 font-medium">Column Stub (M20): </span>
+          <span className="font-extrabold text-blue-600">
             {(estimate?.totalColumnConcreteCft || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} CFT
           </span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Column Backfilling Vol: </span>
-          <span className="font-black text-amber-600 dark:text-amber-400">
+          <span className="text-slate-500 font-medium">Column Backfilling Vol: </span>
+          <span className="font-black text-amber-600">
             {(estimate?.totalFootingBackfillingCft || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} CFT
           </span>
         </div>
         <div className="flex items-center gap-1.5 font-bold">
           <span className="text-slate-500 uppercase text-[11px]">Footing + Col Cost:</span>
-          <span className="text-sm font-black text-slate-900 dark:text-white">
+          <span className="text-sm font-black text-slate-900">
             ₹ {format2Dec((estimate?.footingTotalCost || 0) + (estimate?.colTotalCost || 0) + (estimate?.pccTotalCost || 0) + (estimate?.excavationLabCost || 0) + (estimate?.backfillingLabCost || 0))}
           </span>
         </div>
@@ -452,20 +452,20 @@ export function PlinthBeamModule({ plinthBeams, updatePlinthBeams, estimate }) {
   };
 
   return (
-    <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5 text-left">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+    <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-5 text-left">
+      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-xl">
+          <div className="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
             <Compass className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">3. Plinth Beam Calculation</h3>
+            <h3 className="text-base font-bold text-slate-900">3. Plinth Beam Calculation</h3>
             <p className="text-xs text-slate-500">Excel Section 3: Plinth Beam Excavation & Concrete Schedule (Linked to Basement Flyash & Backfilling)</p>
           </div>
         </div>
         <button
           onClick={addBeamRow}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 rounded-xl transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition-colors"
         >
           <PlusCircle className="w-4 h-4" />
           Add Plinth Beam
@@ -475,15 +475,15 @@ export function PlinthBeamModule({ plinthBeams, updatePlinthBeams, estimate }) {
       {/* Two Column Layout matching Excel Columns C30:E35 and F30:H35 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Table 1: PLINTH BEAM EXCAVATION */}
-        <div className="p-3.5 rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/20 dark:bg-amber-950/10 space-y-3">
+        <div className="p-3.5 rounded-xl border border-amber-200 bg-amber-50/30 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-              <span className="text-xs font-black text-amber-800 dark:text-amber-300 uppercase tracking-wide">
+              <span className="text-xs font-black text-amber-800 uppercase tracking-wide">
                 Plinth Beam Excavation
               </span>
             </div>
-            <span className="text-[11px] font-bold text-amber-700 dark:text-amber-400">
+            <span className="text-[11px] font-bold text-amber-700">
               Total: {format2Dec(estimate?.totalPlinthExcavationCft)} CFT
             </span>
           </div>
@@ -491,7 +491,7 @@ export function PlinthBeamModule({ plinthBeams, updatePlinthBeams, estimate }) {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-amber-200 dark:border-amber-800/60 font-bold text-slate-600 dark:text-slate-400 bg-amber-100/40 dark:bg-amber-950/30">
+                <tr className="border-b border-amber-200 font-bold text-slate-700 bg-amber-100/60">
                   <th className="py-2 px-2.5">Beam</th>
                   <th className="py-2 px-2">Length (L)</th>
                   <th className="py-2 px-2">Width (B)</th>
@@ -500,7 +500,7 @@ export function PlinthBeamModule({ plinthBeams, updatePlinthBeams, estimate }) {
                   <th className="py-2 px-1 text-center"></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-amber-100 dark:divide-amber-900/30 font-medium">
+              <tbody className="divide-y divide-amber-100 font-medium">
                 {beams.map((b, idx) => {
                   const excL = b.length || 0;
                   const excB = b.excavationB || 0;
@@ -508,13 +508,13 @@ export function PlinthBeamModule({ plinthBeams, updatePlinthBeams, estimate }) {
                   const excCft = excL * excB * excD;
 
                   return (
-                    <tr key={b.id || idx} className="hover:bg-amber-50/50 dark:hover:bg-amber-900/20">
+                    <tr key={b.id || idx} className="hover:bg-amber-50/50:bg-amber-900/20">
                       <td className="py-1.5 px-2.5">
                         <input
                           type="text"
                           value={b.name}
                           onChange={(e) => handleBeamChange(idx, 'name', e.target.value)}
-                          className="w-16 px-1.5 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold text-amber-700 dark:text-amber-400 text-xs"
+                          className="w-16 px-1.5 py-1 rounded border border-slate-200 bg-white font-bold text-amber-700 text-xs"
                         />
                       </td>
                       <td className="py-1.5 px-2">
@@ -523,7 +523,7 @@ export function PlinthBeamModule({ plinthBeams, updatePlinthBeams, estimate }) {
                           step="0.5"
                           value={b.length}
                           onChange={(e) => handleBeamChange(idx, 'length', e.target.value)}
-                          className="w-20 px-1.5 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold text-xs"
+                          className="w-20 px-1.5 py-1 rounded border border-slate-200 bg-white font-bold text-xs"
                         />
                       </td>
                       <td className="py-1.5 px-2">
@@ -532,7 +532,7 @@ export function PlinthBeamModule({ plinthBeams, updatePlinthBeams, estimate }) {
                           step="0.05"
                           value={b.excavationB}
                           onChange={(e) => handleBeamChange(idx, 'excavationB', e.target.value)}
-                          className="w-16 px-1.5 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
+                          className="w-20 px-1.5 py-1 rounded border border-slate-200 bg-white text-slate-900 text-xs"
                         />
                       </td>
                       <td className="py-1.5 px-2">
@@ -541,10 +541,10 @@ export function PlinthBeamModule({ plinthBeams, updatePlinthBeams, estimate }) {
                           step="0.05"
                           value={b.excavationD}
                           onChange={(e) => handleBeamChange(idx, 'excavationD', e.target.value)}
-                          className="w-16 px-1.5 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
+                          className="w-20 px-1.5 py-1 rounded border border-slate-200 bg-white text-slate-900 text-xs"
                         />
                       </td>
-                      <td className="py-1.5 px-2.5 text-right font-extrabold text-amber-600 dark:text-amber-400">
+                      <td className="py-1.5 px-2.5 text-right font-extrabold text-amber-600">
                         {format2Dec(excCft)}
                       </td>
                       <td className="py-1.5 px-1 text-center">
@@ -562,13 +562,13 @@ export function PlinthBeamModule({ plinthBeams, updatePlinthBeams, estimate }) {
                 })}
               </tbody>
               <tfoot>
-                <tr className="border-t border-amber-300 dark:border-amber-800 bg-amber-100/30 dark:bg-amber-950/40 font-bold text-xs">
-                  <td className="py-2 px-2.5 text-slate-700 dark:text-slate-300">Total:</td>
-                  <td className="py-2 px-2 text-slate-900 dark:text-white font-black">
+                <tr className="border-t border-amber-300 bg-amber-100/60 font-bold text-xs">
+                  <td className="py-2 px-2.5 text-slate-700">Total:</td>
+                  <td className="py-2 px-2 text-slate-900 font-black">
                     {Math.round(estimate?.totalPbLength || 0)} RFT
                   </td>
-                  <td colSpan="2" className="py-2 px-2 text-right text-slate-500">Total Vol:</td>
-                  <td className="py-2 px-2.5 text-right font-black text-amber-600 dark:text-amber-400">
+                  <td colSpan="2" className="py-2 px-2 text-right text-slate-600">Total Vol:</td>
+                  <td className="py-2 px-2.5 text-right font-black text-amber-700">
                     {format2Dec(estimate?.totalPlinthExcavationCft)} CFT
                   </td>
                   <td></td>
@@ -579,15 +579,15 @@ export function PlinthBeamModule({ plinthBeams, updatePlinthBeams, estimate }) {
         </div>
 
         {/* Table 2: PLINTH BEAM CONCRETE (M20) */}
-        <div className="p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/20 dark:bg-emerald-950/10 space-y-3">
+        <div className="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/30 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-              <span className="text-xs font-black text-emerald-800 dark:text-emerald-300 uppercase tracking-wide">
+              <span className="text-xs font-black text-emerald-800 uppercase tracking-wide">
                 Plinth Beam Concrete (M20)
               </span>
             </div>
-            <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+            <span className="text-[11px] font-bold text-emerald-700">
               Total: {format2Dec(estimate?.totalPlinthConcreteCft)} CFT
             </span>
           </div>
@@ -595,7 +595,7 @@ export function PlinthBeamModule({ plinthBeams, updatePlinthBeams, estimate }) {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-emerald-200 dark:border-emerald-800/60 font-bold text-slate-600 dark:text-slate-400 bg-emerald-100/40 dark:bg-emerald-950/30">
+                <tr className="border-b border-emerald-200 font-bold text-slate-700 bg-emerald-100/60">
                   <th className="py-2 px-2.5">Beam</th>
                   <th className="py-2 px-2">Length (L)</th>
                   <th className="py-2 px-2">Breadth (B)</th>
@@ -604,7 +604,7 @@ export function PlinthBeamModule({ plinthBeams, updatePlinthBeams, estimate }) {
                   <th className="py-2 px-1 text-center">Area (Sq.ft)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-emerald-100 dark:divide-emerald-900/30 font-medium">
+              <tbody className="divide-y divide-emerald-100 font-medium">
                 {beams.map((b, idx) => {
                   const concL = b.concreteLength !== undefined ? b.concreteLength : (b.length || 0);
                   const concB = b.concreteB || 0.75;
@@ -613,8 +613,8 @@ export function PlinthBeamModule({ plinthBeams, updatePlinthBeams, estimate }) {
                   const beamArea = concL * concB;
 
                   return (
-                    <tr key={b.id || idx} className="hover:bg-emerald-50/50 dark:hover:bg-emerald-900/20">
-                      <td className="py-1.5 px-2.5 font-bold text-emerald-700 dark:text-emerald-400">
+                    <tr key={b.id || idx} className="hover:bg-emerald-50/50:bg-emerald-900/20">
+                      <td className="py-1.5 px-2.5 font-bold text-emerald-700">
                         {b.name || `PB${idx + 1}`}
                       </td>
                       <td className="py-1.5 px-2">
@@ -623,7 +623,7 @@ export function PlinthBeamModule({ plinthBeams, updatePlinthBeams, estimate }) {
                           step="0.5"
                           value={concL}
                           onChange={(e) => handleBeamChange(idx, 'concreteLength', e.target.value)}
-                          className="w-20 px-1.5 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold text-xs"
+                          className="w-20 px-1.5 py-1 rounded border border-slate-200 bg-white font-bold text-xs"
                           title="Auto-linked from Excavation length; can be customized"
                         />
                       </td>
@@ -633,7 +633,7 @@ export function PlinthBeamModule({ plinthBeams, updatePlinthBeams, estimate }) {
                           step="0.05"
                           value={b.concreteB}
                           onChange={(e) => handleBeamChange(idx, 'concreteB', e.target.value)}
-                          className="w-16 px-1.5 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
+                          className="w-20 px-1.5 py-1 rounded border border-slate-200 bg-white text-slate-900 text-xs"
                         />
                       </td>
                       <td className="py-1.5 px-2">
@@ -642,10 +642,10 @@ export function PlinthBeamModule({ plinthBeams, updatePlinthBeams, estimate }) {
                           step="0.05"
                           value={b.concreteD}
                           onChange={(e) => handleBeamChange(idx, 'concreteD', e.target.value)}
-                          className="w-16 px-1.5 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
+                          className="w-20 px-1.5 py-1 rounded border border-slate-200 bg-white text-slate-900 text-xs"
                         />
                       </td>
-                      <td className="py-1.5 px-2.5 text-right font-extrabold text-emerald-600 dark:text-emerald-400">
+                      <td className="py-1.5 px-2.5 text-right font-extrabold text-emerald-600">
                         {format2Dec(concCft)}
                       </td>
                       <td className="py-1.5 px-1 text-center font-semibold text-slate-500 text-[11px]">
@@ -656,16 +656,16 @@ export function PlinthBeamModule({ plinthBeams, updatePlinthBeams, estimate }) {
                 })}
               </tbody>
               <tfoot>
-                <tr className="border-t border-emerald-300 dark:border-emerald-800 bg-emerald-100/30 dark:bg-emerald-950/40 font-bold text-xs">
-                  <td className="py-2 px-2.5 text-slate-700 dark:text-slate-300">Total:</td>
-                  <td className="py-2 px-2 text-slate-900 dark:text-white font-black">
+                <tr className="border-t border-emerald-300 bg-emerald-100/60 font-bold text-xs">
+                  <td className="py-2 px-2.5 text-slate-700">Total:</td>
+                  <td className="py-2 px-2 text-slate-900 font-black">
                     {Math.round(estimate?.totalPbLength || 0)} RFT
                   </td>
-                  <td colSpan="2" className="py-2 px-2 text-right text-slate-500">Total Vol:</td>
-                  <td className="py-2 px-2.5 text-right font-black text-emerald-600 dark:text-emerald-400">
+                  <td colSpan="2" className="py-2 px-2 text-right text-slate-600">Total Vol:</td>
+                  <td className="py-2 px-2.5 text-right font-black text-emerald-700">
                     {format2Dec(estimate?.totalPlinthConcreteCft)} CFT
                   </td>
-                  <td className="py-2 px-1 text-center font-bold text-slate-600 dark:text-slate-300 text-[11px]">
+                  <td className="py-2 px-1 text-center font-bold text-slate-700 text-[11px]">
                     {format2Dec(estimate?.plinthBeamDeductionArea)}
                   </td>
                 </tr>
@@ -678,38 +678,38 @@ export function PlinthBeamModule({ plinthBeams, updatePlinthBeams, estimate }) {
       {/* Module 3 Results Strip (Plinth Beam Totals & Excel Auto-Link Highlights) */}
       <div className="p-3.5 rounded-xl bg-gradient-to-r from-emerald-500/10 to-teal-500/10 border border-emerald-500/20 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Total Beam Length: </span>
-          <span className="font-extrabold text-slate-800 dark:text-slate-200">
+          <span className="text-slate-500 font-medium">Total Beam Length: </span>
+          <span className="font-extrabold text-slate-800">
             {format2Dec(estimate?.totalPbLength)} RFT
           </span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Trench Excavation: </span>
-          <span className="font-extrabold text-amber-600 dark:text-amber-400">
+          <span className="text-slate-500 font-medium">Trench Excavation: </span>
+          <span className="font-extrabold text-amber-600">
             {format2Dec(estimate?.totalPlinthExcavationCft)} CFT
           </span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Plinth Concrete (M20): </span>
-          <span className="font-extrabold text-emerald-600 dark:text-emerald-400">
+          <span className="text-slate-500 font-medium">Plinth Concrete (M20): </span>
+          <span className="font-extrabold text-emerald-600">
             {format2Dec(estimate?.totalPlinthConcreteCft)} CFT
           </span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Beam Area Deduction: </span>
-          <span className="font-extrabold text-indigo-600 dark:text-indigo-400" title="Auto-deducted in Section 4 Basement Gravel & Sand Filling (L42)">
+          <span className="text-slate-500 font-medium">Beam Area Deduction: </span>
+          <span className="font-extrabold text-indigo-600" title="Auto-deducted in Section 4 Basement Gravel & Sand Filling (L42)">
             {format2Dec(estimate?.plinthBeamDeductionArea)} Sq.ft 🔗
           </span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Steel Rebar: </span>
-          <span className="font-extrabold text-blue-600 dark:text-blue-400">
+          <span className="text-slate-500 font-medium">Steel Rebar: </span>
+          <span className="font-extrabold text-blue-600">
             {format2Dec(estimate?.plinthSteelKg)} kg
           </span>
         </div>
         <div className="flex items-center gap-1.5 font-bold">
           <span className="text-slate-500 uppercase text-[11px]">Plinth Total:</span>
-          <span className="text-sm font-black text-slate-900 dark:text-white">
+          <span className="text-sm font-black text-slate-900">
             ₹ {format2Dec((estimate?.plinthConcreteTotalCost || 0) + (estimate?.plinthExcavationLabCost || 0))}
           </span>
         </div>
@@ -783,28 +783,28 @@ export function BasementModule({ basement, updateBasement, estimate, builtup, pl
   };
 
   return (
-    <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5 text-left">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+    <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-5 text-left">
+      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 rounded-xl">
+          <div className="p-2 bg-purple-50 text-purple-600 rounded-xl">
             <Box className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">4. Basement - Flyash Brickwork Details</h3>
+            <h3 className="text-base font-bold text-slate-900">4. Basement - Flyash Brickwork Details</h3>
             <p className="text-xs text-slate-500">Flyash brick masonry, both-side plastering, gravel filling, 4" M-sand bed & flooring PCC</p>
           </div>
         </div>
-        <span className="text-xs font-bold text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/60 px-3 py-1 rounded-lg">
+        <span className="text-xs font-bold text-purple-600 bg-purple-50 px-3 py-1 rounded-lg">
           Flyash Masonry 1:6
         </span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
-        <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
+        <div className="p-3 rounded-xl border border-slate-200 bg-slate-50">
           <div className="flex items-center justify-between mb-1">
-            <label className="text-slate-500 font-semibold block">Masonry Length (ft)</label>
+            <label className="text-slate-600 font-semibold block">Masonry Length (ft)</label>
             {!isManualFlyashLength ? (
-              <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.2 rounded" title="Auto-linked from Section 3 Plinth Beams">
+              <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.2 rounded" title="Auto-linked from Section 3 Plinth Beams">
                 Auto 🔗
               </span>
             ) : (
@@ -824,39 +824,39 @@ export function BasementModule({ basement, updateBasement, estimate, builtup, pl
             onChange={(e) => handleChange('flyashLength', e.target.value)}
             className={`w-full px-2.5 py-1.5 rounded-lg border font-bold ${
               !isManualFlyashLength
-                ? 'border-emerald-300 dark:border-emerald-700 bg-emerald-50/40 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-300'
-                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900'
+                ? 'border-emerald-300 bg-emerald-50/40 text-emerald-700'
+                : 'border-slate-200 bg-white'
             }`}
           />
         </div>
 
-        <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
-          <label className="text-slate-500 font-semibold block mb-1">Wall Thickness (ft)</label>
+        <div className="p-3 rounded-xl border border-slate-200 bg-slate-50">
+          <label className="text-slate-600 font-semibold block mb-1">Wall Thickness (ft)</label>
           <input
             type="number"
             step="0.05"
             value={basement.flyashBreadth}
             onChange={(e) => handleChange('flyashBreadth', e.target.value)}
-            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold"
+            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900 font-bold"
           />
         </div>
 
-        <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
-          <label className="text-slate-500 font-semibold block mb-1">Masonry Depth (ft)</label>
+        <div className="p-3 rounded-xl border border-slate-200 bg-slate-50">
+          <label className="text-slate-600 font-semibold block mb-1">Masonry Depth (ft)</label>
           <input
             type="number"
             step="0.05"
             value={basement.flyashDepth}
             onChange={(e) => handleChange('flyashDepth', e.target.value)}
-            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold"
+            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900 font-bold"
           />
         </div>
 
-        <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
+        <div className="p-3 rounded-xl border border-slate-200 bg-slate-50">
           <div className="flex items-center justify-between mb-1">
-            <label className="text-slate-500 font-semibold block">Outer Perimeter (ft)</label>
+            <label className="text-slate-600 font-semibold block">Outer Perimeter (ft)</label>
             {!isManualPerimeter ? (
-              <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.2 rounded" title="Auto-linked from Ground Floor: 2*(Length + Breadth)">
+              <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.2 rounded" title="Auto-linked from Ground Floor: 2*(Length + Breadth)">
                 Auto 🔗
               </span>
             ) : (
@@ -877,96 +877,96 @@ export function BasementModule({ basement, updateBasement, estimate, builtup, pl
             onChange={(e) => handleChange('outerPerimeter', e.target.value)}
             className={`w-full px-2.5 py-1.5 rounded-lg border font-bold ${
               !isManualPerimeter 
-                ? 'border-blue-300 dark:border-blue-700 bg-blue-50/40 dark:bg-blue-950/20 text-blue-700 dark:text-blue-300' 
-                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900'
+                ? 'border-blue-300 bg-blue-50/40 text-blue-700' 
+                : 'border-slate-200 bg-white'
             }`}
           />
         </div>
 
-        <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
-          <label className="text-slate-500 font-semibold block mb-1">Basement Height (ft)</label>
+        <div className="p-3 rounded-xl border border-slate-200 bg-slate-50">
+          <label className="text-slate-600 font-semibold block mb-1">Basement Height (ft)</label>
           <input
             type="number"
             step="0.5"
             value={basement.height}
             onChange={(e) => handleChange('height', e.target.value)}
-            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold"
+            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900 font-bold"
           />
         </div>
       </div>
 
       {/* Back Filling Details Schedule (Matching Excel DATA SHEET K40:N42 & Sheet 2.BASEMENT) */}
-      <div className="p-4 rounded-xl border border-amber-200/80 dark:border-amber-900/50 bg-amber-50/20 dark:bg-amber-950/10 space-y-3">
+      <div className="p-4 rounded-xl border border-[#e2e9e6] bg-[#f8faf9] space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-            <span className="text-xs font-black text-amber-900 dark:text-amber-300 uppercase tracking-wide">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#0f766e]"></span>
+            <span className="text-xs font-black text-[#17211f] uppercase tracking-wide">
               Back Filling & Basement Area Deduction Schedule
             </span>
           </div>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400">
-            Excel Ref: <span className="font-mono font-bold text-slate-700 dark:text-slate-300">K41:N42</span>
+          <span className="text-[11px] text-slate-500">
+            Excel Ref: <span className="font-mono font-bold text-[#17211f]">K41:N42</span>
           </span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
           {/* Total Plinth Area linked from Section 1 Ground Floor */}
-          <div className="p-3 rounded-lg border border-blue-200 dark:border-blue-900/60 bg-blue-50/40 dark:bg-blue-950/30">
+          <div className="p-3 rounded-lg border border-[#e2e9e6] bg-white">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-slate-500 font-semibold text-[11px]">GF Plinth Area (Ground Floor Only)</span>
-              <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 bg-blue-100/60 dark:bg-blue-900/40 px-1 rounded">
+              <span className="text-slate-600 font-semibold text-[11px]">GF Plinth Area (Ground Floor Only)</span>
+              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
                 GF Only 🔗
               </span>
             </div>
-            <div className="text-base font-black text-blue-700 dark:text-blue-300">
-              {format2Dec(estimate?.gfArea ?? (gfLength * gfBreadth))} <span className="text-xs font-semibold">Sq.ft</span>
+            <div className="text-base font-black text-[#17211f]">
+              {format2Dec(estimate?.gfArea ?? (gfLength * gfBreadth))} <span className="text-xs font-semibold text-slate-500">Sq.ft</span>
             </div>
-            <div className="text-[10px] text-slate-400 mt-0.5">
+            <div className="text-[10px] text-slate-500 mt-0.5">
               Ground Floor ({gfLength} × {gfBreadth}) • Upper floors excluded
             </div>
           </div>
 
           {/* Plinth Beam Area Deduction linked from Section 3 */}
-          <div className="p-3 rounded-lg border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/30">
+          <div className="p-3 rounded-lg border border-[#e2e9e6] bg-white">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-slate-500 font-semibold text-[11px]">Plinth Beam Area</span>
-              <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-100/60 dark:bg-emerald-900/40 px-1 rounded">
+              <span className="text-slate-600 font-semibold text-[11px]">Plinth Beam Area</span>
+              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
                 Section 3 🔗
               </span>
             </div>
-            <div className="text-base font-black text-emerald-700 dark:text-emerald-300">
-              - {format2Dec(estimate?.plinthBeamDeductionArea)} <span className="text-xs font-semibold">Sq.ft</span>
+            <div className="text-base font-black text-[#0f766e]">
+              - {format2Dec(estimate?.plinthBeamDeductionArea)} <span className="text-xs font-semibold text-slate-500">Sq.ft</span>
             </div>
-            <div className="text-[10px] text-slate-400 mt-0.5">
+            <div className="text-[10px] text-slate-500 mt-0.5">
               Beam Plan Area Deducted (L42)
             </div>
           </div>
 
           {/* Net Filling Area (K42 - L42) */}
-          <div className="p-3 rounded-lg border border-purple-200 dark:border-purple-900/60 bg-purple-50/40 dark:bg-purple-950/30">
+          <div className="p-3 rounded-lg border border-[#e2e9e6] bg-white">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-slate-500 font-semibold text-[11px]">Net Filling Area</span>
-              <span className="text-[10px] font-bold text-purple-600 dark:text-purple-400 bg-purple-100/60 dark:bg-purple-900/40 px-1 rounded">
+              <span className="text-slate-600 font-semibold text-[11px]">Net Filling Area</span>
+              <span className="text-[10px] font-bold text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded">
                 M42 = K42-L42
               </span>
             </div>
-            <div className="text-base font-black text-purple-700 dark:text-purple-300">
-              {format2Dec(estimate?.netBasementArea)} <span className="text-xs font-semibold">Sq.ft</span>
+            <div className="text-base font-black text-[#0f766e]">
+              {format2Dec(estimate?.netBasementArea)} <span className="text-xs font-semibold text-slate-500">Sq.ft</span>
             </div>
-            <div className="text-[10px] text-slate-400 mt-0.5">
+            <div className="text-[10px] text-slate-500 mt-0.5">
               Net Gravel, Sand & PCC Area
             </div>
           </div>
 
           {/* Filling Depth (N42 = H42) */}
-          <div className="p-3 rounded-lg border border-amber-200 dark:border-amber-900/60 bg-amber-50/40 dark:bg-amber-950/30">
+          <div className="p-3 rounded-lg border border-[#e2e9e6] bg-white">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-slate-500 font-semibold text-[11px]">Filling Depth</span>
-              <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-100/60 dark:bg-amber-900/40 px-1 rounded">
+              <span className="text-slate-600 font-semibold text-[11px]">Filling Depth</span>
+              <span className="text-[10px] font-bold text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded">
                 N42 = H42
               </span>
             </div>
-            <div className="text-base font-black text-amber-700 dark:text-amber-300">
+            <div className="text-base font-black text-amber-700">
               {format2Dec(basement.height ?? 0)} <span className="text-xs font-semibold">ft</span>
             </div>
             <div className="text-[10px] text-slate-400 mt-0.5">
@@ -979,38 +979,38 @@ export function BasementModule({ basement, updateBasement, estimate, builtup, pl
       {/* Module 4 Results Strip (Basement Masonry, Plaster, Gravel, Sand & PCC) */}
       <div className="p-3.5 rounded-xl bg-gradient-to-r from-purple-500/10 to-indigo-500/10 border border-purple-500/20 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Flyash Bricks (1:6): </span>
-          <span className="font-extrabold text-purple-600 dark:text-purple-400">
+          <span className="text-slate-500 font-medium">Flyash Bricks (1:6): </span>
+          <span className="font-extrabold text-purple-600">
             {format2Dec(estimate?.basementFlyashBricksNos || 0)}
           </span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Basement Plaster (2 sides): </span>
-          <span className="font-extrabold text-slate-700 dark:text-slate-300">
+          <span className="text-slate-500 font-medium">Basement Plaster (2 sides): </span>
+          <span className="font-extrabold text-slate-700">
             {format2Dec(estimate?.basementPlasteringSqft || 0)} Sq.ft
           </span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Gravel Filling: </span>
-          <span className="font-extrabold text-amber-600 dark:text-amber-400">
+          <span className="text-slate-500 font-medium">Gravel Filling: </span>
+          <span className="font-extrabold text-amber-600">
             {format2Dec(estimate?.basementGravelCft || 0)} CFT
           </span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">4" M-Sand Bed: </span>
-          <span className="font-extrabold text-teal-600 dark:text-teal-400">
+          <span className="text-slate-500 font-medium">4" M-Sand Bed: </span>
+          <span className="font-extrabold text-teal-600">
             {format2Dec(estimate?.basementMsandLayerCft || 0)} CFT
           </span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Flooring PCC: </span>
-          <span className="font-extrabold text-blue-600 dark:text-blue-400">
+          <span className="text-slate-500 font-medium">Flooring PCC: </span>
+          <span className="font-extrabold text-blue-600">
             {format2Dec(estimate?.flooringPccSqft || 0)} Sq.ft
           </span>
         </div>
         <div className="flex items-center gap-1.5 font-bold">
           <span className="text-slate-500 uppercase text-[11px]">Basement Total:</span>
-          <span className="text-sm font-black text-slate-900 dark:text-white">
+          <span className="text-sm font-black text-slate-900">
             ₹ {format2Dec(estimate?.basementGrandTotalCost || 0)}
           </span>
         </div>
@@ -1075,18 +1075,18 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate }) {
   };
 
   return (
-    <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5 text-left">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+    <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-5 text-left">
+      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 rounded-xl">
+          <div className="p-2 bg-red-50 text-red-600 rounded-xl">
             <Box className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">5. Superstructure Brickwork (Red Chamber Bricks 9" & 4.5" Walls)</h3>
+            <h3 className="text-base font-bold text-slate-900">5. Superstructure Brickwork (Red Chamber Bricks 9" & 4.5" Walls)</h3>
             <p className="text-xs text-slate-500">Wall runs, openings deductions (Doors, Windows, Ventilators) & Chamber brick count</p>
           </div>
         </div>
-        <span className="text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/60 px-3 py-1 rounded-lg">
+        <span className="text-xs font-bold text-red-600 bg-red-50 px-3 py-1 rounded-lg">
           Net Volume: {Math.round(estimate.netBrickworkCft * 10) / 10} CFT
         </span>
       </div>
@@ -1094,10 +1094,10 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate }) {
       {/* Wall Runs Table */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">Wall Segments Schedule</span>
+          <span className="text-xs font-bold text-slate-700 uppercase">Wall Segments Schedule</span>
           <button
             onClick={addWall}
-            className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/50 hover:bg-red-100 rounded-lg transition-colors"
+            className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors"
           >
             <PlusCircle className="w-3.5 h-3.5" />
             Add Wall
@@ -1107,7 +1107,7 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate }) {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 font-bold text-slate-500 uppercase bg-slate-50/60 dark:bg-slate-800/40">
+              <tr className="border-b border-slate-200 font-bold text-slate-500 uppercase bg-slate-50/60">
                 <th className="py-2.5 px-3">Wall Description</th>
                 <th className="py-2.5 px-3">Length (ft)</th>
                 <th className="py-2.5 px-3">Thickness (ft)</th>
@@ -1116,17 +1116,17 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate }) {
                 <th className="py-2.5 px-3 text-center">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
+            <tbody className="divide-y divide-slate-100 font-medium">
               {walls.map((w, idx) => {
                 const vol = (w.length || 0) * (w.breadth || 0.75) * (w.height || 9);
                 return (
-                  <tr key={w.id || idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+                  <tr key={w.id || idx} className="hover:bg-slate-50/50:bg-slate-800/30">
                     <td className="py-2 px-3">
                       <input
                         type="text"
                         value={w.name}
                         onChange={(e) => handleWallChange(idx, 'name', e.target.value)}
-                        className="w-52 px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold"
+                        className="w-52 px-2.5 py-1 rounded border border-slate-200 bg-white font-semibold"
                       />
                     </td>
                     <td className="py-2 px-3">
@@ -1135,14 +1135,14 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate }) {
                         step="0.5"
                         value={w.length}
                         onChange={(e) => handleWallChange(idx, 'length', e.target.value)}
-                        className="w-24 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"
+                        className="w-24 px-2 py-1 rounded border border-slate-200 bg-white font-bold"
                       />
                     </td>
                     <td className="py-2 px-3">
                       <select
                         value={w.breadth}
                         onChange={(e) => handleWallChange(idx, 'breadth', e.target.value)}
-                        className="w-28 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold"
+                        className="w-28 px-2 py-1 rounded border border-slate-200 bg-white font-semibold"
                       >
                         <option value="0.75">9" Wall (0.75 ft)</option>
                         <option value="0.375">4.5" Wall (0.375 ft)</option>
@@ -1154,10 +1154,10 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate }) {
                         step="0.5"
                         value={w.height}
                         onChange={(e) => handleWallChange(idx, 'height', e.target.value)}
-                        className="w-20 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"
+                        className="w-20 px-2 py-1 rounded border border-slate-200 bg-white font-bold"
                       />
                     </td>
-                    <td className="py-2 px-3 text-right font-bold text-slate-800 dark:text-slate-200">
+                    <td className="py-2 px-3 text-right font-bold text-slate-800">
                       {Math.round(vol * 10) / 10} CFT
                     </td>
                     <td className="py-2 px-3 text-center">
@@ -1178,12 +1178,12 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate }) {
       </div>
 
       {/* Openings Schedule Table */}
-      <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+      <div className="space-y-3 pt-3 border-t border-slate-100">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">Openings Deductions Schedule</span>
+          <span className="text-xs font-bold text-slate-700 uppercase">Openings Deductions Schedule</span>
           <button
             onClick={addOpening}
-            className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 rounded-lg transition-colors"
+            className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold text-amber-600 bg-amber-50 hover:bg-amber-100 rounded-lg transition-colors"
           >
             <PlusCircle className="w-3.5 h-3.5" />
             Add Opening
@@ -1193,7 +1193,7 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate }) {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 font-bold text-slate-500 uppercase bg-slate-50/60 dark:bg-slate-800/40">
+              <tr className="border-b border-slate-200 font-bold text-slate-500 uppercase bg-slate-50/60">
                 <th className="py-2 px-3">Opening Type</th>
                 <th className="py-2 px-3 text-center">Nos</th>
                 <th className="py-2 px-3">Width (ft)</th>
@@ -1203,15 +1203,15 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate }) {
                 <th className="py-2 px-3 text-center">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
+            <tbody className="divide-y divide-slate-100 font-medium">
               {openings.map((op, idx) => (
-                <tr key={op.id || idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+                <tr key={op.id || idx} className="hover:bg-slate-50/50:bg-slate-800/30">
                   <td className="py-2 px-3">
                     <input
                       type="text"
                       value={op.type}
                       onChange={(e) => handleOpeningChange(idx, 'type', e.target.value)}
-                      className="w-48 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold"
+                      className="w-48 px-2 py-1 rounded border border-slate-200 bg-white font-semibold"
                     />
                   </td>
                   <td className="py-2 px-3 text-center">
@@ -1219,7 +1219,7 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate }) {
                       type="number"
                       value={op.nos}
                       onChange={(e) => handleOpeningChange(idx, 'nos', e.target.value)}
-                      className="w-14 px-1.5 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold text-center"
+                      className="w-14 px-1.5 py-1 rounded border border-slate-200 bg-white font-bold text-center"
                     />
                   </td>
                   <td className="py-2 px-3">
@@ -1228,7 +1228,7 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate }) {
                       step="0.05"
                       value={op.width}
                       onChange={(e) => handleOpeningChange(idx, 'width', e.target.value)}
-                      className="w-20 px-1.5 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                      className="w-20 px-1.5 py-1 rounded border border-slate-200 bg-white"
                     />
                   </td>
                   <td className="py-2 px-3">
@@ -1237,7 +1237,7 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate }) {
                       step="0.05"
                       value={op.thickness}
                       onChange={(e) => handleOpeningChange(idx, 'thickness', e.target.value)}
-                      className="w-20 px-1.5 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                      className="w-20 px-1.5 py-1 rounded border border-slate-200 bg-white"
                     />
                   </td>
                   <td className="py-2 px-3">
@@ -1246,7 +1246,7 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate }) {
                       step="0.5"
                       value={op.height}
                       onChange={(e) => handleOpeningChange(idx, 'height', e.target.value)}
-                      className="w-20 px-1.5 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                      className="w-20 px-1.5 py-1 rounded border border-slate-200 bg-white"
                     />
                   </td>
                   <td className="py-2 px-3 text-right font-bold text-amber-600">
@@ -1271,24 +1271,24 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate }) {
       {/* Module 5 Results Strip (Gross, Deductions, Net Bricks, Cement, Sand, Cost) */}
       <div className="p-3.5 rounded-xl bg-gradient-to-r from-rose-500/10 to-red-500/10 border border-rose-500/20 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Gross Wall Volume: </span>
-          <span className="font-extrabold text-slate-800 dark:text-slate-200">{format2Dec(estimate?.grossWallVolumeCft || 0)} CFT</span>
+          <span className="text-slate-500 font-medium">Gross Wall Volume: </span>
+          <span className="font-extrabold text-slate-800">{format2Dec(estimate?.grossWallVolumeCft || 0)} CFT</span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Openings Deductions: </span>
-          <span className="font-extrabold text-amber-600 dark:text-amber-400">- {format2Dec(estimate?.totalDeductionsVolumeCft || 0)} CFT</span>
+          <span className="text-slate-500 font-medium">Openings Deductions: </span>
+          <span className="font-extrabold text-amber-600">- {format2Dec(estimate?.totalDeductionsVolumeCft || 0)} CFT</span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Net Brickwork Volume: </span>
-          <span className="font-extrabold text-slate-900 dark:text-white">{format2Dec(estimate?.netBrickworkCft || 0)} CFT</span>
+          <span className="text-slate-500 font-medium">Net Brickwork Volume: </span>
+          <span className="font-extrabold text-slate-900">{format2Dec(estimate?.netBrickworkCft || 0)} CFT</span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Chamber Bricks (Net CFT × 12): </span>
-          <span className="font-black text-rose-600 dark:text-rose-400 text-sm">{Math.round(estimate?.chamberBricksNos || 0).toLocaleString()} Nos</span>
+          <span className="text-slate-500 font-medium">Chamber Bricks (Net CFT × 12): </span>
+          <span className="font-black text-rose-600 text-sm">{Math.round(estimate?.chamberBricksNos || 0).toLocaleString()} Nos</span>
         </div>
         <div className="flex items-center gap-1.5 font-bold">
           <span className="text-slate-500 uppercase text-[11px]">Superstructure Brickwork Cost:</span>
-          <span className="text-sm font-black text-slate-900 dark:text-white">
+          <span className="text-sm font-black text-slate-900">
             ₹ {Math.round(estimate?.chamberBrickworkTotalCost || 0).toLocaleString('en-IN')}
           </span>
         </div>
@@ -1327,20 +1327,20 @@ export function PlasteringModule({ plastering, updatePlastering, estimate }) {
   };
 
   return (
-    <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5 text-left">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+    <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-5 text-left">
+      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 rounded-xl">
+          <div className="p-2 bg-blue-50 text-blue-600 rounded-xl">
             <Paintbrush className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">6. Plastering (Ceiling 1:3, Wall Inner 1:6 & Outer 1:6)</h3>
+            <h3 className="text-base font-bold text-slate-900">6. Plastering (Ceiling 1:3, Wall Inner 1:6 & Outer 1:6)</h3>
             <p className="text-xs text-slate-500">Room-wise dimensions for Ceiling Area, Internal Wall Runs & Outer Surfaces</p>
           </div>
         </div>
         <button
           onClick={addRoom}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 rounded-xl transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors"
         >
           <PlusCircle className="w-4 h-4" />
           Add Room
@@ -1350,7 +1350,7 @@ export function PlasteringModule({ plastering, updatePlastering, estimate }) {
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead>
-            <tr className="border-b border-slate-200 dark:border-slate-800 font-bold text-slate-500 uppercase bg-slate-50/60 dark:bg-slate-800/40">
+            <tr className="border-b border-slate-200 font-bold text-slate-500 uppercase bg-slate-50/60">
               <th className="py-2.5 px-3">Room / Space</th>
               <th className="py-2.5 px-3">Length (ft)</th>
               <th className="py-2.5 px-3">Breadth (ft)</th>
@@ -1360,18 +1360,18 @@ export function PlasteringModule({ plastering, updatePlastering, estimate }) {
               <th className="py-2.5 px-3 text-center">Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
+          <tbody className="divide-y divide-slate-100 font-medium">
             {rooms.map((r, idx) => {
               const ceil = (r.length || 0) * (r.breadth || 0);
               const wall = (r.height || 0) > 0 ? (2 * ((r.length || 0) + (r.breadth || 0)) * (r.height || 0)) : 0;
               return (
-                <tr key={r.id || idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+                <tr key={r.id || idx} className="hover:bg-slate-50/50:bg-slate-800/30">
                   <td className="py-2 px-3">
                     <input
                       type="text"
                       value={r.name}
                       onChange={(e) => handleRoomChange(idx, 'name', e.target.value)}
-                      className="w-40 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold"
+                      className="w-40 px-2 py-1 rounded border border-slate-200 bg-white font-semibold"
                     />
                   </td>
                   <td className="py-2 px-3">
@@ -1380,7 +1380,7 @@ export function PlasteringModule({ plastering, updatePlastering, estimate }) {
                       step="0.5"
                       value={r.length}
                       onChange={(e) => handleRoomChange(idx, 'length', e.target.value)}
-                      className="w-20 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"
+                      className="w-20 px-2 py-1 rounded border border-slate-200 bg-white font-bold"
                     />
                   </td>
                   <td className="py-2 px-3">
@@ -1389,7 +1389,7 @@ export function PlasteringModule({ plastering, updatePlastering, estimate }) {
                       step="0.5"
                       value={r.breadth}
                       onChange={(e) => handleRoomChange(idx, 'breadth', e.target.value)}
-                      className="w-20 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"
+                      className="w-20 px-2 py-1 rounded border border-slate-200 bg-white font-bold"
                     />
                   </td>
                   <td className="py-2 px-3">
@@ -1398,13 +1398,13 @@ export function PlasteringModule({ plastering, updatePlastering, estimate }) {
                       step="0.5"
                       value={r.height}
                       onChange={(e) => handleRoomChange(idx, 'height', e.target.value)}
-                      className="w-16 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                      className="w-16 px-2 py-1 rounded border border-slate-200 bg-white"
                     />
                   </td>
-                  <td className="py-2 px-3 text-right font-bold text-blue-600 dark:text-blue-400">
+                  <td className="py-2 px-3 text-right font-bold text-blue-600">
                     {Math.round(ceil * 10) / 10} sq.ft
                   </td>
-                  <td className="py-2 px-3 text-right font-bold text-slate-800 dark:text-slate-200">
+                  <td className="py-2 px-3 text-right font-bold text-slate-800">
                     {Math.round(wall * 10) / 10} sq.ft
                   </td>
                   <td className="py-2 px-3 text-center">
@@ -1421,12 +1421,12 @@ export function PlasteringModule({ plastering, updatePlastering, estimate }) {
             })}
           </tbody>
           <tfoot>
-            <tr className="border-t-2 border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/80 font-bold text-xs">
-              <td colSpan="4" className="py-2.5 px-3 text-slate-700 dark:text-slate-300">Total Plastering Areas:</td>
-              <td className="py-2.5 px-3 text-right font-black text-blue-600 dark:text-blue-400">
+            <tr className="border-t-2 border-slate-200 bg-slate-50/80 font-bold text-xs">
+              <td colSpan="4" className="py-2.5 px-3 text-slate-700">Total Plastering Areas:</td>
+              <td className="py-2.5 px-3 text-right font-black text-blue-600">
                 {format2Dec(estimate.totalCeilingSqft)} Sq.ft (Ceiling)
               </td>
-              <td className="py-2.5 px-3 text-right font-black text-slate-900 dark:text-white">
+              <td className="py-2.5 px-3 text-right font-black text-slate-900">
                 {format2Dec(estimate.netInnerPlasteringSqft)} Sq.ft (Wall Area)
               </td>
               <td></td>
@@ -1438,26 +1438,26 @@ export function PlasteringModule({ plastering, updatePlastering, estimate }) {
       {/* Module 6 Results Strip (Ceiling, Inner Wall, Outer Wall, Total Plaster & Costs) */}
       <div className="p-3.5 rounded-xl bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Ceiling Plaster (1:3): </span>
-          <span className="font-extrabold text-blue-600 dark:text-blue-400">{format2Dec(estimate?.totalCeilingSqft || 0)} Sq.ft</span>
+          <span className="text-slate-500 font-medium">Ceiling Plaster (1:3): </span>
+          <span className="font-extrabold text-blue-600">{format2Dec(estimate?.totalCeilingSqft || 0)} Sq.ft</span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Inner Wall Plaster (1:6): </span>
-          <span className="font-extrabold text-slate-800 dark:text-slate-200">{format2Dec(estimate?.netInnerPlasteringSqft || 0)} Sq.ft</span>
+          <span className="text-slate-500 font-medium">Inner Wall Plaster (1:6): </span>
+          <span className="font-extrabold text-slate-800">{format2Dec(estimate?.netInnerPlasteringSqft || 0)} Sq.ft</span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Outer Wall Plaster (1:6): </span>
-          <span className="font-extrabold text-slate-800 dark:text-slate-200">{format2Dec(estimate?.totalOuterPlasteringSqft || 0)} Sq.ft</span>
+          <span className="text-slate-500 font-medium">Outer Wall Plaster (1:6): </span>
+          <span className="font-extrabold text-slate-800">{format2Dec(estimate?.totalOuterPlasteringSqft || 0)} Sq.ft</span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Total Plastering: </span>
-          <span className="font-black text-amber-600 dark:text-amber-400 text-sm">
+          <span className="text-slate-500 font-medium">Total Plastering: </span>
+          <span className="font-black text-amber-600 text-sm">
             {format2Dec((estimate?.totalCeilingSqft || 0) + (estimate?.netInnerPlasteringSqft || 0) + (estimate?.totalOuterPlasteringSqft || 0))} Sq.ft
           </span>
         </div>
         <div className="flex items-center gap-1.5 font-bold">
           <span className="text-slate-500 uppercase text-[11px]">Plastering Total Cost:</span>
-          <span className="text-sm font-black text-slate-900 dark:text-white">
+          <span className="text-sm font-black text-slate-900">
             ₹ {Math.round((estimate?.ceilingPlasterTotalCost || 0) + (estimate?.wallPlasterTotalCost || 0)).toLocaleString('en-IN')}
           </span>
         </div>
@@ -1540,20 +1540,20 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
   };
 
   return (
-    <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5 text-left">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+    <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-5 text-left">
+      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 rounded-xl">
+          <div className="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
             <Hammer className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">7. Sill Beam, Lintel Beam & Lofts/Sunshades RCC</h3>
+            <h3 className="text-base font-bold text-slate-900">7. Sill Beam, Lintel Beam & Lofts/Sunshades RCC</h3>
             <p className="text-xs text-slate-500">M15 Sill concrete (window level), Lintel beam (throughout building) & RCC lofts/sunshades</p>
           </div>
         </div>
         <button
           onClick={addSlab}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 rounded-xl transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition-colors"
         >
           <PlusCircle className="w-4 h-4" />
           Add Loft/Sunshade
@@ -1562,11 +1562,11 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
 
       {/* Sill & Lintel Dimensions */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 space-y-2">
-          <div className="flex justify-between items-center text-xs font-bold text-slate-700 dark:text-slate-300">
+        <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+          <div className="flex justify-between items-center text-xs font-bold text-slate-700">
             <span className="flex items-center gap-1.5">
               <span>Sill Concrete Beam (Window Bottom)</span>
-              <span className="text-[10px] text-blue-600 dark:text-blue-400 bg-blue-100/60 dark:bg-blue-900/40 px-1 rounded font-semibold">
+              <span className="text-[10px] text-blue-600 bg-blue-100/60 px-1 rounded font-semibold">
                 Outer Perimeter 🔗
               </span>
             </span>
@@ -1579,7 +1579,7 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
                 type="number"
                 value={sillLength}
                 onChange={(e) => handleFieldChange('sillLength', e.target.value)}
-                className="w-full px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold"
+                className="w-full px-2 py-1 rounded border border-slate-200 bg-white font-bold"
               />
             </div>
             <div>
@@ -1589,7 +1589,7 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
                 step="0.05"
                 value={sillB}
                 onChange={(e) => handleFieldChange('sillB', e.target.value)}
-                className="w-full px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                className="w-full px-2 py-1 rounded border border-slate-200 bg-white"
               />
             </div>
             <div>
@@ -1599,18 +1599,18 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
                 step="0.05"
                 value={sillD}
                 onChange={(e) => handleFieldChange('sillD', e.target.value)}
-                className="w-full px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                className="w-full px-2 py-1 rounded border border-slate-200 bg-white"
               />
             </div>
           </div>
           <div className="text-[11px] text-slate-400">Rebar: 2 nos 8mm TMT bars ({format2Dec(estimate?.sillSteelKg || 0)} kg)</div>
         </div>
 
-        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 space-y-2">
-          <div className="flex justify-between items-center text-xs font-bold text-slate-700 dark:text-slate-300">
+        <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+          <div className="flex justify-between items-center text-xs font-bold text-slate-700">
             <span className="flex items-center gap-1.5">
               <span>Lintel Concrete Beam (Throughout)</span>
-              <span className="text-[10px] text-indigo-600 dark:text-indigo-400 bg-indigo-100/60 dark:bg-indigo-900/40 px-1 rounded font-semibold">
+              <span className="text-[10px] text-indigo-600 bg-indigo-100/60 px-1 rounded font-semibold">
                 Superstructure Walls 🔗
               </span>
             </span>
@@ -1623,7 +1623,7 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
                 type="number"
                 value={lintelLength}
                 onChange={(e) => handleFieldChange('lintelLength', e.target.value)}
-                className="w-full px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold"
+                className="w-full px-2 py-1 rounded border border-slate-200 bg-white font-bold"
               />
             </div>
             <div>
@@ -1633,7 +1633,7 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
                 step="0.05"
                 value={lintelB}
                 onChange={(e) => handleFieldChange('lintelB', e.target.value)}
-                className="w-full px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                className="w-full px-2 py-1 rounded border border-slate-200 bg-white"
               />
             </div>
             <div>
@@ -1643,7 +1643,7 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
                 step="0.05"
                 value={lintelD}
                 onChange={(e) => handleFieldChange('lintelD', e.target.value)}
-                className="w-full px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                className="w-full px-2 py-1 rounded border border-slate-200 bg-white"
               />
             </div>
           </div>
@@ -1652,12 +1652,12 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
       </div>
 
       {/* Lofts & Sunshades Table */}
-      <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-        <span className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">Lofts, Sunshades & Counter Slabs</span>
+      <div className="space-y-2 pt-2 border-t border-slate-100">
+        <span className="text-xs font-bold text-slate-700 uppercase">Lofts, Sunshades & Counter Slabs</span>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 font-bold text-slate-500 uppercase bg-slate-50/60 dark:bg-slate-800/40">
+              <tr className="border-b border-slate-200 font-bold text-slate-500 uppercase bg-slate-50/60">
                 <th className="py-2 px-3">Description</th>
                 <th className="py-2 px-3">Length (ft)</th>
                 <th className="py-2 px-3">Breadth (ft)</th>
@@ -1666,44 +1666,44 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
                 <th className="py-2 px-3 text-center">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
+            <tbody className="divide-y divide-slate-100 font-medium">
               {slabs.map((s, idx) => {
                 const vol = (s.length || 0) * (s.breadth || 0) * (s.depth || 0.25);
                 return (
-                  <tr key={s.id || idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+                  <tr key={s.id || idx} className="hover:bg-slate-50/50:bg-slate-800/30">
                     <td className="py-2 px-3">
                       <input
                         type="text"
                         value={s.name}
                         onChange={(e) => handleSlabChange(idx, 'name', e.target.value)}
-                        className="w-48 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold"
+                        className="w-48 px-2 py-1 rounded border border-slate-200 bg-white font-semibold"
                       />
                     </td>
                     <td className="py-2 px-3">
                       <input
                         type="number"
                         step="0.5"
-                        value={s.length}
+                        value={s.length || ''}
                         onChange={(e) => handleSlabChange(idx, 'length', e.target.value)}
-                        className="w-20 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"
+                        className="w-24 px-2 py-1 rounded border border-slate-200 bg-white font-bold"
                       />
                     </td>
                     <td className="py-2 px-3">
                       <input
                         type="number"
                         step="0.05"
-                        value={s.breadth}
+                        value={s.breadth || ''}
                         onChange={(e) => handleSlabChange(idx, 'breadth', e.target.value)}
-                        className="w-20 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                        className="w-24 px-2 py-1 rounded border border-slate-200 bg-white"
                       />
                     </td>
                     <td className="py-2 px-3">
                       <input
                         type="number"
                         step="0.05"
-                        value={s.depth}
+                        value={s.depth || ''}
                         onChange={(e) => handleSlabChange(idx, 'depth', e.target.value)}
-                        className="w-16 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                        className="w-24 px-2 py-1 rounded border border-slate-200 bg-white"
                       />
                     </td>
                     <td className="py-2 px-3 text-right font-bold text-indigo-600">
@@ -1723,8 +1723,8 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
               })}
             </tbody>
             <tfoot>
-              <tr className="border-t-2 border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/80 font-bold text-xs">
-                <td colSpan="4" className="py-2 px-3 text-slate-700 dark:text-slate-300">Total Slabs/Lofts RCC Volume:</td>
+              <tr className="border-t-2 border-slate-200 bg-slate-50/80 font-bold text-xs">
+                <td colSpan="4" className="py-2 px-3 text-slate-700">Total Slabs/Lofts RCC Volume:</td>
                 <td className="py-2 px-3 text-right font-black text-indigo-600">
                   {format2Dec(estimate?.totalLoftsVolumeCft || 0)} CFT
                 </td>
@@ -1738,32 +1738,32 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
       {/* Module 7 Results Strip (Sill CFT, Lintel CFT, Lofts CFT, Rebar & Total Cost) */}
       <div className="p-3.5 rounded-xl bg-gradient-to-r from-teal-500/10 to-indigo-500/10 border border-teal-500/20 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Sill Concrete Beam: </span>
-          <span className="font-extrabold text-blue-600 dark:text-blue-400">
+          <span className="text-slate-500 font-medium">Sill Concrete Beam: </span>
+          <span className="font-extrabold text-blue-600">
             {format2Dec((sillLength || 0) * (sillB || 0.75) * (sillD || 0.25))} CFT ({format2Dec(estimate?.sillSteelKg)} kg steel)
           </span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Lintel Beam: </span>
-          <span className="font-extrabold text-indigo-600 dark:text-indigo-400">
+          <span className="text-slate-500 font-medium">Lintel Beam: </span>
+          <span className="font-extrabold text-indigo-600">
             {format2Dec((lintelLength || 0) * (lintelB || 0.75) * (lintelD || 0.5))} CFT ({format2Dec(estimate?.lintelSteelKg)} kg steel)
           </span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Lofts & Sunshades (M20): </span>
-          <span className="font-extrabold text-slate-800 dark:text-slate-200">
+          <span className="text-slate-500 font-medium">Lofts & Sunshades (M20): </span>
+          <span className="font-extrabold text-slate-800">
             {format2Dec(estimate?.totalLoftsVolumeCft)} CFT
           </span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Total Rebar: </span>
-          <span className="font-black text-teal-600 dark:text-teal-400">
+          <span className="text-slate-500 font-medium">Total Rebar: </span>
+          <span className="font-black text-teal-600">
             {format2Dec((estimate?.sillSteelKg || 0) + (estimate?.lintelSteelKg || 0) + (estimate?.loftsSteelKg || 0))} kg
           </span>
         </div>
         <div className="flex items-center gap-1.5 font-bold">
           <span className="text-slate-500 uppercase text-[11px]">Sill, Lintel & Lofts Cost:</span>
-          <span className="text-sm font-black text-slate-900 dark:text-white">
+          <span className="text-sm font-black text-slate-900">
             ₹ {format2Dec((estimate?.sillTotalCost || 0) + (estimate?.lintelTotalCost || 0) + (estimate?.loftsTotalCost || 0))}
           </span>
         </div>
@@ -1786,26 +1786,29 @@ export function TilesModule({ tiles, updateTiles, estimate }) {
   };
 
   return (
-    <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+    <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 uppercase tracking-wider">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 bg-amber-50 text-amber-600 rounded-xl">
+              <Layers className="w-5 h-5" />
+            </div>
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-amber-600 uppercase tracking-wider">
               Section 08
             </span>
-            <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">
+            <h2 className="text-lg font-bold text-slate-800">
               Tiles & Granite Works
             </h2>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             Vitrified flooring, bathroom anti-skid, wall dadoing, granite countertops, skirting and underbed mortar
           </p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800/80">
-          <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
+          <label className="text-xs font-semibold text-slate-600 block mb-1">
             General Flooring Area (Sq.ft)
           </label>
           <input
@@ -1813,13 +1816,13 @@ export function TilesModule({ tiles, updateTiles, estimate }) {
             step="0.1"
             value={currentData.flooringArea ?? 0}
             onChange={(e) => handleChange('flooringArea', e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-amber-500 outline-none"
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none"
           />
           <span className="text-[10px] text-slate-400 block mt-1">Vitrified tiles @ ₹60/sq.ft</span>
         </div>
 
-        <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800/80">
-          <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
+          <label className="text-xs font-semibold text-slate-600 block mb-1">
             Bathroom Flooring Area (Sq.ft)
           </label>
           <input
@@ -1827,13 +1830,13 @@ export function TilesModule({ tiles, updateTiles, estimate }) {
             step="0.1"
             value={currentData.bathroomFloorArea ?? 0}
             onChange={(e) => handleChange('bathroomFloorArea', e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-amber-500 outline-none"
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none"
           />
           <span className="text-[10px] text-slate-400 block mt-1">Anti-skid ceramic @ ₹50/sq.ft</span>
         </div>
 
-        <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800/80">
-          <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
+          <label className="text-xs font-semibold text-slate-600 block mb-1">
             Parking / Balcony Tiles (Sq.ft)
           </label>
           <input
@@ -1841,13 +1844,13 @@ export function TilesModule({ tiles, updateTiles, estimate }) {
             step="0.1"
             value={currentData.parkingArea ?? 0}
             onChange={(e) => handleChange('parkingArea', e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-amber-500 outline-none"
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none"
           />
           <span className="text-[10px] text-slate-400 block mt-1">Heavy-duty exterior tiles @ ₹50/sq.ft</span>
         </div>
 
-        <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800/80">
-          <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
+          <label className="text-xs font-semibold text-slate-600 block mb-1">
             Kitchen Wall Dadoing (Sq.ft)
           </label>
           <input
@@ -1855,13 +1858,13 @@ export function TilesModule({ tiles, updateTiles, estimate }) {
             step="0.1"
             value={currentData.kitchenWallArea ?? 0}
             onChange={(e) => handleChange('kitchenWallArea', e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-amber-500 outline-none"
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none"
           />
           <span className="text-[10px] text-slate-400 block mt-1">Glazed ceramic dadoing @ ₹50/sq.ft</span>
         </div>
 
-        <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800/80">
-          <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
+          <label className="text-xs font-semibold text-slate-600 block mb-1">
             Bathroom Wall Dadoing (Sq.ft)
           </label>
           <input
@@ -1869,13 +1872,13 @@ export function TilesModule({ tiles, updateTiles, estimate }) {
             step="0.1"
             value={currentData.bathroomWallArea ?? 0}
             onChange={(e) => handleChange('bathroomWallArea', e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-amber-500 outline-none"
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none"
           />
           <span className="text-[10px] text-slate-400 block mt-1">Full 7ft wall dadoing @ ₹50/sq.ft</span>
         </div>
 
-        <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800/80">
-          <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
+          <label className="text-xs font-semibold text-slate-600 block mb-1">
             Tile Skirting (RFT)
           </label>
           <input
@@ -1883,13 +1886,13 @@ export function TilesModule({ tiles, updateTiles, estimate }) {
             step="0.1"
             value={currentData.skirtingLength ?? 0}
             onChange={(e) => handleChange('skirtingLength', e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-amber-500 outline-none"
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none"
           />
           <span className="text-[10px] text-slate-400 block mt-1">4" border skirting @ ₹60/rft</span>
         </div>
 
-        <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800/80">
-          <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
+          <label className="text-xs font-semibold text-slate-600 block mb-1">
             Kitchen Granite Countertop (Sq.ft)
           </label>
           <input
@@ -1897,7 +1900,7 @@ export function TilesModule({ tiles, updateTiles, estimate }) {
             step="0.1"
             value={currentData.countertopArea ?? 0}
             onChange={(e) => handleChange('countertopArea', e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-amber-500 outline-none"
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none"
           />
           <span className="text-[10px] text-slate-400 block mt-1">Polished Jet Black Granite @ ₹160/sq.ft</span>
         </div>
@@ -1906,26 +1909,26 @@ export function TilesModule({ tiles, updateTiles, estimate }) {
       {/* Module 8 Results Strip */}
       <div className="p-3.5 rounded-xl bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Total Tiles Flooring: </span>
-          <span className="font-extrabold text-amber-600 dark:text-amber-400">
+          <span className="text-slate-500 font-medium">Total Tiles Flooring: </span>
+          <span className="font-extrabold text-amber-600">
             {format2Dec((Number(currentData.flooringArea ?? 0)) + (Number(currentData.bathroomFloorArea ?? 0)) + (Number(currentData.parkingArea ?? 0)))} Sq.ft
           </span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Wall Dadoing: </span>
-          <span className="font-extrabold text-orange-600 dark:text-orange-400">
+          <span className="text-slate-500 font-medium">Wall Dadoing: </span>
+          <span className="font-extrabold text-orange-600">
             {format2Dec((Number(currentData.kitchenWallArea ?? 0)) + (Number(currentData.bathroomWallArea ?? 0)))} Sq.ft
           </span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Araldite Paste Area: </span>
-          <span className="font-extrabold text-slate-800 dark:text-slate-200">
+          <span className="text-slate-500 font-medium">Araldite Paste Area: </span>
+          <span className="font-extrabold text-slate-800">
             {format2Dec(estimate?.tilePasteAreaSqft || 0)} Sq.ft
           </span>
         </div>
         <div className="flex items-center gap-1.5 font-bold">
           <span className="text-slate-500 uppercase text-[11px]">Total Tiles & Granite Cost:</span>
-          <span className="text-sm font-black text-slate-900 dark:text-white">
+          <span className="text-sm font-black text-slate-900">
             ₹ {format2Dec(estimate?.totalTilesCost)}
           </span>
         </div>
@@ -1969,18 +1972,18 @@ export function JoineryModule({ joinery, updateJoinery, estimate }) {
   };
 
   return (
-    <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+    <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 uppercase tracking-wider">
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-cyan-500/10 text-cyan-600 uppercase tracking-wider">
               Section 10
             </span>
-            <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">
+            <h2 className="text-lg font-bold text-slate-800">
               Doors & Windows Joinery
             </h2>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             Kinza teak main door, mahogany room doors, PVC bathroom doors, UPVC windows & safety grills
           </p>
         </div>
@@ -1993,9 +1996,9 @@ export function JoineryModule({ joinery, updateJoinery, estimate }) {
         </button>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+      <div className="overflow-x-auto rounded-xl border border-slate-200">
         <table className="w-full text-left text-xs">
-          <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 font-semibold border-b border-slate-200 dark:border-slate-700">
+          <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
             <tr>
               <th className="py-2.5 px-3">Joinery Description</th>
               <th className="py-2.5 px-3">Spec / Frame</th>
@@ -2008,7 +2011,7 @@ export function JoineryModule({ joinery, updateJoinery, estimate }) {
               <th className="py-2.5 px-2 text-center w-10"></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+          <tbody className="divide-y divide-slate-100">
             {items.map((item, idx) => {
               const l = Number(item.length) || 0;
               const h = Number(item.height) || 0;
@@ -2018,21 +2021,21 @@ export function JoineryModule({ joinery, updateJoinery, estimate }) {
               const cost = area * rate;
 
               return (
-                <tr key={item.id || idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                  <td className="py-2 px-3 font-semibold text-slate-800 dark:text-slate-100">
+                <tr key={item.id || idx} className="hover:bg-slate-50/50:bg-slate-800/30">
+                  <td className="py-2 px-3 font-semibold text-slate-800">
                     <input
                       type="text"
                       value={item.name}
                       onChange={(e) => handleItemChange(idx, 'name', e.target.value)}
-                      className="w-full px-2 py-1 rounded border border-transparent hover:border-slate-200 dark:hover:border-slate-700 bg-transparent text-xs font-semibold focus:border-cyan-500 focus:bg-white dark:focus:bg-slate-900 outline-none"
+                      className="w-full px-2 py-1 rounded border border-transparent hover:border-slate-200:border-slate-700 bg-transparent text-xs font-semibold focus:border-cyan-500 focus:bg-white:bg-slate-900 outline-none"
                     />
                   </td>
-                  <td className="py-2 px-3 text-slate-500 dark:text-slate-400">
+                  <td className="py-2 px-3 text-slate-500">
                     <input
                       type="text"
                       value={item.spec || ''}
                       onChange={(e) => handleItemChange(idx, 'spec', e.target.value)}
-                      className="w-full px-2 py-1 rounded border border-transparent hover:border-slate-200 dark:hover:border-slate-700 bg-transparent text-[11px] focus:border-cyan-500 focus:bg-white dark:focus:bg-slate-900 outline-none"
+                      className="w-full px-2 py-1 rounded border border-transparent hover:border-slate-200:border-slate-700 bg-transparent text-[11px] focus:border-cyan-500 focus:bg-white:bg-slate-900 outline-none"
                     />
                   </td>
                   <td className="py-2 px-2">
@@ -2041,7 +2044,7 @@ export function JoineryModule({ joinery, updateJoinery, estimate }) {
                       step="0.01"
                       value={item.length}
                       onChange={(e) => handleItemChange(idx, 'length', e.target.value)}
-                      className="w-full px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-center focus:ring-1 focus:ring-cyan-500 outline-none"
+                      className="w-full px-2 py-1 rounded border border-slate-200 bg-white text-xs font-bold text-center focus:ring-1 focus:ring-cyan-500 outline-none"
                     />
                   </td>
                   <td className="py-2 px-2">
@@ -2050,7 +2053,7 @@ export function JoineryModule({ joinery, updateJoinery, estimate }) {
                       step="0.01"
                       value={item.height}
                       onChange={(e) => handleItemChange(idx, 'height', e.target.value)}
-                      className="w-full px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-center focus:ring-1 focus:ring-cyan-500 outline-none"
+                      className="w-full px-2 py-1 rounded border border-slate-200 bg-white text-xs font-bold text-center focus:ring-1 focus:ring-cyan-500 outline-none"
                     />
                   </td>
                   <td className="py-2 px-2">
@@ -2059,10 +2062,10 @@ export function JoineryModule({ joinery, updateJoinery, estimate }) {
                       step="1"
                       value={item.nos}
                       onChange={(e) => handleItemChange(idx, 'nos', e.target.value)}
-                      className="w-full px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-center focus:ring-1 focus:ring-cyan-500 outline-none"
+                      className="w-full px-2 py-1 rounded border border-slate-200 bg-white text-xs font-bold text-center focus:ring-1 focus:ring-cyan-500 outline-none"
                     />
                   </td>
-                  <td className="py-2 px-2 text-right font-black text-cyan-600 dark:text-cyan-400">
+                  <td className="py-2 px-2 text-right font-black text-cyan-600">
                     {Math.round(area * 100) / 100}
                   </td>
                   <td className="py-2 px-2">
@@ -2071,10 +2074,10 @@ export function JoineryModule({ joinery, updateJoinery, estimate }) {
                       step="1"
                       value={item.rate}
                       onChange={(e) => handleItemChange(idx, 'rate', e.target.value)}
-                      className="w-full px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-right focus:ring-1 focus:ring-cyan-500 outline-none"
+                      className="w-full px-2 py-1 rounded border border-slate-200 bg-white text-xs font-bold text-right focus:ring-1 focus:ring-cyan-500 outline-none"
                     />
                   </td>
-                  <td className="py-2 px-3 text-right font-black text-slate-800 dark:text-slate-100">
+                  <td className="py-2 px-3 text-right font-black text-slate-800">
                     ₹ {Math.round(cost).toLocaleString('en-IN')}
                   </td>
                   <td className="py-2 px-2 text-center">
@@ -2097,20 +2100,20 @@ export function JoineryModule({ joinery, updateJoinery, estimate }) {
       {/* Module 10 Results Strip */}
       <div className="p-3.5 rounded-xl bg-gradient-to-r from-cyan-500/10 to-blue-500/10 border border-cyan-500/20 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Total Joinery Items: </span>
-          <span className="font-extrabold text-cyan-600 dark:text-cyan-400">
+          <span className="text-slate-500 font-medium">Total Joinery Items: </span>
+          <span className="font-extrabold text-cyan-600">
             {items.reduce((acc, it) => acc + (Number(it.nos ?? 0)), 0)} Nos
           </span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Total Joinery Opening Area: </span>
-          <span className="font-extrabold text-blue-600 dark:text-blue-400">
+          <span className="text-slate-500 font-medium">Total Joinery Opening Area: </span>
+          <span className="font-extrabold text-blue-600">
             {format2Dec(estimate?.totalJoineryAreaSqft)} Sq.ft
           </span>
         </div>
         <div className="flex items-center gap-1.5 font-bold">
           <span className="text-slate-500 uppercase text-[11px]">Total Doors & Windows Cost:</span>
-          <span className="text-sm font-black text-slate-900 dark:text-white">
+          <span className="text-sm font-black text-slate-900">
             ₹ {format2Dec(estimate?.totalJoineryCost)}
           </span>
         </div>
@@ -2179,18 +2182,21 @@ export function RoofSlabModule({ roofSlab, updateRoofSlab, estimate, builtup, pl
   };
 
   return (
-    <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+    <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-violet-500/10 text-violet-600 dark:text-violet-400 uppercase tracking-wider">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 bg-violet-50 text-violet-600 rounded-xl">
+              <Building2 className="w-5 h-5" />
+            </div>
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-violet-500/10 text-violet-600 uppercase tracking-wider">
               Section 11
             </span>
-            <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">
+            <h2 className="text-lg font-bold text-slate-800">
               Roof Slab & Roof Beams (M20 Concrete)
             </h2>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             Monolithic roof beams, 5-inch RCC roof slab, shuttering, steel reinforcement and pump placing
           </p>
         </div>
@@ -2198,11 +2204,11 @@ export function RoofSlabModule({ roofSlab, updateRoofSlab, estimate, builtup, pl
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Roof Beams Card */}
-        <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 space-y-3">
-          <h3 className="text-xs font-bold uppercase text-violet-600 dark:text-violet-400 flex items-center justify-between">
+        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100 space-y-3">
+          <h3 className="text-xs font-bold uppercase text-violet-600 flex items-center justify-between">
             <span>Roof Beams Schedule</span>
             {!isManualBeam ? (
-              <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded flex items-center gap-1" title="Excel C141 formula =+C32 (Auto-linked to PB1 Length)">
+              <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded flex items-center gap-1" title="Excel C141 formula =+C32 (Auto-linked to PB1 Length)">
                 Auto-linked PB1 🔗
               </span>
             ) : (
@@ -2226,8 +2232,8 @@ export function RoofSlabModule({ roofSlab, updateRoofSlab, estimate, builtup, pl
                 onChange={(e) => handleChange('beamLength', e.target.value)}
                 className={`w-full px-2.5 py-1.5 text-xs rounded-lg border font-bold ${
                   !isManualBeam
-                    ? 'border-emerald-300 dark:border-emerald-700 bg-emerald-50/40 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-300'
-                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100'
+                    ? 'border-emerald-300 bg-emerald-50/40 text-emerald-700'
+                    : 'border-slate-200 bg-white text-slate-800'
                 } focus:ring-1 focus:ring-violet-500 outline-none`}
               />
             </div>
@@ -2238,7 +2244,7 @@ export function RoofSlabModule({ roofSlab, updateRoofSlab, estimate, builtup, pl
                 step="0.01"
                 value={currentData.beamBreadth ?? 0.75}
                 onChange={(e) => handleChange('beamBreadth', e.target.value)}
-                className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold text-slate-800 dark:text-slate-100 focus:ring-1 focus:ring-violet-500 outline-none"
+                className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-1 focus:ring-violet-500 outline-none"
               />
             </div>
             <div>
@@ -2248,24 +2254,24 @@ export function RoofSlabModule({ roofSlab, updateRoofSlab, estimate, builtup, pl
                 step="0.001"
                 value={currentData.beamDepth ?? 0.583}
                 onChange={(e) => handleChange('beamDepth', e.target.value)}
-                className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold text-slate-800 dark:text-slate-100 focus:ring-1 focus:ring-violet-500 outline-none"
+                className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-1 focus:ring-violet-500 outline-none"
               />
             </div>
           </div>
-          <div className="pt-2 border-t border-slate-200 dark:border-slate-700 flex justify-between text-xs">
+          <div className="pt-2 border-t border-slate-200 flex justify-between text-xs">
             <span className="text-slate-500">Beam Concrete Volume:</span>
-            <span className="font-bold text-violet-600 dark:text-violet-400">
+            <span className="font-bold text-violet-600">
               {Math.round((estimate?.roofBeamVolumeCft || 0) * 100) / 100} CFT
             </span>
           </div>
         </div>
 
         {/* Roof Slab Card */}
-        <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 space-y-3">
-          <h3 className="text-xs font-bold uppercase text-violet-600 dark:text-violet-400 flex items-center justify-between">
+        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100 space-y-3">
+          <h3 className="text-xs font-bold uppercase text-violet-600 flex items-center justify-between">
             <span>Roof Slab Concrete</span>
             {!isManualSlab ? (
-              <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded flex items-center gap-1" title="Excel H141 (Auto-linked to Ground Floor Area)">
+              <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded flex items-center gap-1" title="Excel H141 (Auto-linked to Ground Floor Area)">
                 Auto-linked GF Area 🔗
               </span>
             ) : (
@@ -2289,8 +2295,8 @@ export function RoofSlabModule({ roofSlab, updateRoofSlab, estimate, builtup, pl
                 onChange={(e) => handleChange('slabArea', e.target.value)}
                 className={`w-full px-2.5 py-1.5 text-xs rounded-lg border font-bold ${
                   !isManualSlab
-                    ? 'border-emerald-300 dark:border-emerald-700 bg-emerald-50/40 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-300'
-                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100'
+                    ? 'border-emerald-300 bg-emerald-50/40 text-emerald-700'
+                    : 'border-slate-200 bg-white text-slate-800'
                 } focus:ring-1 focus:ring-violet-500 outline-none`}
               />
             </div>
@@ -2301,14 +2307,14 @@ export function RoofSlabModule({ roofSlab, updateRoofSlab, estimate, builtup, pl
                 step="0.001"
                 value={currentData.slabThickness ?? 0.416}
                 onChange={(e) => handleChange('slabThickness', e.target.value)}
-                className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold text-slate-800 dark:text-slate-100 focus:ring-1 focus:ring-violet-500 outline-none"
+                className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-1 focus:ring-violet-500 outline-none"
               />
               <span className="text-[10px] text-slate-400 block mt-0.5">5 inches = 0.416 ft</span>
             </div>
           </div>
-          <div className="pt-2 border-t border-slate-200 dark:border-slate-700 flex justify-between text-xs">
+          <div className="pt-2 border-t border-slate-200 flex justify-between text-xs">
             <span className="text-slate-500">Slab Concrete Volume:</span>
-            <span className="font-bold text-violet-600 dark:text-violet-400">
+            <span className="font-bold text-violet-600">
               {Math.round((estimate?.roofSlabVolumeCft || 0) * 100) / 100} CFT
             </span>
           </div>
@@ -2318,20 +2324,20 @@ export function RoofSlabModule({ roofSlab, updateRoofSlab, estimate, builtup, pl
       {/* Module 11 Results Strip */}
       <div className="p-3.5 rounded-xl bg-gradient-to-r from-violet-500/10 to-purple-500/10 border border-violet-500/20 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Total Slab Concrete Volume: </span>
-          <span className="font-extrabold text-violet-600 dark:text-violet-400">
+          <span className="text-slate-500 font-medium">Total Slab Concrete Volume: </span>
+          <span className="font-extrabold text-violet-600">
             {format2Dec(estimate?.totalRoofConcreteVolumeCft)} CFT
           </span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Roof Steel Rebar: </span>
-          <span className="font-extrabold text-purple-600 dark:text-purple-400">
+          <span className="text-slate-500 font-medium">Roof Steel Rebar: </span>
+          <span className="font-extrabold text-purple-600">
             {format2Dec(estimate?.roofSteelKg)} kg
           </span>
         </div>
         <div className="flex items-center gap-1.5 font-bold">
           <span className="text-slate-500 uppercase text-[11px]">Total Roof Concrete Cost:</span>
-          <span className="text-sm font-black text-slate-900 dark:text-white">
+          <span className="text-sm font-black text-slate-900">
             ₹ {format2Dec(estimate?.totalRoofConcreteCost)}
           </span>
         </div>
@@ -2354,26 +2360,29 @@ export function PaintingModule({ painting, updatePainting, estimate }) {
   };
 
   return (
-    <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+    <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-pink-500/10 text-pink-600 dark:text-pink-400 uppercase tracking-wider">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 bg-pink-50 text-pink-600 rounded-xl">
+              <Paintbrush className="w-5 h-5" />
+            </div>
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-pink-500/10 text-pink-600 uppercase tracking-wider">
               Section 12
             </span>
-            <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">
+            <h2 className="text-lg font-bold text-slate-800">
               Painting & Wall Finishes
             </h2>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             Asian Paints Apex internal emulsion, premium exterior weather-shield, 2 coats putty and ceiling finishes
           </p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-          <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
+          <label className="text-xs font-semibold text-slate-600 block mb-1">
             Internal Wall Area (Sq.ft)
           </label>
           <input
@@ -2381,13 +2390,13 @@ export function PaintingModule({ painting, updatePainting, estimate }) {
             step="0.1"
             value={currentData.innerWallArea ?? 0}
             onChange={(e) => handleChange('innerWallArea', e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-pink-500 outline-none"
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-pink-500 outline-none"
           />
           <span className="text-[10px] text-slate-400 block mt-1">1 White Cement + 1 Primer + 2 Coats Apex @ ₹28/sq.ft</span>
         </div>
 
-        <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-          <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
+          <label className="text-xs font-semibold text-slate-600 block mb-1">
             External Wall Area (Sq.ft)
           </label>
           <input
@@ -2395,13 +2404,13 @@ export function PaintingModule({ painting, updatePainting, estimate }) {
             step="0.1"
             value={currentData.outerWallArea ?? 0}
             onChange={(e) => handleChange('outerWallArea', e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-pink-500 outline-none"
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-pink-500 outline-none"
           />
           <span className="text-[10px] text-slate-400 block mt-1">1 White Cement + 2 Putty + 1 Primer + 2 Coats @ ₹34/sq.ft</span>
         </div>
 
-        <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-          <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
+          <label className="text-xs font-semibold text-slate-600 block mb-1">
             Ceiling Area (Sq.ft)
           </label>
           <input
@@ -2409,7 +2418,7 @@ export function PaintingModule({ painting, updatePainting, estimate }) {
             step="0.1"
             value={currentData.ceilingArea ?? 0}
             onChange={(e) => handleChange('ceilingArea', e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-pink-500 outline-none"
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-pink-500 outline-none"
           />
           <span className="text-[10px] text-slate-400 block mt-1">1 White Cement + 1 Putty + 1 Primer + 2 Coats @ ₹25/sq.ft</span>
         </div>
@@ -2418,14 +2427,14 @@ export function PaintingModule({ painting, updatePainting, estimate }) {
       {/* Module 12 Results Strip */}
       <div className="p-3.5 rounded-xl bg-gradient-to-r from-pink-500/10 to-rose-500/10 border border-pink-500/20 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Total Paint Surface Area: </span>
-          <span className="font-extrabold text-pink-600 dark:text-pink-400">
+          <span className="text-slate-500 font-medium">Total Paint Surface Area: </span>
+          <span className="font-extrabold text-pink-600">
             {format2Dec((Number(currentData.innerWallArea ?? 0)) + (Number(currentData.outerWallArea ?? 0)) + (Number(currentData.ceilingArea ?? 0)))} Sq.ft
           </span>
         </div>
         <div className="flex items-center gap-1.5 font-bold">
           <span className="text-slate-500 uppercase text-[11px]">Total Painting Cost:</span>
-          <span className="text-sm font-black text-slate-900 dark:text-white">
+          <span className="text-sm font-black text-slate-900">
             ₹ {format2Dec(estimate?.totalPaintingCost)}
           </span>
         </div>
@@ -2448,26 +2457,29 @@ export function StaircaseModule({ staircase, updateStaircase, estimate }) {
   };
 
   return (
-    <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+    <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
+              <Compass className="w-5 h-5" />
+            </div>
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-600 uppercase tracking-wider">
               Section 13
             </span>
-            <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">
+            <h2 className="text-lg font-bold text-slate-800">
               Staircase Works & Finishes
             </h2>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             Brick steps masonry, 6-inch RCC waist slab, polished granite treads & SS 304 architectural handrail
           </p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-          <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
+          <label className="text-xs font-semibold text-slate-600 block mb-1">
             Step Width (ft)
           </label>
           <input
@@ -2475,13 +2487,13 @@ export function StaircaseModule({ staircase, updateStaircase, estimate }) {
             step="0.1"
             value={currentData.width ?? 0}
             onChange={(e) => handleChange('width', e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 outline-none"
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none"
           />
           <span className="text-[10px] text-slate-400 block mt-1">Flight width: 3.5 ft</span>
         </div>
 
-        <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-          <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
+          <label className="text-xs font-semibold text-slate-600 block mb-1">
             Tread (ft) & Riser (ft)
           </label>
           <div className="grid grid-cols-2 gap-2">
@@ -2490,7 +2502,7 @@ export function StaircaseModule({ staircase, updateStaircase, estimate }) {
               step="0.01"
               value={currentData.tread ?? 0}
               onChange={(e) => handleChange('tread', e.target.value)}
-              className="w-full px-2 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold text-slate-800 dark:text-slate-100 focus:ring-1 focus:ring-emerald-500 outline-none"
+              className="w-full px-2 py-1.5 text-xs rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-1 focus:ring-emerald-500 outline-none"
               placeholder="Tread (1 ft)"
             />
             <input
@@ -2498,15 +2510,15 @@ export function StaircaseModule({ staircase, updateStaircase, estimate }) {
               step="0.001"
               value={currentData.riser ?? 0}
               onChange={(e) => handleChange('riser', e.target.value)}
-              className="w-full px-2 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold text-slate-800 dark:text-slate-100 focus:ring-1 focus:ring-emerald-500 outline-none"
+              className="w-full px-2 py-1.5 text-xs rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-1 focus:ring-emerald-500 outline-none"
               placeholder="Riser (0.583 ft)"
             />
           </div>
           <span className="text-[10px] text-slate-400 block mt-1">12" Tread / 7" Riser</span>
         </div>
 
-        <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-          <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
+          <label className="text-xs font-semibold text-slate-600 block mb-1">
             Number of Steps
           </label>
           <input
@@ -2514,13 +2526,13 @@ export function StaircaseModule({ staircase, updateStaircase, estimate }) {
             step="1"
             value={currentData.stepsCount ?? 0}
             onChange={(e) => handleChange('stepsCount', e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 outline-none"
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none"
           />
           <span className="text-[10px] text-slate-400 block mt-1">21 steps brick masonry</span>
         </div>
 
-        <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-          <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
+          <label className="text-xs font-semibold text-slate-600 block mb-1">
             SS Handrail Length (RFT)
           </label>
           <input
@@ -2528,7 +2540,7 @@ export function StaircaseModule({ staircase, updateStaircase, estimate }) {
             step="0.1"
             value={currentData.handrailLength ?? 0}
             onChange={(e) => handleChange('handrailLength', e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 outline-none"
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none"
           />
           <span className="text-[10px] text-slate-400 block mt-1">SS 304 Grade @ ₹1,000/rft</span>
         </div>
@@ -2537,26 +2549,26 @@ export function StaircaseModule({ staircase, updateStaircase, estimate }) {
       {/* Module 13 Results Strip */}
       <div className="p-3.5 rounded-xl bg-gradient-to-r from-emerald-500/10 to-teal-500/10 border border-emerald-500/20 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Steps Brickwork Volume: </span>
-          <span className="font-extrabold text-emerald-600 dark:text-emerald-400">
+          <span className="text-slate-500 font-medium">Steps Brickwork Volume: </span>
+          <span className="font-extrabold text-emerald-600">
             {format2Dec(estimate?.scBrickworkVolumeCft)} CFT
           </span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Granite Surface Area: </span>
-          <span className="font-extrabold text-teal-600 dark:text-teal-400">
+          <span className="text-slate-500 font-medium">Granite Surface Area: </span>
+          <span className="font-extrabold text-teal-600">
             {format2Dec(estimate?.scStepGraniteArea)} Sq.ft
           </span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Waist Slab Concrete: </span>
-          <span className="font-extrabold text-slate-800 dark:text-slate-200">
+          <span className="text-slate-500 font-medium">Waist Slab Concrete: </span>
+          <span className="font-extrabold text-slate-800">
             {format2Dec(estimate?.scConcreteVolumeCft)} CFT
           </span>
         </div>
         <div className="flex items-center gap-1.5 font-bold">
           <span className="text-slate-500 uppercase text-[11px]">Total Staircase Cost:</span>
-          <span className="text-sm font-black text-slate-900 dark:text-white">
+          <span className="text-sm font-black text-slate-900">
             ₹ {format2Dec(estimate?.totalStaircaseCost)}
           </span>
         </div>
@@ -2579,26 +2591,26 @@ export function OthersModule({ others, updateOthers, estimate }) {
   };
 
   return (
-    <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+    <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 uppercase tracking-wider">
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/10 text-blue-600 uppercase tracking-wider">
               Section 14
             </span>
-            <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">
+            <h2 className="text-lg font-bold text-slate-800">
               Electrical, Plumbing & Terrace Surkhi
             </h2>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             Complete concealed electrical wiring, modular fixtures, CPVC/PVC plumbing lines and terrace brickbat surkhi
           </p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-          <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
+          <label className="text-xs font-semibold text-slate-600 block mb-1">
             Electrical & Plumbing Area (Sq.ft)
           </label>
           <input
@@ -2606,15 +2618,15 @@ export function OthersModule({ others, updateOthers, estimate }) {
             step="0.1"
             value={currentData.electricalArea ?? 0}
             onChange={(e) => handleChange('electricalArea', e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 outline-none"
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none"
           />
           <span className="text-[10px] text-slate-400 block mt-1">
             Linked to total built-up area @ configured rate
           </span>
         </div>
 
-        <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-          <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
+          <label className="text-xs font-semibold text-slate-600 block mb-1">
             Terrace Surkhi Weathering Area (Sq.ft)
           </label>
           <input
@@ -2622,7 +2634,7 @@ export function OthersModule({ others, updateOthers, estimate }) {
             step="0.1"
             value={currentData.terraceSurkhiArea ?? 0}
             onChange={(e) => handleChange('terraceSurkhiArea', e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 outline-none"
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none"
           />
           <span className="text-[10px] text-slate-400 block mt-1">
             Auto-linked to roof area minus parapet footprint (3" chips concrete bed)
@@ -2633,20 +2645,20 @@ export function OthersModule({ others, updateOthers, estimate }) {
       {/* Module 14 Results Strip */}
       <div className="p-3.5 rounded-xl bg-gradient-to-r from-blue-500/10 to-indigo-500/10 border border-blue-500/20 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Electrical & Plumbing Cost: </span>
-          <span className="font-extrabold text-blue-600 dark:text-blue-400">
+          <span className="text-slate-500 font-medium">Electrical & Plumbing Cost: </span>
+          <span className="font-extrabold text-blue-600">
             ₹ {format2Dec(estimate?.electricalTotalCost)}
           </span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Terrace Surkhi Volume: </span>
-          <span className="font-extrabold text-indigo-600 dark:text-indigo-400">
+          <span className="text-slate-500 font-medium">Terrace Surkhi Volume: </span>
+          <span className="font-extrabold text-indigo-600">
             {format2Dec(estimate?.terraceSurkhiVolumeCft)} CFT
           </span>
         </div>
         <div className="flex items-center gap-1.5 font-bold">
           <span className="text-slate-500 uppercase text-[11px]">Total MEP & Terrace Cost:</span>
-          <span className="text-sm font-black text-slate-900 dark:text-white">
+          <span className="text-sm font-black text-slate-900">
             ₹ {format2Dec(estimate?.totalOthersCost)}
           </span>
         </div>
@@ -2689,18 +2701,18 @@ export function AdditionalWorksModule({ additionalWorks, updateAdditionalWorks, 
   };
 
   return (
-    <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+    <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 uppercase tracking-wider">
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/10 text-rose-600 uppercase tracking-wider">
               Section 15
             </span>
-            <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">
+            <h2 className="text-lg font-bold text-slate-800">
               Additional Works & Site Infrastructure
             </h2>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             UG Sump, septic tank, overhead tank stand, compound wall, rainwater soakpit, car ramp, setback PCC & MS gate
           </p>
         </div>
@@ -2713,9 +2725,9 @@ export function AdditionalWorksModule({ additionalWorks, updateAdditionalWorks, 
         </button>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+      <div className="overflow-x-auto rounded-xl border border-slate-200">
         <table className="w-full text-left text-xs">
-          <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 font-semibold border-b border-slate-200 dark:border-slate-700">
+          <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
             <tr>
               <th className="py-2.5 px-3">Work Item</th>
               <th className="py-2.5 px-3">Specification / Description</th>
@@ -2726,36 +2738,36 @@ export function AdditionalWorksModule({ additionalWorks, updateAdditionalWorks, 
               <th className="py-2.5 px-2 text-center w-10"></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+          <tbody className="divide-y divide-slate-100">
             {items.map((item, idx) => {
               const qty = Number(item.qty) || 0;
               const rate = Number(item.rate) || 0;
               const cost = qty * rate;
 
               return (
-                <tr key={item.id || idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                  <td className="py-2 px-3 font-semibold text-slate-800 dark:text-slate-100">
+                <tr key={item.id || idx} className="hover:bg-slate-50/50:bg-slate-800/30">
+                  <td className="py-2 px-3 font-semibold text-slate-800">
                     <input
                       type="text"
                       value={item.name}
                       onChange={(e) => handleItemChange(idx, 'name', e.target.value)}
-                      className="w-full px-2 py-1 rounded border border-transparent hover:border-slate-200 dark:hover:border-slate-700 bg-transparent text-xs font-semibold focus:border-rose-500 focus:bg-white dark:focus:bg-slate-900 outline-none"
+                      className="w-full px-2 py-1 rounded border border-transparent hover:border-slate-200:border-slate-700 bg-transparent text-xs font-semibold focus:border-rose-500 focus:bg-white:bg-slate-900 outline-none"
                     />
                   </td>
-                  <td className="py-2 px-3 text-slate-500 dark:text-slate-400">
+                  <td className="py-2 px-3 text-slate-500">
                     <input
                       type="text"
                       value={item.spec || ''}
                       onChange={(e) => handleItemChange(idx, 'spec', e.target.value)}
-                      className="w-full px-2 py-1 rounded border border-transparent hover:border-slate-200 dark:hover:border-slate-700 bg-transparent text-[11px] focus:border-rose-500 focus:bg-white dark:focus:bg-slate-900 outline-none"
+                      className="w-full px-2 py-1 rounded border border-transparent hover:border-slate-200:border-slate-700 bg-transparent text-[11px] focus:border-rose-500 focus:bg-white:bg-slate-900 outline-none"
                     />
                   </td>
-                  <td className="py-2 px-2 text-slate-500 dark:text-slate-400">
+                  <td className="py-2 px-2 text-slate-500">
                     <input
                       type="text"
                       value={item.unit || ''}
                       onChange={(e) => handleItemChange(idx, 'unit', e.target.value)}
-                      className="w-full px-1.5 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-center focus:ring-1 focus:ring-rose-500 outline-none"
+                      className="w-full px-1.5 py-1 rounded border border-slate-200 bg-white text-xs text-center focus:ring-1 focus:ring-rose-500 outline-none"
                     />
                   </td>
                   <td className="py-2 px-2">
@@ -2764,7 +2776,7 @@ export function AdditionalWorksModule({ additionalWorks, updateAdditionalWorks, 
                       step="1"
                       value={item.qty}
                       onChange={(e) => handleItemChange(idx, 'qty', e.target.value)}
-                      className="w-full px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-center focus:ring-1 focus:ring-rose-500 outline-none"
+                      className="w-full px-2 py-1 rounded border border-slate-200 bg-white text-xs font-bold text-center focus:ring-1 focus:ring-rose-500 outline-none"
                     />
                   </td>
                   <td className="py-2 px-2">
@@ -2773,10 +2785,10 @@ export function AdditionalWorksModule({ additionalWorks, updateAdditionalWorks, 
                       step="1"
                       value={item.rate}
                       onChange={(e) => handleItemChange(idx, 'rate', e.target.value)}
-                      className="w-full px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-right focus:ring-1 focus:ring-rose-500 outline-none"
+                      className="w-full px-2 py-1 rounded border border-slate-200 bg-white text-xs font-bold text-right focus:ring-1 focus:ring-rose-500 outline-none"
                     />
                   </td>
-                  <td className="py-2 px-3 text-right font-black text-slate-800 dark:text-slate-100">
+                  <td className="py-2 px-3 text-right font-black text-slate-800">
                     ₹ {Math.round(cost).toLocaleString('en-IN')}
                   </td>
                   <td className="py-2 px-2 text-center">
@@ -2799,20 +2811,20 @@ export function AdditionalWorksModule({ additionalWorks, updateAdditionalWorks, 
       {/* Module 15 Results Strip */}
       <div className="p-3.5 rounded-xl bg-gradient-to-r from-rose-500/10 to-pink-500/10 border border-rose-500/20 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">UG Sump (2,500 L): </span>
-          <span className="font-extrabold text-rose-600 dark:text-rose-400">
+          <span className="text-slate-500 font-medium">UG Sump (2,500 L): </span>
+          <span className="font-extrabold text-rose-600">
             ₹ 30,000.00
           </span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Septic Tank (10,200 L): </span>
-          <span className="font-extrabold text-pink-600 dark:text-pink-400">
+          <span className="text-slate-500 font-medium">Septic Tank (10,200 L): </span>
+          <span className="font-extrabold text-pink-600">
             ₹ 1,73,400.00
           </span>
         </div>
         <div className="flex items-center gap-1.5 font-bold">
           <span className="text-slate-500 uppercase text-[11px]">Total Additional Works Cost:</span>
-          <span className="text-sm font-black text-slate-900 dark:text-white">
+          <span className="text-sm font-black text-slate-900">
             ₹ {format2Dec(estimate?.totalAdditionalCost)}
           </span>
         </div>

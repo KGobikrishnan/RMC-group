@@ -1,4 +1,5 @@
 import express from 'express';
+import { requireAuth } from '../middleware/authMiddleware.js';
 import { 
   getAllClients, 
   saveClient, 
@@ -6,6 +7,8 @@ import {
 } from '../controllers/clientController.js';
 
 const router = express.Router();
+
+router.use(requireAuth);
 
 router.get('/', getAllClients);
 router.post('/save', saveClient);

@@ -1,4 +1,5 @@
 import express from 'express';
+import { requireAuth } from '../middleware/authMiddleware.js';
 import { 
   getAllProjects, 
   getProjectById, 
@@ -8,6 +9,8 @@ import {
 } from '../controllers/projectController.js';
 
 const router = express.Router();
+
+router.use(requireAuth);
 
 router.get('/', getAllProjects);
 router.get('/:id', getProjectById);
