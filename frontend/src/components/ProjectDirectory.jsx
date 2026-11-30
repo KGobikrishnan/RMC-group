@@ -918,15 +918,32 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
                     </div>
                   </div>
 
-                  <div className="text-xs">
-                    <label className="text-slate-500 font-semibold block mb-1">Site Location & Dimensions</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. East 60ft x North 40ft, Anna Nagar, Theni"
-                      value={newProject.siteAddress}
-                      onChange={(e) => setNewProject({ ...newProject, siteAddress: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div>
+                      <label className="text-slate-500 font-semibold block mb-1">Site Location & Dimensions</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. East 60ft x North 40ft, Anna Nagar, Theni"
+                        value={newProject.siteAddress}
+                        onChange={(e) => setNewProject({ ...newProject, siteAddress: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-slate-500 font-semibold block mb-1">Project Status</label>
+                      <select
+                        value={newProject.status || 'In Estimation'}
+                        onChange={(e) => setNewProject({ ...newProject, status: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-bold text-emerald-800"
+                      >
+                        <option value="In Estimation">In Estimation</option>
+                        <option value="Quoted">Quoted</option>
+                        <option value="Payment Received">Payment Received</option>
+                        <option value="Work Started">Work Started</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Completed">Completed</option>
+                      </select>
+                    </div>
                   </div>
 
                   <div className="pt-4 flex justify-end">

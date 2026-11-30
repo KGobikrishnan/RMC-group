@@ -1971,7 +1971,7 @@ export function JoineryModule({ joinery, updateJoinery, estimate }) {
         <div>
           <div className="flex items-center gap-2">
             <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-cyan-500/10 text-cyan-600 uppercase tracking-wider">
-              Section 10
+              Section 09
             </span>
             <h2 className="text-lg font-bold text-slate-800">
               Doors & Windows Joinery
@@ -2175,6 +2175,19 @@ export function RoofSlabModule({ roofSlab, updateRoofSlab, estimate, builtup, pl
     });
   };
 
+  const extraFloors = Array.isArray(currentData.extraFloors) && currentData.extraFloors.length > 0
+    ? currentData.extraFloors
+    : [
+        { name: '1st Floor', beamL: 0, beamB: 0.75, beamD: 0.583, slabArea: Number(builtup?.floors?.[1]?.area) || 0, slabD: 0.416 },
+        { name: '2nd Floor', beamL: 0, beamB: 0.75, beamD: 0.583, slabArea: Number(builtup?.floors?.[2]?.area) || 0, slabD: 0.416 },
+      ];
+
+  const handleExtraFloorChange = (idx, field, val) => {
+    const parsed = val === '' ? '' : (isNaN(val) ? val : parseFloat(val));
+    const next = extraFloors.map((fl, i) => (i === idx ? { ...fl, [field]: parsed } : fl));
+    updateRoofSlab({ ...currentData, extraFloors: next });
+  };
+
   return (
     <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
@@ -2184,7 +2197,7 @@ export function RoofSlabModule({ roofSlab, updateRoofSlab, estimate, builtup, pl
               <Building2 className="w-5 h-5" />
             </div>
             <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-violet-500/10 text-violet-600 uppercase tracking-wider">
-              Section 11
+              Section 10
             </span>
             <h2 className="text-lg font-bold text-slate-800">
               Roof Slab & Roof Beams (M20 Concrete)
@@ -2315,6 +2328,45 @@ export function RoofSlabModule({ roofSlab, updateRoofSlab, estimate, builtup, pl
         </div>
       </div>
 
+      {/* Upper Floors (1st Floor & 2nd Floor matching Excel 11.Slab concrete) */}
+      <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2">
+        <div className="text-xs font-bold text-slate-700 uppercase">Upper Floors (1st Floor & 2nd Floor — Optional)</div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px]">
+                <th className="py-1.5 px-2">Floor</th>
+                <th className="py-1.5 px-2">Beam L</th>
+                <th className="py-1.5 px-2">Beam B</th>
+                <th className="py-1.5 px-2">Beam D</th>
+                <th className="py-1.5 px-2 text-right">Beam Vol</th>
+                <th className="py-1.5 px-2">Slab Area</th>
+                <th className="py-1.5 px-2">Slab D</th>
+                <th className="py-1.5 px-2 text-right">Slab Vol</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200/70">
+              {extraFloors.map((fl, idx) => {
+                const bVol = (Number(fl.beamL) || 0) * (Number(fl.beamB) || 0) * (Number(fl.beamD) || 0);
+                const sVol = (Number(fl.slabArea) || 0) * (Number(fl.slabD) || 0);
+                return (
+                  <tr key={fl.name}>
+                    <td className="py-1.5 px-2 font-bold text-slate-700">{fl.name}</td>
+                    <td className="py-1.5 px-2"><input type="number" step="0.5" value={fl.beamL || ''} placeholder="0" onChange={(e) => handleExtraFloorChange(idx, 'beamL', e.target.value)} className="w-20 px-2 py-1 rounded border border-slate-200 bg-white" /></td>
+                    <td className="py-1.5 px-2"><input type="number" step="0.05" value={fl.beamB ?? 0.75} onChange={(e) => handleExtraFloorChange(idx, 'beamB', e.target.value)} className="w-20 px-2 py-1 rounded border border-slate-200 bg-white" /></td>
+                    <td className="py-1.5 px-2"><input type="number" step="0.01" value={fl.beamD ?? 0.583} onChange={(e) => handleExtraFloorChange(idx, 'beamD', e.target.value)} className="w-20 px-2 py-1 rounded border border-slate-200 bg-white" /></td>
+                    <td className="py-1.5 px-2 text-right font-bold text-violet-700">{format2Dec(bVol)}</td>
+                    <td className="py-1.5 px-2"><input type="number" step="0.5" value={fl.slabArea || ''} placeholder="0" onChange={(e) => handleExtraFloorChange(idx, 'slabArea', e.target.value)} className="w-24 px-2 py-1 rounded border border-slate-200 bg-white" /></td>
+                    <td className="py-1.5 px-2"><input type="number" step="0.01" value={fl.slabD ?? 0.416} onChange={(e) => handleExtraFloorChange(idx, 'slabD', e.target.value)} className="w-20 px-2 py-1 rounded border border-slate-200 bg-white" /></td>
+                    <td className="py-1.5 px-2 text-right font-bold text-violet-700">{format2Dec(sVol)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       {/* Module 11 Results Strip */}
       <div className="p-3.5 rounded-xl bg-gradient-to-r from-violet-500/10 to-purple-500/10 border border-violet-500/20 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div>
@@ -2362,7 +2414,7 @@ export function PaintingModule({ painting, updatePainting, estimate }) {
               <Paintbrush className="w-5 h-5" />
             </div>
             <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-pink-500/10 text-pink-600 uppercase tracking-wider">
-              Section 12
+              Section 11
             </span>
             <h2 className="text-lg font-bold text-slate-800">
               Painting & Wall Finishes
@@ -2459,7 +2511,7 @@ export function StaircaseModule({ staircase, updateStaircase, estimate }) {
               <Compass className="w-5 h-5" />
             </div>
             <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-600 uppercase tracking-wider">
-              Section 13
+              Section 12
             </span>
             <h2 className="text-lg font-bold text-slate-800">
               Staircase Works & Finishes
@@ -2488,27 +2540,39 @@ export function StaircaseModule({ staircase, updateStaircase, estimate }) {
 
         <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
           <label className="text-xs font-semibold text-slate-600 block mb-1">
-            Tread (ft) & Riser (ft)
+            Tread (in) & Riser (in)
           </label>
           <div className="grid grid-cols-2 gap-2">
             <input
               type="number"
-              step="0.01"
+              step="0.5"
               value={currentData.tread ?? 0}
               onChange={(e) => handleChange('tread', e.target.value)}
               className="w-full px-2 py-1.5 text-xs rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-1 focus:ring-emerald-500 outline-none"
-              placeholder="Tread (1 ft)"
+              placeholder="Tread (in)"
             />
             <input
               type="number"
-              step="0.001"
+              step="0.5"
               value={currentData.riser ?? 0}
               onChange={(e) => handleChange('riser', e.target.value)}
               className="w-full px-2 py-1.5 text-xs rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-1 focus:ring-emerald-500 outline-none"
-              placeholder="Riser (0.583 ft)"
+              placeholder="Riser (in)"
             />
           </div>
-          <span className="text-[10px] text-slate-400 block mt-1">12" Tread / 7" Riser</span>
+          {(() => {
+            const w = Number(currentData.width) || 0;
+            const rawT = Number(currentData.tread) || 0;
+            const rawR = Number(currentData.riser) || 0;
+            const tFt = rawT >= 2 ? rawT / 12 : rawT;
+            const rFt = rawR >= 2 ? rawR / 12 : rawR;
+            const prod = 0.5 * tFt * rFt;
+            return (
+              <span className="text-[10px] text-emerald-700 font-semibold block mt-1">
+                ½ × {tFt.toFixed(3)} × {rFt.toFixed(3)} × {w} = {(prod * w).toFixed(3)} CFT/step
+              </span>
+            );
+          })()}
         </div>
 
         <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
@@ -2537,6 +2601,70 @@ export function StaircaseModule({ staircase, updateStaircase, estimate }) {
             className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none"
           />
           <span className="text-[10px] text-slate-400 block mt-1">SS 304 Grade @ ₹1,000/rft</span>
+        </div>
+      </div>
+
+      {/* Granite & Waist Slab Concrete Inputs (matching Excel 13.Staircase) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
+          <label className="text-xs font-semibold text-slate-600 block mb-1">
+            Granite Step Area (Sq.ft / step)
+          </label>
+          <input
+            type="number"
+            step="0.1"
+            value={currentData.stepGraniteArea ?? 0}
+            onChange={(e) => handleChange('stepGraniteArea', e.target.value)}
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none"
+          />
+          <span className="text-[10px] text-slate-400 block mt-1">Optional override (e.g. 7 sq.ft/step)</span>
+        </div>
+
+        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
+          <label className="text-xs font-semibold text-slate-600 block mb-1">
+            Landing Granite Area (Sq.ft)
+          </label>
+          <input
+            type="number"
+            step="0.5"
+            value={currentData.landingArea ?? 0}
+            onChange={(e) => handleChange('landingArea', e.target.value)}
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none"
+          />
+          <span className="text-[10px] text-slate-400 block mt-1">Staircase landing granite area</span>
+        </div>
+
+        <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100 sm:col-span-2">
+          <label className="text-xs font-semibold text-slate-600 block mb-1">
+            Waist Slab Concrete (L × B × D ft)
+          </label>
+          <div className="grid grid-cols-3 gap-2">
+            <input
+              type="number"
+              step="0.5"
+              value={currentData.waistSlabLength ?? 0}
+              onChange={(e) => handleChange('waistSlabLength', e.target.value)}
+              className="w-full px-2 py-1.5 text-xs rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-1 focus:ring-emerald-500 outline-none"
+              placeholder="Length (ft)"
+            />
+            <input
+              type="number"
+              step="0.5"
+              value={currentData.waistSlabBreadth ?? 0}
+              onChange={(e) => handleChange('waistSlabBreadth', e.target.value)}
+              className="w-full px-2 py-1.5 text-xs rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-1 focus:ring-emerald-500 outline-none"
+              placeholder="Breadth (ft)"
+            />
+            <input
+              type="number"
+              step="0.05"
+              value={currentData.waistSlabDepth ?? 0}
+              onChange={(e) => handleChange('waistSlabDepth', e.target.value)}
+              className="w-full px-2 py-1.5 text-xs rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-1 focus:ring-emerald-500 outline-none"
+              placeholder="Depth (ft)"
+            />
+          </div>
+          <span className="text-[10px] text-slate-400 block mt-1">M20 Waist Slab RCC (e.g. 21 × 6 × 0.5 = 63 CFT)</span>
         </div>
       </div>
 
@@ -2577,12 +2705,35 @@ export function StaircaseModule({ staircase, updateStaircase, estimate }) {
 export function OthersModule({ others, updateOthers, estimate }) {
   const currentData = others || {};
 
+  const MANUAL_FLAGS = {
+    electricalArea: 'isElectricalManual',
+    terraceSurkhiArea: 'isSurkhiManual',
+  };
+
   const handleChange = (field, val) => {
+    const manualKey = MANUAL_FLAGS[field];
     updateOthers({
       ...currentData,
-      [field]: val === '' ? '' : (isNaN(val) ? val : parseFloat(val))
+      [field]: val === '' ? '' : (isNaN(val) ? val : parseFloat(val)),
+      ...(manualKey ? { [manualKey]: true } : {}),
     });
   };
+
+  const handleResetAuto = (field) => {
+    const manualKey = MANUAL_FLAGS[field];
+    updateOthers({
+      ...currentData,
+      ...(manualKey ? { [manualKey]: false } : {}),
+    });
+  };
+
+  const elecVal = currentData.isElectricalManual && currentData.electricalArea !== undefined
+    ? currentData.electricalArea
+    : Math.round((Number(estimate?.electricalSqft) || 0) * 100) / 100;
+
+  const surkhiVal = currentData.isSurkhiManual && currentData.terraceSurkhiArea !== undefined
+    ? currentData.terraceSurkhiArea
+    : Math.round((Number(estimate?.terraceSurkhiSqft) || 0) * 100) / 100;
 
   return (
     <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-6">
@@ -2590,7 +2741,7 @@ export function OthersModule({ others, updateOthers, estimate }) {
         <div>
           <div className="flex items-center gap-2">
             <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/10 text-blue-600 uppercase tracking-wider">
-              Section 14
+              Section 13
             </span>
             <h2 className="text-lg font-bold text-slate-800">
               Electrical, Plumbing & Terrace Surkhi
@@ -2604,13 +2755,28 @@ export function OthersModule({ others, updateOthers, estimate }) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
-          <label className="text-xs font-semibold text-slate-600 block mb-1">
-            Electrical & Plumbing Area (Sq.ft)
-          </label>
+          <div className="flex items-center justify-between gap-1 mb-1">
+            <label className="text-xs font-semibold text-slate-600 block">
+              Electrical & Plumbing Area (Sq.ft)
+            </label>
+            {!currentData.isElectricalManual ? (
+              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded shrink-0">
+                Auto 🔗 (=+A5)
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleResetAuto('electricalArea')}
+                className="text-[10px] font-bold text-slate-500 hover:text-emerald-700 underline shrink-0"
+              >
+                Reset 🔗
+              </button>
+            )}
+          </div>
           <input
             type="number"
             step="0.1"
-            value={currentData.electricalArea ?? 0}
+            value={elecVal}
             onChange={(e) => handleChange('electricalArea', e.target.value)}
             className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none"
           />
@@ -2620,13 +2786,28 @@ export function OthersModule({ others, updateOthers, estimate }) {
         </div>
 
         <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
-          <label className="text-xs font-semibold text-slate-600 block mb-1">
-            Terrace Surkhi Weathering Area (Sq.ft)
-          </label>
+          <div className="flex items-center justify-between gap-1 mb-1">
+            <label className="text-xs font-semibold text-slate-600 block">
+              Terrace Surkhi Weathering Area (Sq.ft)
+            </label>
+            {!currentData.isSurkhiManual ? (
+              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded shrink-0">
+                Auto 🔗 (=+A5-G42*0.75)
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleResetAuto('terraceSurkhiArea')}
+                className="text-[10px] font-bold text-slate-500 hover:text-emerald-700 underline shrink-0"
+              >
+                Reset 🔗
+              </button>
+            )}
+          </div>
           <input
             type="number"
             step="0.1"
-            value={currentData.terraceSurkhiArea ?? 0}
+            value={surkhiVal}
             onChange={(e) => handleChange('terraceSurkhiArea', e.target.value)}
             className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none"
           />
@@ -2700,7 +2881,7 @@ export function AdditionalWorksModule({ additionalWorks, updateAdditionalWorks, 
         <div>
           <div className="flex items-center gap-2">
             <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/10 text-rose-600 uppercase tracking-wider">
-              Section 15
+              Section 14
             </span>
             <h2 className="text-lg font-bold text-slate-800">
               Additional Works & Site Infrastructure

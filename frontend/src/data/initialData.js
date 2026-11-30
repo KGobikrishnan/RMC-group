@@ -1,14 +1,17 @@
 // Enterprise Rate Defaults based on 03-11-2026_BRICK_ESTIMATE.xlsm
 export const DEFAULT_RATES = {
   // Material Rates
-  cement: 310,            // Rs/Bag (Dalmia / UltraTech Grade)
-  steel: 70,              // Rs/Kg (ARS Fe550D ISI)
+  cement: 400,            // Rs/Bag (Dalmia / UltraTech Grade)
+  steel: 90,              // Rs/Kg (ARS Fe550D ISI)
   msand: 63,              // Rs/CFT (Manufactured Sand)
   psand: 73,              // Rs/CFT (Plastering Sand)
   aggregate: 58,          // Rs/CFT (20mm Blue Metal)
   gravel: 22,             // Rs/CFT (Basement Gravel Backfilling)
-  brickFlyash: 8.5,       // Rs/piece (Flyash Bricks for Basement)
-  brickChamber: 12.0,     // Rs/piece (Red Chamber Bricks for Superstructure)
+  brickFlyash: 7,         // Rs/piece (Flyash Bricks for Basement)
+  brickChamber: 7,        // Rs/piece (Red Chamber Bricks for Superstructure)
+  civilLabourPerSqft: 450,// Rs/sq.ft (Flat Civil Labour Rate in Quote Mode)
+  paintMaterialRate: 50,  // Rs/sq.ft (Flat Painting Material Rate)
+  paintLabourRate: 80,    // Rs/sq.ft (Flat Painting Labour Rate)
 
   // Substructure Labour Rates
   labourExcavationPerCft: 8,       // Earth excavation labour

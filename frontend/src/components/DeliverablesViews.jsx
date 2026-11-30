@@ -317,6 +317,56 @@ export function ProfitBreakupDashboard({ estimate, rates, updateRates }) {
           </table>
         </div>
       </div>
+
+      {/* Cost Check Panel (Display only, not included in quote total) */}
+      {estimate?.costCheck && (
+        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h3 className="text-sm font-black text-slate-900 uppercase tracking-wide">
+                Cost Check (Display Only — Not in Quote Total)
+              </h3>
+              <p className="text-xs text-slate-500">
+                Comparison between flat quote-mode rates and itemized site takeoff (includes Lofts cost in itemized)
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div className="font-bold text-slate-800">Civil Labour Check (incl. Lofts in Itemized)</div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Flat Civil Labour (₹{rates?.civilLabourPerSqft ?? 450}/sq.ft):</span>
+                <span className="font-bold text-slate-900">₹ {Math.round(estimate.costCheck.flatCivilLabourCost || 0).toLocaleString('en-IN')}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Itemized Civil Labour + Lofts (₹{Math.round(estimate.costCheck.loftsIncludedCost || 0).toLocaleString('en-IN')}):</span>
+                <span className="font-bold text-slate-900">₹ {Math.round(estimate.costCheck.itemizedCivilLabourCost || 0).toLocaleString('en-IN')}</span>
+              </div>
+              <div className="pt-2 border-t border-slate-200 flex justify-between font-black text-teal-700">
+                <span>Flat vs itemized: difference</span>
+                <span>₹ {Math.round(estimate.costCheck.civilLabourDiff || 0).toLocaleString('en-IN')}</span>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div className="font-bold text-slate-800">Painting Check</div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Flat Painting (₹{(Number(rates?.paintMaterialRate ?? 50) + Number(rates?.paintLabourRate ?? 80))}/sq.ft):</span>
+                <span className="font-bold text-slate-900">₹ {Math.round(estimate.costCheck.flatPaintingCost || 0).toLocaleString('en-IN')}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Area-wise Painting (Inner×28 + Outer×34 + Ceiling×25):</span>
+                <span className="font-bold text-slate-900">₹ {Math.round(estimate.costCheck.areaWisePaintingCost || 0).toLocaleString('en-IN')}</span>
+              </div>
+              <div className="pt-2 border-t border-slate-200 flex justify-between font-black text-teal-700">
+                <span>Flat vs itemized: difference</span>
+                <span>₹ {Math.round(estimate.costCheck.paintingDiff || 0).toLocaleString('en-IN')}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -589,16 +639,43 @@ export function FoundationQuotationView({ estimate, projectInfo = {}, rates = {}
   const directCivilCost = Math.max(0, totalDirectCost - additionalCost);
   const markupAmount = directCivilCost * (margin / 100);
   const civilQuotedAmount = directCivilCost + markupAmount;
-  const additionalQuotedCost = additionalCost * (1 + margin / 100);
+  const additionalQuotedCost = additionalCost;
   const grandTotalAmount = civilQuotedAmount + additionalQuotedCost;
+
+  const amountInWords = (num) => {
+    const n = Math.round(Number(num) || 0);
+    if (n <= 0) return 'Rupees Zero Only';
+    const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+    const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+    const twoDigits = (x) => (x < 20 ? ones[x] : `${tens[Math.floor(x / 10)]}${x % 10 ? ` ${ones[x % 10]}` : ''}`);
+    const threeDigits = (x) => {
+      const h = Math.floor(x / 100);
+      const rem = x % 100;
+      return `${h ? `${ones[h]} Hundred${rem ? ' ' : ''}` : ''}${rem ? twoDigits(rem) : ''}`;
+    };
+    const crore = Math.floor(n / 10000000);
+    const lakh = Math.floor(n / 100000) % 100;
+    const thousand = Math.floor(n / 1000) % 100;
+    const rest = n % 1000;
+    const parts = [];
+    if (crore) parts.push(`${twoDigits(crore)} Crore`);
+    if (lakh) parts.push(`${twoDigits(lakh)} Lakh`);
+    if (thousand) parts.push(`${twoDigits(thousand)} Thousand`);
+    if (rest) parts.push(threeDigits(rest));
+    return `Rupees ${parts.join(' ')} Only`;
+  };
 
   const civilRatePerSqft = gfArea > 0 ? (civilQuotedAmount / gfArea) : 0;
   const overallRatePerSqft = gfArea > 0 ? (grandTotalAmount / gfArea) : 0;
 
   // Engineering Stage Breakdown (Rollup of BOQ items for clear structural review)
   const boq = estimate.boqSchedule || [];
-  const getSubtotal = (indices) => {
-    return indices.reduce((sum, idx) => {
+  const getCategorySubtotal = (cat, fallbackIndices = []) => {
+    const byCat = boq.filter((item) => item.category === cat);
+    if (byCat.length > 0) {
+      return byCat.reduce((sum, item) => sum + (item.totalCost || 0), 0);
+    }
+    return fallbackIndices.reduce((sum, idx) => {
       const item = boq[idx];
       return sum + (item ? item.totalCost : 0);
     }, 0);
@@ -608,49 +685,49 @@ export function FoundationQuotationView({ estimate, projectInfo = {}, rates = {}
     {
       trade: 'Substructure & Foundation Works',
       desc: 'Earth excavation, PCC 1:4:8, Isolated Footings (M20), Column Stubs & Backfilling',
-      directCost: getSubtotal([0, 1, 2, 3, 4]),
+      directCost: getCategorySubtotal('foundation', [0, 1, 2, 3, 4]),
       badge: 'Earthwork & Footings'
     },
     {
       trade: 'Plinth Beams & Basement Masonry',
       desc: 'Trench excavation, RCC Plinth Beams (M20), Flyash brickwork in CM 1:6, 2-side plastering, Gravel filling, 4" M-sand & Flooring PCC',
-      directCost: getSubtotal([5, 6, 7, 8, 9, 10, 11]),
+      directCost: getCategorySubtotal('plinth', [5, 6, 7, 8, 9, 10, 11]),
       badge: 'Plinth & Basement'
     },
     {
       trade: 'Superstructure Brick Masonry',
       desc: '9" exterior load-bearing/panel walls & 4.5" partition walls in first-class Chamber burnt clay bricks (CM 1:6)',
-      directCost: getSubtotal([12]),
+      directCost: getCategorySubtotal('masonry', [12]),
       badge: 'Masonry'
     },
     {
       trade: 'Structural RCC Frame, Lintel & Roof Slab',
       desc: 'Sill continuous band (M15), Continuous Lintel beams, Cantilever lofts/sunshades & 5" thick M20 Roof slab with Fe550D TMT',
-      directCost: getSubtotal([15, 16, 17, 18]),
+      directCost: getCategorySubtotal('rcc', [16, 17, 18, 19]),
       badge: 'RCC Frame'
     },
     {
       trade: 'Plastering & Weathering Course',
       desc: 'Ceiling plaster (CM 1:3), Internal smooth sponge plastering (CM 1:6), External sand-face plastering & Terrace Surkhi weathering course',
-      directCost: getSubtotal([13, 14, 20]),
+      directCost: getCategorySubtotal('plastering', [13, 14, 15, 21]),
       badge: 'Plastering & Terrace'
     },
     {
       trade: 'Staircase & Architectural Finishes',
       desc: 'Brick steps with waist slab & SS handrail; Vitrified tile flooring, anti-skid toilet tiles, wall dadoing (7ft) & Jet black kitchen granite',
-      directCost: getSubtotal([19, 22]),
+      directCost: getCategorySubtotal('staircase_tiles', [20, 23]),
       badge: 'Finishes'
     },
     {
       trade: 'Doors, Windows & Painting Works',
       desc: 'Teak main entrance door, Sal flush doors, PVC bath doors, UPVC windows; 2-coat Birla putty, primer & Asian Paints emulsion/Apex',
-      directCost: getSubtotal([21, 23]),
+      directCost: getCategorySubtotal('joinery_painting', [22, 24]),
       badge: 'Joinery & Paint'
     },
     {
       trade: 'Concealed MEP (Electrical & Plumbing)',
       desc: 'ISI Supreme conduits, Finolex cabling, modular switches, AC/UPS wiring; Ashirvad CPVC/UPVC water lines & Parryware sanitary fixtures',
-      directCost: getSubtotal([24]),
+      directCost: getCategorySubtotal('mep', [25]),
       badge: 'MEP Services'
     },
   ];
@@ -823,6 +900,9 @@ export function FoundationQuotationView({ estimate, projectInfo = {}, rates = {}
               </div>
               <div className="text-[11px] text-slate-300 font-medium mt-0.5">
                 Overall: ₹ {Math.round(overallRatePerSqft).toLocaleString('en-IN')} / sq.ft
+              </div>
+              <div className="text-[10px] text-emerald-300 font-semibold mt-1">
+                {amountInWords(grandTotalAmount)}
               </div>
             </div>
           </div>

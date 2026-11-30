@@ -289,11 +289,6 @@ export default function App() {
     { path: '/dashboard', label: 'Overview', icon: Home },
     { path: '/projects', label: 'Projects', icon: FolderGit2 },
     { path: '/clients', label: 'Clients', icon: Users },
-    { path: '/breakup', label: 'Cost & Margin', icon: Sliders },
-    { path: '/foundation-summary', label: 'Foundation', icon: PieChart },
-    { path: '/boq', label: 'BOQ', icon: FileSpreadsheet },
-    { path: '/bom', label: 'Materials', icon: Box },
-    { path: '/quotation', label: 'Quotation', icon: FileText },
   ];
 
   const scrollToModule = (modId) => {
