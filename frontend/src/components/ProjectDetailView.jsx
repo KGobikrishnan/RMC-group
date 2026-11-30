@@ -1,4 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { groupBoqBySection } from '../utils/boqSections';
+import { BomDetailedTable } from './BomDetailedTable';
+import { loadMaterialsCatalog } from '../data/materialsData';
 import { 
   Building2, 
   MapPin, 
@@ -39,8 +42,9 @@ import {
 import { calculateCivilEstimateComplete } from '../utils/calculator';
 import { DEFAULT_RATES } from '../data/initialData';
 import { FoundationQuotationView } from './DeliverablesViews';
+import { saveProjectToBackend } from '../api/rmcApi';
 
-export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProject }) {
+export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProject, materialsCatalog: propMaterialsCatalog, onProjectUpdated }) {
   const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'sections' | 'boq' | 'materials'
   const [openSections, setOpenSections] = useState({
     'sec-1': true,
@@ -62,11 +66,45 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
 
   if (!project) return null;
 
-  const estimateData = project.estimate_data || project.estimateData || {};
+  const rawEstimateData = project.estimate_data || project.estimateData || {};
+  const [bomMatSel, setBomMatSel] = useState(() => rawEstimateData.materialSelections || {});
+  useEffect(() => {
+    setBomMatSel(rawEstimateData.materialSelections || {});
+  }, [project?.id]);
+
+  const materialsCatalog = Array.isArray(propMaterialsCatalog) && propMaterialsCatalog.length > 0
+    ? propMaterialsCatalog
+    : loadMaterialsCatalog();
+  const estimateData = { ...rawEstimateData, materialSelections: bomMatSel };
   const rates = { ...DEFAULT_RATES, ...(project.schedule_rates || project.scheduleRates || {}) };
   
   // Recalculate using audited engine to ensure 100% precision
-  const estimate = calculateCivilEstimateComplete(estimateData, rates);
+  const estimate = calculateCivilEstimateComplete(estimateData, rates, materialsCatalog);
+
+  const handleBomMaterialSelect = async (key, val) => {
+    const nextSel = { ...bomMatSel, [key]: val };
+    setBomMatSel(nextSel);
+    if (project?.id) {
+      try {
+        await saveProjectToBackend({
+          id: project.id,
+          clientId: project.client_id || null,
+          title: project.title,
+          projectCode: project.project_code,
+          projectType: project.project_type,
+          siteAddress: project.site_address,
+          status: project.status,
+          stage: project.stage,
+          completionDate: project.completion_date,
+          estimateData: { ...rawEstimateData, materialSelections: nextSel },
+          scheduleRates: rates,
+        });
+        onProjectUpdated?.();
+      } catch (err) {
+        console.error('Failed to persist BOM material selection to DB:', err);
+      }
+    }
+  };
 
   const toggleSection = (id) => {
     setOpenSections(prev => ({ ...prev, [id]: !prev[id] }));
@@ -977,24 +1015,46 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#e2e9e6] font-semibold">
-                {(estimate.boqSchedule || []).map((item, idx) => (
-                  <tr key={idx} className="hover:bg-[#f8faf9]">
-                    <td className="py-2.5 px-3 font-mono font-bold text-[#667772]">{item.sno || idx + 1}</td>
-                    <td className="py-2.5 px-3 font-bold text-[#17211f]">
-                      {item.item}
-                      {item.spec && <span className="block text-[11px] font-normal text-[#667772]">{item.spec}</span>}
-                    </td>
-                    <td className="py-2.5 px-3 text-center uppercase font-bold text-[#667772]">{item.unit}</td>
-                    <td className="py-2.5 px-3 text-right font-mono font-bold text-[#17211f]">
-                      {typeof item.qty === 'number' ? item.qty.toLocaleString('en-IN', { maximumFractionDigits: 1 }) : item.qty}
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-mono text-[#667772]">
-                      ₹ {item.qty > 0 ? Math.round(item.totalCost / item.qty).toLocaleString('en-IN') : '-'}
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-mono font-black text-[#0f766e]">
-                      ₹ {Math.round(item.totalCost || 0).toLocaleString('en-IN')}
-                    </td>
-                  </tr>
+                {groupBoqBySection(estimate.boqSchedule || []).map((section) => (
+                  <React.Fragment key={section.title}>
+                    <tr className="bg-[#eaf6f4]/80 border-y border-[#cce7e2]">
+                      <td colSpan="5" className="py-2.5 px-3">
+                        <div className="flex items-center gap-2">
+                          <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#0f766e] text-white text-[10px] font-black">
+                            {section.sectionIndex}
+                          </span>
+                          <span className="text-xs font-black text-[#0f766e] uppercase tracking-wide">
+                            {section.title}
+                          </span>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-[#0f766e] border border-[#cce7e2]">
+                            {section.items.length} {section.items.length === 1 ? 'item' : 'items'}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-mono text-xs font-black text-[#0f766e]">
+                        ₹ {Math.round(section.subtotalTotal).toLocaleString('en-IN')}
+                      </td>
+                    </tr>
+                    {section.items.map((item, idx) => (
+                      <tr key={`${section.sectionIndex}-${item.sno || idx}`} className="hover:bg-[#f8faf9]">
+                        <td className="py-2.5 px-3 font-mono font-bold text-[#667772]">{item.sno || idx + 1}</td>
+                        <td className="py-2.5 px-3 font-bold text-[#17211f]">
+                          {item.item}
+                          {item.spec && <span className="block text-[11px] font-normal text-[#667772]">{item.spec}</span>}
+                        </td>
+                        <td className="py-2.5 px-3 text-center uppercase font-bold text-[#667772]">{item.unit}</td>
+                        <td className="py-2.5 px-3 text-right font-mono font-bold text-[#17211f]">
+                          {typeof item.qty === 'number' ? item.qty.toLocaleString('en-IN', { maximumFractionDigits: 2 }) : item.qty}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono text-[#667772]">
+                          ₹ {item.qty > 0 ? Math.round(item.totalCost / item.qty).toLocaleString('en-IN') : '-'}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono font-black text-[#0f766e]">
+                          ₹ {Math.round(item.totalCost || 0).toLocaleString('en-IN')}
+                        </td>
+                      </tr>
+                    ))}
+                  </React.Fragment>
                 ))}
               </tbody>
               <tfoot>
@@ -1038,7 +1098,24 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
             </div>
           </div>
 
-          <div className="overflow-x-auto text-xs">
+          {/* Section-wise Itemized BOM (Excel 11.BOQ: BOM-BILL OF MATERIALS) */}
+          <div className="space-y-2">
+            <h4 className="text-xs font-black uppercase tracking-wider text-[#0f766e]">
+              Item-Wise Bill of Materials (Section-Wise)
+            </h4>
+            <BomDetailedTable
+              bomDetailed={estimate.bomDetailed || []}
+              materialsCatalog={materialsCatalog}
+              materialSelections={bomMatSel}
+              onSelectMaterial={handleBomMaterialSelect}
+            />
+          </div>
+
+          <div className="space-y-2 pt-2">
+            <h4 className="text-xs font-black uppercase tracking-wider text-[#667772]">
+              Consolidated Raw Material Summary
+            </h4>
+            <div className="overflow-x-auto text-xs">
             <table className="w-full text-left">
               <thead>
                 <tr className="border-b border-[#e2e9e6] text-[#667772] font-bold uppercase bg-[#f8faf9]">
@@ -1071,6 +1148,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       )}

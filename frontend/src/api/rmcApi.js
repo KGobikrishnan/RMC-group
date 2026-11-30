@@ -91,3 +91,36 @@ export async function deleteClientFromBackend(id) {
   return await res.json();
 }
 
+// Materials Catalog API Calls (PostgreSQL)
+export async function fetchMaterials() {
+  const res = await fetch(`${API_BASE_URL}/materials`, {
+    headers: getAuthHeaders(),
+  });
+  return await res.json();
+}
+
+export async function saveMaterialToBackend(materialPayload) {
+  const res = await fetch(`${API_BASE_URL}/materials/save`, {
+    method: 'POST',
+    headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(materialPayload),
+  });
+  return await res.json();
+}
+
+export async function deleteMaterialFromBackend(id) {
+  const res = await fetch(`${API_BASE_URL}/materials/${id}`, {
+    method: 'DELETE',
+    headers: getAuthHeaders(),
+  });
+  return await res.json();
+}
+
+export async function resetMaterialsInBackend() {
+  const res = await fetch(`${API_BASE_URL}/materials/reset`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+  });
+  return await res.json();
+}
+

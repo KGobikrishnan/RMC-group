@@ -1,0 +1,480 @@
+import React, { useState, useMemo } from 'react';
+import {
+  Layers,
+  Plus,
+  Search,
+  Edit2,
+  Trash2,
+  RotateCcw,
+  X,
+  Check,
+} from 'lucide-react';
+import {
+  MATERIAL_CATEGORIES,
+  DEFAULT_MATERIALS_CATALOG,
+} from '../data/materialsData';
+import {
+  saveMaterialToBackend,
+  deleteMaterialFromBackend,
+  resetMaterialsInBackend,
+} from '../api/rmcApi';
+
+const EMPTY_FORM = {
+  id: '',
+  category: 'brick_type',
+  name: '',
+  mixRatio: '',
+  unit: 'Nos',
+  cementBagsPerM3: '',
+  sandCftPerM3: '',
+  aggCftPerM3: '',
+  nosPerCft: '',
+  rate: '',
+  spec: '',
+};
+
+export function MaterialsPage({ materials = [], setMaterials }) {
+  const [activeCategory, setActiveCategory] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showModal, setShowModal] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState(EMPTY_FORM);
+
+  const filtered = useMemo(() => {
+    return materials.filter((m) => {
+      const matchCat = activeCategory === 'all' || m.category === activeCategory;
+      const q = searchQuery.trim().toLowerCase();
+      const matchSearch =
+        !q ||
+        (m.name || '').toLowerCase().includes(q) ||
+        (m.mixRatio || '').toLowerCase().includes(q) ||
+        (m.spec || '').toLowerCase().includes(q);
+      return matchCat && matchSearch;
+    });
+  }, [materials, activeCategory, searchQuery]);
+
+  const categoryCounts = useMemo(() => {
+    const counts = { all: materials.length };
+    for (const c of MATERIAL_CATEGORIES) {
+      counts[c.id] = materials.filter((m) => m.category === c.id).length;
+    }
+    return counts;
+  }, [materials]);
+
+  const openAdd = () => {
+    setEditingId(null);
+    setForm({
+      ...EMPTY_FORM,
+      category: activeCategory === 'all' ? 'brick_type' : activeCategory,
+      unit: activeCategory === 'concrete_grade' || activeCategory === 'mortar_mix' ? 'm³' : activeCategory === 'cement_brand' ? 'Bags' : 'Nos',
+    });
+    setShowModal(true);
+  };
+
+  const openEdit = (item) => {
+    setEditingId(item.id);
+    setForm({
+      id: item.id,
+      category: item.category || 'raw_material',
+      name: item.name || '',
+      mixRatio: item.mixRatio || '',
+      unit: item.unit || '',
+      cementBagsPerM3: item.cementBagsPerM3 ?? '',
+      sandCftPerM3: item.sandCftPerM3 ?? '',
+      aggCftPerM3: item.aggCftPerM3 ?? '',
+      nosPerCft: item.nosPerCft ?? '',
+      rate: item.rate ?? '',
+      spec: item.spec || '',
+    });
+    setShowModal(true);
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    if (!form.name.trim()) return;
+
+    const cleanNum = (v) => (v === '' || v === null || v === undefined ? 0 : Number(v) || 0);
+    const entry = {
+      id: editingId || `mat_${Date.now()}`,
+      category: form.category,
+      name: form.name.trim(),
+      mixRatio: form.mixRatio.trim(),
+      unit: form.unit.trim() || 'Nos',
+      cementBagsPerM3: cleanNum(form.cementBagsPerM3),
+      sandCftPerM3: cleanNum(form.sandCftPerM3),
+      aggCftPerM3: cleanNum(form.aggCftPerM3),
+      nosPerCft: cleanNum(form.nosPerCft),
+      rate: cleanNum(form.rate),
+      spec: form.spec.trim(),
+    };
+
+    try {
+      const res = await saveMaterialToBackend(entry);
+      const saved = res?.success && res.data ? res.data : entry;
+      if (editingId) {
+        setMaterials(materials.map((m) => (m.id === editingId ? saved : m)));
+      } else {
+        setMaterials([...materials, saved]);
+      }
+    } catch {
+      if (editingId) {
+        setMaterials(materials.map((m) => (m.id === editingId ? entry : m)));
+      } else {
+        setMaterials([...materials, entry]);
+      }
+    }
+    setShowModal(false);
+    setEditingId(null);
+  };
+
+  const handleDelete = async (item) => {
+    if (!window.confirm(`Delete "${item.name}" from Materials Master?`)) return;
+    try {
+      await deleteMaterialFromBackend(item.id);
+    } catch { /* fallback to local state */ }
+    setMaterials(materials.filter((m) => m.id !== item.id));
+  };
+
+  const handleResetDefaults = async () => {
+    if (!window.confirm('Reset Materials Master to Excel (03-11-2026_BRICK_ESTIMATE) defaults?')) return;
+    try {
+      const res = await resetMaterialsInBackend();
+      if (res?.success && Array.isArray(res.data)) {
+        setMaterials(res.data);
+        return;
+      }
+    } catch { /* fallback */ }
+    setMaterials(DEFAULT_MATERIALS_CATALOG);
+  };
+
+  const getCategoryLabel = (catId) =>
+    MATERIAL_CATEGORIES.find((c) => c.id === catId)?.label || catId;
+
+  return (
+    <div className="space-y-6 text-left">
+      {/* Header */}
+      <div className="p-6 rounded-3xl bg-white border border-[#e2e9e6] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="p-3 bg-[#0f766e] text-white rounded-2xl shadow-sm">
+            <Layers className="w-6 h-6" />
+          </div>
+          <div>
+            <h1 className="text-xl font-black text-[#17211f]">
+              Materials, Concrete Grades & Bricks Master
+            </h1>
+            <p className="text-xs text-[#667772] mt-0.5">
+              Add, edit or delete Concrete Grades (M-25, M-20, M-15), Bricks / Interlock Blocks & Materials — selectable directly in Project Estimates
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleResetDefaults}
+            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#f1f5f3] hover:bg-[#e2e9e6] text-[#293936] text-xs font-bold transition-colors"
+            title="Restore Excel default grades, bricks & materials"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Reset Excel Defaults</span>
+          </button>
+          <button
+            type="button"
+            onClick={openAdd}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0f766e] hover:bg-[#115e59] text-white text-xs font-extrabold shadow-sm transition-all active:scale-95"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Material / Grade</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Category Filter & Search */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveCategory('all')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors ${
+              activeCategory === 'all'
+                ? 'bg-[#0f766e] text-white shadow-sm'
+                : 'bg-white border border-[#e2e9e6] text-[#667772] hover:text-[#17211f]'
+            }`}
+          >
+            All ({categoryCounts.all})
+          </button>
+          {MATERIAL_CATEGORIES.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => setActiveCategory(cat.id)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors ${
+                activeCategory === cat.id
+                  ? 'bg-[#0f766e] text-white shadow-sm'
+                  : 'bg-white border border-[#e2e9e6] text-[#667772] hover:text-[#17211f]'
+              }`}
+            >
+              {cat.label} ({categoryCounts[cat.id] || 0})
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full lg:w-72">
+          <Search className="w-4 h-4 text-[#667772] absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search grade, brick, interlock..."
+            className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-[#e2e9e6] text-xs font-semibold text-[#17211f] outline-none focus:ring-2 focus:ring-[#0f766e]/30"
+          />
+        </div>
+      </div>
+
+      {/* Materials Table */}
+      <div className="bg-white rounded-3xl border border-[#e2e9e6] shadow-sm overflow-hidden">
+        <div className="overflow-x-auto text-xs">
+          <table className="w-full text-left">
+            <thead>
+              <tr className="border-b border-[#e2e9e6] bg-[#f8faf9] text-[#667772] font-bold uppercase text-[11px]">
+                <th className="py-3.5 px-4">Category</th>
+                <th className="py-3.5 px-4">Material / Grade Name</th>
+                <th className="py-3.5 px-3 text-center">Ratio / Spec</th>
+                <th className="py-3.5 px-3 text-right">Cement (Bags/m³)</th>
+                <th className="py-3.5 px-3 text-right">Sand (CFT/m³)</th>
+                <th className="py-3.5 px-3 text-right">Agg. (CFT/m³)</th>
+                <th className="py-3.5 px-3 text-right">Nos / CFT</th>
+                <th className="py-3.5 px-3 text-right">Rate (₹)</th>
+                <th className="py-3.5 px-4 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#e2e9e6]">
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan="9" className="py-10 text-center text-[#667772] font-semibold">
+                    No materials found. Click "Add Material / Grade" to create one.
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((item) => (
+                  <tr key={item.id} className="hover:bg-[#f8faf9] transition-colors">
+                    <td className="py-3 px-4">
+                      <span className="inline-block px-2.5 py-1 rounded-lg text-[10px] font-bold bg-[#eaf6f4] text-[#0f766e] border border-[#cce7e2] whitespace-nowrap">
+                        {getCategoryLabel(item.category)}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="font-bold text-[#17211f]">{item.name}</div>
+                      {item.spec && <div className="text-[11px] text-[#667772]">{item.spec}</div>}
+                    </td>
+                    <td className="py-3 px-3 text-center font-mono font-bold text-[#293936]">
+                      {item.mixRatio || '-'}
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono text-[#293936]">
+                      {item.cementBagsPerM3 > 0 ? item.cementBagsPerM3.toFixed(2) : '-'}
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono text-[#293936]">
+                      {item.sandCftPerM3 > 0 ? item.sandCftPerM3.toFixed(2) : '-'}
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono text-[#293936]">
+                      {item.aggCftPerM3 > 0 ? item.aggCftPerM3.toFixed(2) : '-'}
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono font-bold text-[#0f766e]">
+                      {item.nosPerCft > 0 ? item.nosPerCft : '-'}
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono font-black text-[#17211f]">
+                      {item.rate > 0 ? `₹ ${item.rate.toLocaleString('en-IN')} / ${item.unit}` : '-'}
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="flex items-center justify-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openEdit(item)}
+                          className="p-1.5 rounded-lg text-[#0f766e] hover:bg-[#eaf6f4] transition-colors"
+                          title="Edit"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(item)}
+                          className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors"
+                          title="Delete"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Add / Edit Modal */}
+      {showModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-xl bg-white rounded-3xl border border-[#e2e9e6] shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 bg-[#f8faf9] border-b border-[#e2e9e6] flex items-center justify-between">
+              <h3 className="text-base font-black text-[#17211f]">
+                {editingId ? 'Edit Material / Grade' : 'Add New Material / Grade'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowModal(false)}
+                className="p-1.5 rounded-lg text-[#667772] hover:bg-[#e2e9e6]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSave} className="p-6 space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-[#667772] block mb-1">Category *</label>
+                  <select
+                    value={form.category}
+                    onChange={(e) => setForm({ ...form, category: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#e2e9e6] font-bold text-[#17211f]"
+                  >
+                    {MATERIAL_CATEGORIES.map((c) => (
+                      <option key={c.id} value={c.id}>{c.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="font-bold text-[#667772] block mb-1">Material / Grade Name *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. M-30, Interlock Brick, AAC Block"
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#e2e9e6] font-bold text-[#17211f]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="font-bold text-[#667772] block mb-1">Mix Ratio / Size</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 1:1.5:3 or 8×6×4"
+                    value={form.mixRatio}
+                    onChange={(e) => setForm({ ...form, mixRatio: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#e2e9e6] font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-[#667772] block mb-1">Unit</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Nos, Bags, CFT, m³"
+                    value={form.unit}
+                    onChange={(e) => setForm({ ...form, unit: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#e2e9e6] font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-[#667772] block mb-1">Unit Rate (₹)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    placeholder="e.g. 28"
+                    value={form.rate}
+                    onChange={(e) => setForm({ ...form, rate: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#e2e9e6] font-mono font-bold"
+                  />
+                </div>
+              </div>
+
+              {(form.category === 'concrete_grade' || form.category === 'mortar_mix') && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-2xl bg-[#eaf6f4]/60 border border-[#cce7e2]">
+                  <div>
+                    <label className="font-bold text-[#0f766e] block mb-1">Cement (Bags / m³)</label>
+                    <input
+                      type="number"
+                      step="0.001"
+                      value={form.cementBagsPerM3}
+                      onChange={(e) => setForm({ ...form, cementBagsPerM3: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#cce7e2] font-mono font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-bold text-[#0f766e] block mb-1">Sand (CFT / m³)</label>
+                    <input
+                      type="number"
+                      step="0.001"
+                      value={form.sandCftPerM3}
+                      onChange={(e) => setForm({ ...form, sandCftPerM3: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#cce7e2] font-mono font-bold"
+                    />
+                  </div>
+                  {form.category === 'concrete_grade' && (
+                    <div>
+                      <label className="font-bold text-[#0f766e] block mb-1">Aggregate (CFT / m³)</label>
+                      <input
+                        type="number"
+                        step="0.001"
+                        value={form.aggCftPerM3}
+                        onChange={(e) => setForm({ ...form, aggCftPerM3: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl bg-white border border-[#cce7e2] font-mono font-bold"
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {form.category === 'brick_type' && (
+                <div className="p-3.5 rounded-2xl bg-[#eaf6f4]/60 border border-[#cce7e2]">
+                  <label className="font-bold text-[#0f766e] block mb-1">
+                    Bricks / Blocks per CFT (e.g. 12 for 9" brick, 9 for Interlock)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.001"
+                    value={form.nosPerCft}
+                    onChange={(e) => setForm({ ...form, nosPerCft: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#cce7e2] font-mono font-bold"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="font-bold text-[#667772] block mb-1">Specification / Notes</label>
+                <input
+                  type="text"
+                  placeholder="Optional technical specification..."
+                  value={form.spec}
+                  onChange={(e) => setForm({ ...form, spec: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#e2e9e6]"
+                />
+              </div>
+
+              <div className="pt-3 flex justify-end gap-2.5 border-t border-[#e2e9e6]">
+                <button
+                  type="button"
+                  onClick={() => setShowModal(false)}
+                  className="px-4 py-2 rounded-xl bg-[#f1f5f3] text-[#667772] font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#0f766e] hover:bg-[#115e59] text-white font-extrabold shadow-sm"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>{editingId ? 'Save Changes' : 'Add Material'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+

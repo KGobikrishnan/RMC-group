@@ -11,7 +11,7 @@
  * Validated strictly against 03-11-2026_BRICK_ESTIMATE.xlsm
  */
 
-export function calculateCivilEstimateComplete(data, rates) {
+export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog = []) {
   const { 
     builtup, 
     footings, 
@@ -22,6 +22,42 @@ export function calculateCivilEstimateComplete(data, rates) {
     plastering, 
     sillAndLintel 
   } = data;
+
+  const matSel = data?.materialSelections || {};
+  const findMat = (id) => (Array.isArray(materialsCatalog) ? materialsCatalog.find((m) => m.id === id) : null);
+  const selectedCementBrand = matSel.cementBrandId ? findMat(matSel.cementBrandId) : null;
+  const effectiveCementRate = (selectedCementBrand && Number(selectedCementBrand.rate) > 0)
+    ? Number(selectedCementBrand.rate)
+    : Number(rawRates?.cement ?? 400);
+  const rates = { ...rawRates, cement: effectiveCementRate };
+  const calcConcreteMix = (volCft, selId, defaultCementPerM3, defaultSandPerBag, defaultAggPerBag) => {
+    const m = selId ? findMat(selId) : null;
+    if (m && Number(m.cementBagsPerM3) > 0) {
+      const m3 = volCft / 35.314;
+      return {
+        cementBags: m3 * Number(m.cementBagsPerM3),
+        sandCft: m3 * (Number(m.sandCftPerM3) || 0),
+        aggCft: m3 * (Number(m.aggCftPerM3) || 0),
+      };
+    }
+    const cementBags = (volCft / 35.314) * defaultCementPerM3;
+    return {
+      cementBags,
+      sandCft: cementBags * defaultSandPerBag,
+      aggCft: cementBags * defaultAggPerBag,
+    };
+  };
+  const getBrickSpec = (selId, defaultNosPerCft, defaultRate) => {
+    const m = selId ? findMat(selId) : null;
+    if (m && Number(m.nosPerCft) > 0) {
+      return {
+        nosPerCft: Number(m.nosPerCft),
+        rate: Number(m.rate) > 0 ? Number(m.rate) : defaultRate,
+        name: m.name,
+      };
+    }
+    return { nosPerCft: defaultNosPerCft, rate: defaultRate, name: null };
+  };
 
   // -------------------------------------------------------------
   // 1. BUILT-UP AREA
@@ -87,25 +123,28 @@ export function calculateCivilEstimateComplete(data, rates) {
     };
   });
 
-  const pccCementBags = (totalPccCft / 35.314) * 3.8644076657;
-  const pccSandCft = pccCementBags * 6.0;
-  const pccAggCft = pccCementBags * 10.0;
+  const pccMix = calcConcreteMix(totalPccCft, matSel.pccGradeId, 3.8644076657, 6.0, 10.0);
+  const pccCementBags = pccMix.cementBags;
+  const pccSandCft = pccMix.sandCft;
+  const pccAggCft = pccMix.aggCft;
   const pccMatCost = (pccCementBags * rates.cement) + (pccSandCft * rates.msand) + (pccAggCft * rates.aggregate);
   const pccLabCost = totalPccCft * rates.labourPccPerCft;
   const pccTotalCost = pccMatCost + pccLabCost;
 
-  const footingCementBags = (totalFootingConcreteCft / 35.314) * 8.064;
+  const footingMix = calcConcreteMix(totalFootingConcreteCft, matSel.footingGradeId, 8.064, 8.0 / 3.0, 10.0 / 3.0);
+  const footingCementBags = footingMix.cementBags;
   const footingSteelKg = totalFootingConcreteCft * 0.95;
-  const footingSandCft = footingCementBags * (8.0 / 3.0);
-  const footingAggCft = footingCementBags * (10.0 / 3.0);
+  const footingSandCft = footingMix.sandCft;
+  const footingAggCft = footingMix.aggCft;
   const footingMatCost = (footingCementBags * rates.cement) + (footingSteelKg * rates.steel) + (footingSandCft * rates.msand) + (footingAggCft * rates.aggregate);
   const footingLabCost = totalFootingConcreteCft * rates.labourFootingConcretePerCft;
   const footingTotalCost = footingMatCost + footingLabCost;
 
-  const colCementBags = (totalColumnConcreteCft / 35.314) * 8.064;
+  const colMix = calcConcreteMix(totalColumnConcreteCft, matSel.footingGradeId, 8.064, 8.0 / 3.0, 8.0 / 3.0);
+  const colCementBags = colMix.cementBags;
   const colSteelKg = totalColumnConcreteCft * 7.0;
-  const colSandCft = colCementBags * (8.0 / 3.0);
-  const colAggCft = colCementBags * (8.0 / 3.0);
+  const colSandCft = colMix.sandCft;
+  const colAggCft = colMix.aggCft;
   const colMatCost = (colCementBags * rates.cement) + (colSteelKg * rates.steel) + (colSandCft * rates.msand) + (colAggCft * rates.aggregate);
   const colLabCost = totalColumnConcreteCft * rates.labourColumnStubPerCft;
   const colTotalCost = colMatCost + colLabCost;
@@ -155,10 +194,11 @@ export function calculateCivilEstimateComplete(data, rates) {
   });
 
   const plinthExcavationLabCost = totalPlinthExcavationCft * rates.labourPlinthExcavationPerCft;
-  const plinthCementBags = (totalPlinthConcreteCft / 35.314) * 8.064;
+  const plinthMix = calcConcreteMix(totalPlinthConcreteCft, matSel.plinthGradeId, 8.064, 8.0 / 3.0, 10.0 / 3.0);
+  const plinthCementBags = plinthMix.cementBags;
   const plinthSteelKg = totalPlinthConcreteCft * 4.0;
-  const plinthSandCft = plinthCementBags * (8.0 / 3.0);
-  const plinthAggCft = plinthCementBags * (10.0 / 3.0);
+  const plinthSandCft = plinthMix.sandCft;
+  const plinthAggCft = plinthMix.aggCft;
 
   const plinthMaterialCost = (plinthCementBags * rates.cement) + (plinthSteelKg * rates.steel) + (plinthSandCft * rates.msand) + (plinthAggCft * rates.aggregate);
   const plinthConcreteLabCost = totalPlinthConcreteCft * rates.labourPlinthConcretePerCft;
@@ -187,12 +227,13 @@ export function calculateCivilEstimateComplete(data, rates) {
   const bsmFlyashD = Number(basement?.flyashDepth) || 0;
   const bsmHeight = Number(basement?.height) || 0;
 
+  const basementBrickSpec = getBrickSpec(matSel.basementBrickId, 12, rates.brickFlyash);
   const basementBrickworkCft = bsmFlyashL * bsmFlyashB * bsmFlyashD;
-  const basementFlyashBricksNos = basementBrickworkCft * 12;
+  const basementFlyashBricksNos = basementBrickworkCft * basementBrickSpec.nosPerCft;
   const basementFlyashCementBags = basementBrickworkCft > 0 ? ((basementBrickworkCft / 35.314) * 6.336 * 0.999) : 0;
   const basementFlyashSandCft = basementFlyashCementBags * (20.0 / 3.0);
 
-  const basementBrickworkMatCost = (basementFlyashCementBags * rates.cement) + (basementFlyashBricksNos * rates.brickFlyash) + (basementFlyashSandCft * rates.msand);
+  const basementBrickworkMatCost = (basementFlyashCementBags * rates.cement) + (basementFlyashBricksNos * basementBrickSpec.rate) + (basementFlyashSandCft * rates.msand);
   const basementBrickworkLabCost = basementBrickworkCft * rates.labourBasementBrickworkPerCft;
   const basementBrickworkTotalCost = basementBrickworkMatCost + basementBrickworkLabCost;
 
@@ -267,10 +308,11 @@ export function calculateCivilEstimateComplete(data, rates) {
     return { ...op, nos, width: w, thickness: thk, height: h, deductionCft: deduction };
   });
 
+  const superBrickSpec = getBrickSpec(matSel.brickworkBrickId, 12, rates.brickChamber);
   // Net Brickwork Volume: Gross - Deductions = 1485 - 168.75 = 1316.25 CFT
   const netBrickworkCft = grossWallVolumeCft > 0 ? Math.max(0, grossWallVolumeCft - totalDeductionsVolumeCft) : 0;
-  // Red Chamber Bricks Count: Net CFT * 12 = 1316.25 * 12 = 15,795 Nos
-  const chamberBricksNos = netBrickworkCft * 12;
+  // Bricks Count: Net CFT * nosPerCft (default 12 Nos/CFT)
+  const chamberBricksNos = netBrickworkCft * superBrickSpec.nosPerCft;
 
   // Cement & M-Sand from BOQ Row 12 (V12 formula):
   // Cement = (Net CFT / 35.314) * (1.54/7) * (1440/50) = 73.711 bags
@@ -279,7 +321,7 @@ export function calculateCivilEstimateComplete(data, rates) {
   const chamberSandCft = chamberCementBags * 8.0;
 
   const chamberBrickworkMatCost = (chamberCementBags * rates.cement) + 
-                                  (chamberBricksNos * rates.brickChamber) + 
+                                  (chamberBricksNos * superBrickSpec.rate) + 
                                   (chamberSandCft * rates.msand);
   const chamberBrickworkLabCost = netBrickworkCft * rates.labourChamberBrickworkPerCft;
   const chamberBrickworkTotalCost = chamberBrickworkMatCost + chamberBrickworkLabCost;
@@ -366,24 +408,22 @@ export function calculateCivilEstimateComplete(data, rates) {
   const lintelThk = Number(currentSillLintel?.lintelD) || 0;
   const lintelVolCft = lintelLen * lintelWidth * lintelThk;
 
-  // Sill M15 Concrete: 122 * 0.75 * 0.25 = 22.875 CFT
-  // Cement = ((122 * 0.75 * 0.25)/35.314) * 6.336 = 4.104 bags
-  // Steel = (122 * 0.75 * 0.5) * 3.2 = 146.4 kg (2 nos 8mm bars)
-  const sillCementBags = ((sillLen * sillWidth * sillThk) / 35.314) * 6.336;
+  // Sill M15 Concrete (or selected grade)
+  const sillMix = calcConcreteMix(sillVolCft, matSel.sillLintelGradeId, 6.336, 10.0 / 3.0, 4.0);
+  const sillCementBags = sillMix.cementBags;
   const sillSteelKg = (sillLen * sillWidth * 0.5) * 3.2;
-  const sillSandCft = sillCementBags * (10.0 / 3.0);
-  const sillAggCft = sillCementBags * 4.0;
+  const sillSandCft = sillMix.sandCft;
+  const sillAggCft = sillMix.aggCft;
   const sillMatCost = (sillCementBags * rates.cement) + (sillSteelKg * rates.steel) + (sillSandCft * rates.msand) + (sillAggCft * rates.aggregate);
   const sillLabCost = sillLen * rates.labourSillBeamPerRft;
   const sillTotalCost = sillMatCost + sillLabCost;
 
-  // Lintel M15 Concrete: 245 * 0.75 * 0.5 = 91.875 CFT
-  // Cement = ((245 * 0.75 * 0.5)/35.314) * 6.336 = 16.484 bags
-  // Steel = (245 * 0.75 * 0.5) * 3.8 = 349.125 kg (10mm TMT bars)
-  const lintelCementBags = ((lintelLen * lintelWidth * lintelThk) / 35.314) * 6.336;
+  // Lintel M15 Concrete (or selected grade)
+  const lintelMix = calcConcreteMix(lintelVolCft, matSel.sillLintelGradeId, 6.336, 10.0 / 3.0, 4.0);
+  const lintelCementBags = lintelMix.cementBags;
   const lintelSteelKg = (lintelLen * lintelWidth * lintelThk) * 3.8;
-  const lintelSandCft = lintelCementBags * (10.0 / 3.0);
-  const lintelAggCft = lintelCementBags * 4.0;
+  const lintelSandCft = lintelMix.sandCft;
+  const lintelAggCft = lintelMix.aggCft;
   const lintelMatCost = (lintelCementBags * rates.cement) + (lintelSteelKg * rates.steel) + (lintelSandCft * rates.msand) + (lintelAggCft * rates.aggregate);
   const lintelLabCost = lintelLen * rates.labourLintelBeamPerRft;
   const lintelTotalCost = lintelMatCost + lintelLabCost;
@@ -489,30 +529,44 @@ export function calculateCivilEstimateComplete(data, rates) {
   const tileSkirtingLabCost = (tileSkirtingRft / 8) * 6 * 4 * (rates.tileSkirtingLabour ?? 0);
   const tileCountertopLabCost = tileCountertopSqft * (rates.graniteCountertopLabour ?? 0);
 
-  // Araldite & Tile Paste (Paste for wall tiles, skirting & countertops)
-  // Area = kitchen wall (64) + bath wall (520) + countertop (60) + skirting (86.28) + steps granite (171.5) = 901.78 sq.ft
-  const calculatedStepGraniteArea = (((Number(scInput.width) || 0) * (Number(scInput.tread) || 0)) + ((Number(scInput.width) || 0) * (Number(scInput.riser) || 0))) * (Number(scInput.stepsCount) || 0) + (Number(scInput.landingArea) || 0);
-  const tilePasteAreaSqft = (tileKitchenWallSqft + tileBathroomWallSqft + tileCountertopSqft + tileSkirtingRft > 0)
-    ? (tileKitchenWallSqft + tileBathroomWallSqft + tileCountertopSqft + tileSkirtingRft + calculatedStepGraniteArea)
+  // Staircase Granite Area & Cost (shared between Section 9 Tiles & Section 13 Staircase)
+  const scWidth = Number(scInput.width) || 0;
+  const rawScTread = Number(scInput.tread) || 0;
+  const rawScRiser = Number(scInput.riser) || 0;
+  // Convert inches to feet when entered in inches (>= 2), preserving legacy ft values
+  const scTread = rawScTread >= 2 ? rawScTread / 12 : rawScTread;
+  const scRiser = rawScRiser >= 2 ? rawScRiser / 12 : rawScRiser;
+  const scStepsCount = Number(scInput.stepsCount) || 0;
+  const scLandingArea = Number(scInput.landingArea) || 0;
+  const scHandrailLength = Number(scInput.handrailLength) || 0;
+  const explicitStepGraniteArea = Number(scInput.stepGraniteArea) || 0;
+  const scStepGraniteArea = explicitStepGraniteArea > 0
+    ? (explicitStepGraniteArea * scStepsCount) + scLandingArea
+    : (((scWidth * scTread) + (scWidth * scRiser)) * scStepsCount + scLandingArea);
+  const scGraniteCost = scStepGraniteArea * (rates.rateStaircaseGranite ?? 160);
+
+  // Araldite & Tile Paste (Paste for wall tiles, skirting, countertop & steps granite)
+  const tilePasteAreaSqft = (tileKitchenWallSqft + tileBathroomWallSqft + tileCountertopSqft + tileSkirtingRft + scStepGraniteArea > 0)
+    ? (tileKitchenWallSqft + tileBathroomWallSqft + tileCountertopSqft + tileSkirtingRft + scStepGraniteArea)
     : 0;
   const tilePasteCost = tilePasteAreaSqft * (rates.rateTilePasteAraldite ?? 0);
 
-  // Tile Underbed Mortar (2.5" thick mortar bed = 0.21 ft)
-  // Area = flooring (532.5) + bath floor (60) + parking (123) + countertop (60) + steps (171.5) = 947 sq.ft
-  const tileMortarAreaSqft = (tileFlooringSqft + tileBathroomFloorSqft + tileParkingSqft + tileCountertopSqft > 0)
-    ? (tileFlooringSqft + tileBathroomFloorSqft + tileParkingSqft + tileCountertopSqft + calculatedStepGraniteArea)
+  // Tile Underbed Mortar (2.5" thick mortar bed = 0.21 ft; 7.5 bags/m³ cement & 20/3 cft/bag M-Sand)
+  const tileMortarAreaSqft = (tileFlooringSqft + tileBathroomFloorSqft + tileParkingSqft + tileCountertopSqft + scStepGraniteArea > 0)
+    ? (tileFlooringSqft + tileBathroomFloorSqft + tileParkingSqft + tileCountertopSqft + scStepGraniteArea)
     : 0;
   const tileMortarVolumeCft = tileMortarAreaSqft * 0.21;
-  const tileMortarCementBags = (tileMortarVolumeCft / 35.314) * 7.5; // Mortar cement
-  const tileMortarSandCft = tileMortarVolumeCft * 1.155;
+  const tileMortarCementBags = (tileMortarVolumeCft / 35.314) * 7.5;
+  const tileMortarSandCft = tileMortarCementBags * (20 / 3);
   const tileMortarCost = (tileMortarCementBags * rates.cement) + (tileMortarSandCft * rates.msand);
 
-  // Total Tiles Material & Labour
+  // Total Tiles & Granite Material & Labour (matching Excel 11.BOQ Items 30-38)
   const totalTilesMatCost = tileFlooringMatCost + tileBathroomFloorMatCost + tileParkingMatCost + 
     tileKitchenWallMatCost + tileBathroomWallMatCost + tileSkirtingMatCost + tileCountertopMatCost + 
     tilePasteCost + tileMortarCost;
   const totalTilesLabCost = tileFlooringLabCost + tileBathroomFloorLabCost + tileParkingLabCost + 
-    tileKitchenWallLabCost + tileBathroomWallLabCost + tileSkirtingLabCost + tileCountertopLabCost;
+    tileKitchenWallLabCost + tileBathroomWallLabCost + tileSkirtingLabCost + tileCountertopLabCost +
+    scGraniteCost;
   const totalTilesCost = totalTilesMatCost + totalTilesLabCost;
 
   // -------------------------------------------------------------
@@ -561,11 +615,12 @@ export function calculateCivilEstimateComplete(data, rates) {
   const totalRoofConcreteVolumeCft = roofBeamVolumeCft + roofSlabVolumeCft;
   const totalRoofConcreteCost = roofBeamCost + roofSlabCost;
 
-  // Roof Concrete BOM Breakdown (M20 grade: 8.064 bags/m3, 3.2 kg steel/cft)
-  const roofCementBags = (totalRoofConcreteVolumeCft / 35.314) * 8.064;
+  // Roof Concrete BOM Breakdown (M20 default or selected grade)
+  const roofMix = calcConcreteMix(totalRoofConcreteVolumeCft, matSel.roofGradeId, 8.064, 8.0 / 3.0, 10.0 / 3.0);
+  const roofCementBags = roofMix.cementBags;
   const roofSteelKg = totalRoofConcreteVolumeCft * 3.5; // Beam + slab reinforcement
-  const roofSandCft = roofCementBags * (8.0 / 3.0);
-  const roofAggCft = roofCementBags * (10.0 / 3.0);
+  const roofSandCft = roofMix.sandCft;
+  const roofAggCft = roofMix.aggCft;
 
   // -------------------------------------------------------------
   // 12. PAINTING WORK (Sheet 9.PAINTING & BOQ Items 39-41)
@@ -594,26 +649,9 @@ export function calculateCivilEstimateComplete(data, rates) {
   // -------------------------------------------------------------
   // 13. STAIRCASE WORKS (Sheet 10.STAIRCASE & BOQ Items 21, 23)
   // -------------------------------------------------------------
-  const scWidth = Number(scInput.width) || 0;
-  const rawScTread = Number(scInput.tread) || 0;
-  const rawScRiser = Number(scInput.riser) || 0;
-  // Convert inches to feet when entered in inches (>= 2), preserving legacy ft values
-  const scTread = rawScTread >= 2 ? rawScTread / 12 : rawScTread;
-  const scRiser = rawScRiser >= 2 ? rawScRiser / 12 : rawScRiser;
-  const scStepsCount = Number(scInput.stepsCount) || 0;
-  const scLandingArea = Number(scInput.landingArea) || 0;
-  const scHandrailLength = Number(scInput.handrailLength) || 0;
-
   // Brick Steps (triangular cross-section): 0.5 * Width * Tread * Riser * No. of steps
   const scBrickworkVolumeCft = 0.5 * scWidth * scTread * scRiser * scStepsCount;
   const scBrickworkCost = scBrickworkVolumeCft * (rates.rateStaircaseBrickSteps ?? 0);
-
-  // Steps Granite: if explicit stepGraniteArea (e.g. 7 sq.ft/step) is provided, use stepGraniteArea * Steps + Landing; else derive from Width, Tread & Riser
-  const explicitStepGraniteArea = Number(scInput.stepGraniteArea) || 0;
-  const scStepGraniteArea = explicitStepGraniteArea > 0
-    ? (explicitStepGraniteArea * scStepsCount) + scLandingArea
-    : (((scWidth * scTread) + (scWidth * scRiser)) * scStepsCount + scLandingArea);
-  const scGraniteCost = scStepGraniteArea * (rates.rateStaircaseGranite ?? 0);
 
   // Handrail
   const scHandrailCost = scHandrailLength * (rates.rateStaircaseHandrail ?? 0);
@@ -627,11 +665,12 @@ export function calculateCivilEstimateComplete(data, rates) {
 
   const totalStaircaseCost = scBrickworkCost + scGraniteCost + scHandrailCost + scConcreteCost;
 
-  // Staircase Concrete BOM (M20)
-  const scCementBags = (scConcreteVolumeCft / 35.314) * 8.064;
+  // Staircase Concrete BOM (M20 default or selected grade)
+  const scMix = calcConcreteMix(scConcreteVolumeCft, matSel.staircaseGradeId, 8.064, 8.0 / 3.0, 10.0 / 3.0);
+  const scCementBags = scMix.cementBags;
   const scSteelKg = scConcreteVolumeCft * 3.2;
-  const scSandCft = scCementBags * (8.0 / 3.0);
-  const scAggCft = scCementBags * (10.0 / 3.0);
+  const scSandCft = scMix.sandCft;
+  const scAggCft = scMix.aggCft;
 
   // -------------------------------------------------------------
   // 14. OTHERS: ELECTRICAL, PLUMBING & TERRACE SURKHI (DATA SHEET Row 167)
@@ -1031,6 +1070,7 @@ export function calculateCivilEstimateComplete(data, rates) {
     {
       sno: 20,
       category: 'rcc',
+      section: 'Superstructure Brickwork, Plastering & RCC',
       item: 'Roof Beams & Roof Slab Concrete (M20)',
       unit: 'CFT',
       qty: Math.round(totalRoofConcreteVolumeCft * 10) / 10,
@@ -1041,18 +1081,8 @@ export function calculateCivilEstimateComplete(data, rates) {
     },
     {
       sno: 21,
-      category: 'staircase_tiles',
-      item: 'Staircase - Brickwork (Steps)',
-      unit: 'CFT',
-      qty: Math.round(scBrickworkVolumeCft * 100) / 100,
-      materialCost: (scBrickworkCost * 0.65),
-      labourCost: (scBrickworkCost * 0.35),
-      totalCost: scBrickworkCost,
-      spec: `${scStepsCount} steps triangular brick masonry (½ × Tread × Riser × Width)`
-    },
-    {
-      sno: 22,
       category: 'plastering',
+      section: 'Superstructure Brickwork, Plastering & RCC',
       item: 'Terrace Surkhi & Weathering Course',
       unit: 'CFT',
       qty: Math.round(terraceSurkhiVolumeCft * 10) / 10,
@@ -1062,8 +1092,21 @@ export function calculateCivilEstimateComplete(data, rates) {
       spec: 'Brickbat surkhi concrete with terracotta tiles / lime mortar slope'
     },
     {
+      sno: 22,
+      category: 'staircase_tiles',
+      section: 'Staircase Works',
+      item: 'Staircase - Brickwork (Steps)',
+      unit: 'CFT',
+      qty: Math.round(scBrickworkVolumeCft * 100) / 100,
+      materialCost: (scBrickworkCost * 0.65),
+      labourCost: (scBrickworkCost * 0.35),
+      totalCost: scBrickworkCost,
+      spec: `${scStepsCount} steps triangular brick masonry (½ × Tread × Riser × Width)`
+    },
+    {
       sno: 23,
       category: 'staircase_tiles',
+      section: 'Staircase Works',
       item: 'Staircase - Concrete (Waist Slab M20)',
       unit: 'CFT',
       qty: Math.round(scConcreteVolumeCft * 100) / 100,
@@ -1075,6 +1118,7 @@ export function calculateCivilEstimateComplete(data, rates) {
     {
       sno: 24,
       category: 'staircase_tiles',
+      section: 'Staircase Works',
       item: 'Staircase - SS Handrail (304 Grade)',
       unit: 'RFT',
       qty: Math.round(scHandrailLength * 10) / 10,
@@ -1086,6 +1130,7 @@ export function calculateCivilEstimateComplete(data, rates) {
     {
       sno: 25,
       category: 'mep',
+      section: 'Electrical & Plumbing Works',
       item: 'Electrical & Plumbing Works',
       unit: 'Sq.ft',
       qty: Math.round(electricalSqft * 10) / 10,
@@ -1096,6 +1141,7 @@ export function calculateCivilEstimateComplete(data, rates) {
     },
     ...itemizedJoinery.map((j) => ({
       category: 'joinery_painting',
+      section: 'Doors & Windows Joinery',
       item: j.name || 'Door / Window Joinery',
       unit: 'Sq.ft',
       qty: Math.round(j.area * 100) / 100,
@@ -1106,6 +1152,7 @@ export function calculateCivilEstimateComplete(data, rates) {
     })),
     {
       category: 'staircase_tiles',
+      section: 'Tiles & Granite Work',
       item: 'Tile Work - Flooring',
       unit: 'Sq.ft',
       qty: Math.round(tileFlooringSqft * 100) / 100,
@@ -1179,8 +1226,8 @@ export function calculateCivilEstimateComplete(data, rates) {
       item: 'Granite - Steps (Staircase)',
       unit: 'Sq.ft',
       qty: Math.round(scStepGraniteArea * 100) / 100,
-      materialCost: (scGraniteCost * 0.65),
-      labourCost: (scGraniteCost * 0.35),
+      materialCost: 0,
+      labourCost: scGraniteCost,
       totalCost: scGraniteCost,
       spec: 'Polished granite treads, risers & landing area'
     },
@@ -1206,6 +1253,7 @@ export function calculateCivilEstimateComplete(data, rates) {
     },
     {
       category: 'joinery_painting',
+      section: 'Painting Work',
       item: 'Painting Work - Inner Wall',
       unit: 'Sq.ft',
       qty: Math.round(paintInnerSqft * 10) / 10,
@@ -1216,6 +1264,7 @@ export function calculateCivilEstimateComplete(data, rates) {
     },
     {
       category: 'joinery_painting',
+      section: 'Painting Work',
       item: 'Painting Work - Inner Ceiling',
       unit: 'Sq.ft',
       qty: Math.round(paintCeilingSqft * 10) / 10,
@@ -1226,6 +1275,7 @@ export function calculateCivilEstimateComplete(data, rates) {
     },
     {
       category: 'joinery_painting',
+      section: 'Painting Work',
       item: 'Painting Work - Outer Wall',
       unit: 'Sq.ft',
       qty: Math.round(paintOuterSqft * 10) / 10,
@@ -1252,7 +1302,7 @@ export function calculateCivilEstimateComplete(data, rates) {
 
   // Bill of Materials Summary (All trades raw requirements)
   const bomSummary = [
-    { name: 'OPC / PPC 53 Grade Cement', spec: 'Dalmia / UltraTech', unit: 'Bags', qty: Math.round(totalCementBags), rate: rates.cement, amount: totalCementBags * rates.cement },
+    { name: 'OPC / PPC 53 Grade Cement', spec: selectedCementBrand ? selectedCementBrand.name : 'Dalmia / UltraTech', unit: 'Bags', qty: Math.round(totalCementBags), rate: rates.cement, amount: totalCementBags * rates.cement },
     { name: 'Fe550D TMT Reinforcement Steel', spec: 'ARS / Tata Tiscon / JSW', unit: 'Kg', qty: Math.round(totalSteelKg), rate: rates.steel, amount: totalSteelKg * rates.steel, subNote: `${totalSteelTons.toFixed(2)} Metric Tons` },
     { name: 'First Class Red Chamber Bricks', spec: 'Superstructure Walls (9" & 4.5")', unit: 'Pieces', qty: Math.round(totalChamberBricksNos), rate: rates.brickChamber, amount: totalChamberBricksNos * rates.brickChamber },
     { name: 'Flyash Masonry Bricks', spec: 'Basement Wall Masonry', unit: 'Pieces', qty: Math.round(totalFlyashBricksNos), rate: rates.brickFlyash, amount: totalFlyashBricksNos * rates.brickFlyash },
@@ -1260,6 +1310,295 @@ export function calculateCivilEstimateComplete(data, rates) {
     { name: 'Plastering Sand (P-Sand)', spec: 'Fine Sifted Sand for Plastering', unit: 'CFT', qty: Math.round(totalPsandCft), rate: rates.psand, amount: totalPsandCft * rates.psand, subNote: `${(totalPsandCft / 100).toFixed(2)} Units` },
     { name: '20mm Graded Blue Metal Aggregate', spec: 'Hard Granite Metal for Concrete', unit: 'CFT', qty: Math.round(totalAggregateCft), rate: rates.aggregate, amount: totalAggregateCft * rates.aggregate, subNote: `${(totalAggregateCft / 100).toFixed(2)} Units` },
     { name: 'Quarry Gravel / Morrum', spec: 'Basement Backfilling & Consolidation', unit: 'CFT', qty: Math.round(totalGravelCft), rate: rates.gravel, amount: totalGravelCft * rates.gravel, subNote: `${(totalGravelCft / 100).toFixed(2)} Units` }
+  ];
+
+  // Item-wise Detailed Bill of Materials (Excel 11.BOQ: BOM-BILL OF MATERIALS Items 1-19)
+  const bomDetailed = [
+    {
+      sno: 1,
+      section: 'Foundation Works',
+      description: 'PCC 1:4:8 in foundation',
+      unit: 'CFT',
+      qty: totalPccCft,
+      cementBags: pccCementBags,
+      steelKg: 0,
+      brickNos: 0,
+      msandCft: pccSandCft,
+      psandCft: 0,
+      aggregateCft: pccAggCft,
+      limeBags: 0,
+      totalPrice: pccMatCost,
+    },
+    {
+      sno: 2,
+      section: 'Foundation Works',
+      description: 'Footing Concrete M20',
+      unit: 'CFT',
+      qty: totalFootingConcreteCft,
+      cementBags: footingCementBags,
+      steelKg: footingSteelKg,
+      brickNos: 0,
+      msandCft: footingSandCft,
+      psandCft: 0,
+      aggregateCft: footingAggCft,
+      limeBags: 0,
+      totalPrice: footingMatCost,
+    },
+    {
+      sno: 3,
+      section: 'Foundation Works',
+      description: 'Column Concrete M20',
+      unit: 'CFT',
+      qty: totalColumnConcreteCft,
+      cementBags: colCementBags,
+      steelKg: colSteelKg,
+      brickNos: 0,
+      msandCft: colSandCft,
+      psandCft: 0,
+      aggregateCft: colAggCft,
+      limeBags: 0,
+      totalPrice: colMatCost,
+    },
+    {
+      sno: 4,
+      section: 'Plinth & Basement Works',
+      description: 'Plinth Beam Concrete M20',
+      unit: 'CFT',
+      qty: totalPlinthConcreteCft,
+      cementBags: plinthCementBags,
+      steelKg: plinthSteelKg,
+      brickNos: 0,
+      msandCft: plinthSandCft,
+      psandCft: 0,
+      aggregateCft: plinthAggCft,
+      limeBags: 0,
+      totalPrice: plinthMaterialCost,
+    },
+    {
+      sno: 5,
+      section: 'Plinth & Basement Works',
+      description: 'Basement Brickwork (Flyash)',
+      unit: 'CFT',
+      qty: basementBrickworkCft,
+      cementBags: basementFlyashCementBags,
+      steelKg: 0,
+      brickNos: basementFlyashBricksNos,
+      msandCft: basementFlyashSandCft,
+      psandCft: 0,
+      aggregateCft: 0,
+      limeBags: 0,
+      totalPrice: basementBrickworkMatCost,
+    },
+    {
+      sno: 6,
+      section: 'Plinth & Basement Works',
+      description: 'Basement Plastering (1:6)',
+      unit: 'Sq.ft',
+      qty: basementPlasteringSqft,
+      cementBags: bsmPlasterCementBags,
+      steelKg: 0,
+      brickNos: 0,
+      msandCft: 0,
+      psandCft: bsmPlasterSandCft,
+      aggregateCft: 0,
+      limeBags: 0,
+      totalPrice: basementPlasterMatCost,
+    },
+    {
+      sno: 7,
+      section: 'Plinth & Basement Works',
+      description: 'Basement Gravel Filling',
+      unit: 'CFT',
+      qty: basementGravelCft,
+      cementBags: 0,
+      steelKg: 0,
+      brickNos: 0,
+      msandCft: 0,
+      psandCft: 0,
+      aggregateCft: 0,
+      limeBags: 0,
+      totalPrice: basementGravelMatCost,
+    },
+    {
+      sno: 8,
+      section: 'Plinth & Basement Works',
+      description: 'M-Sand 4" layer above Gravel',
+      unit: 'CFT',
+      qty: basementMsandLayerCft,
+      cementBags: 0,
+      steelKg: 0,
+      brickNos: 0,
+      msandCft: basementMsandLayerCft,
+      psandCft: 0,
+      aggregateCft: 0,
+      limeBags: 0,
+      totalPrice: basementMsandMatCost,
+    },
+    {
+      sno: 9,
+      section: 'Plinth & Basement Works',
+      description: 'Flooring PCC',
+      unit: 'Sq.ft',
+      qty: flooringPccSqft,
+      cementBags: flooringPccCementBags,
+      steelKg: 0,
+      brickNos: 0,
+      msandCft: flooringPccSandCft,
+      psandCft: 0,
+      aggregateCft: flooringPccAggCft,
+      limeBags: 0,
+      totalPrice: flooringPccMatCost,
+    },
+    {
+      sno: 10,
+      section: 'Superstructure Masonry & Plastering',
+      description: 'Brickwork - Chamber 9" & 4.5"',
+      unit: 'CFT',
+      qty: netBrickworkCft,
+      cementBags: chamberCementBags,
+      steelKg: 0,
+      brickNos: chamberBricksNos,
+      msandCft: chamberSandCft,
+      psandCft: 0,
+      aggregateCft: 0,
+      limeBags: 0,
+      totalPrice: chamberBrickworkMatCost,
+    },
+    {
+      sno: 11,
+      section: 'Superstructure Masonry & Plastering',
+      description: 'Brickwork - Plastering (Inner & Outer)',
+      unit: 'Sq.ft',
+      qty: wallPlasterArea,
+      cementBags: wallPlasterCementBags,
+      steelKg: 0,
+      brickNos: 0,
+      msandCft: 0,
+      psandCft: wallPlasterPsandCft,
+      aggregateCft: 0,
+      limeBags: 0,
+      totalPrice: wallPlasterMatCost,
+    },
+    {
+      sno: 12,
+      section: 'Superstructure Masonry & Plastering',
+      description: 'Ceiling Plastering (1:3)',
+      unit: 'Sq.ft',
+      qty: totalCeilingSqft,
+      cementBags: ceilingCementBags,
+      steelKg: 0,
+      brickNos: 0,
+      msandCft: 0,
+      psandCft: ceilingPsandCft,
+      aggregateCft: 0,
+      limeBags: 0,
+      totalPrice: ceilingPlasterMatCost,
+    },
+    {
+      sno: 13,
+      section: 'RCC Frame & Slab',
+      description: 'Sill Beam M15',
+      unit: 'CFT',
+      qty: sillVolCft,
+      cementBags: sillCementBags,
+      steelKg: sillSteelKg,
+      brickNos: 0,
+      msandCft: sillSandCft,
+      psandCft: 0,
+      aggregateCft: sillAggCft,
+      limeBags: 0,
+      totalPrice: sillMatCost,
+    },
+    {
+      sno: 14,
+      section: 'RCC Frame & Slab',
+      description: 'Lintel Beam M15',
+      unit: 'CFT',
+      qty: lintelVolCft,
+      cementBags: lintelCementBags,
+      steelKg: lintelSteelKg,
+      brickNos: 0,
+      msandCft: lintelSandCft,
+      psandCft: 0,
+      aggregateCft: lintelAggCft,
+      limeBags: 0,
+      totalPrice: lintelMatCost,
+    },
+    {
+      sno: 15,
+      section: 'RCC Frame & Slab',
+      description: 'Loft, Sunshade & Counter Slab (M20)',
+      unit: 'CFT',
+      qty: totalLoftsVolumeCft,
+      cementBags: loftsCementBags,
+      steelKg: loftsSteelKg,
+      brickNos: 0,
+      msandCft: loftsSandCft,
+      psandCft: 0,
+      aggregateCft: loftsAggCft,
+      limeBags: 0,
+      totalPrice: loftsMatCost,
+    },
+    {
+      sno: 16,
+      section: 'RCC Frame & Slab',
+      description: 'Roof Beam & Roof Slab (M20)',
+      unit: 'CFT',
+      qty: totalRoofConcreteVolumeCft,
+      cementBags: roofCementBags,
+      steelKg: roofSteelKg,
+      brickNos: 0,
+      msandCft: roofSandCft,
+      psandCft: 0,
+      aggregateCft: roofAggCft,
+      limeBags: 0,
+      totalPrice: roofBomMatCost,
+    },
+    {
+      sno: 17,
+      section: 'Tiles Mortar, Staircase & Terrace',
+      description: 'Granite & Tile Work - Mortar (2.5")',
+      unit: 'Sq.ft',
+      qty: tileMortarAreaSqft,
+      cementBags: tileMortarCementBags,
+      steelKg: 0,
+      brickNos: 0,
+      msandCft: tileMortarSandCft,
+      psandCft: 0,
+      aggregateCft: 0,
+      limeBags: 0,
+      totalPrice: tileMortarCost,
+    },
+    {
+      sno: 18,
+      section: 'Tiles Mortar, Staircase & Terrace',
+      description: 'Staircase Concrete (Waist Slab M20)',
+      unit: 'CFT',
+      qty: scConcreteVolumeCft,
+      cementBags: scCementBags,
+      steelKg: scSteelKg,
+      brickNos: 0,
+      msandCft: scSandCft,
+      psandCft: 0,
+      aggregateCft: scAggCft,
+      limeBags: 0,
+      totalPrice: scBomMatCost,
+    },
+    {
+      sno: 19,
+      section: 'Tiles Mortar, Staircase & Terrace',
+      description: 'Terrace Surkhi',
+      unit: 'CFT',
+      qty: terraceSurkhiVolumeCft,
+      cementBags: 0,
+      steelKg: 0,
+      brickNos: 0,
+      msandCft: 0,
+      psandCft: 0,
+      aggregateCft: 0,
+      limeBags: terraceLimeBags,
+      totalPrice: terraceSurkhiTotalCost,
+    },
   ];
 
   return {
@@ -1429,5 +1768,6 @@ export function calculateCivilEstimateComplete(data, rates) {
     totalDirectFoundationCost,
     grandTotalFoundationCost,
     bomSummary,
+    bomDetailed,
   };
 }

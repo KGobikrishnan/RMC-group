@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate, Routes, Route, Navigate } from 'react-router-dom';
+import { MaterialsPage } from './components/MaterialsPage';
+import { loadMaterialsCatalog, saveMaterialsCatalog } from './data/materialsData';
 import { 
   Building2, 
   Layers, 
@@ -64,7 +66,7 @@ import {
 import { ProjectMainDashboard } from './components/MainDashboard';
 import { ClientDirectoryPage } from './components/ClientDirectory';
 import { ProjectDirectoryPage } from './components/ProjectDirectory';
-import { saveProjectToBackend, checkBackendHealth } from './api/rmcApi';
+import { saveProjectToBackend, checkBackendHealth, fetchMaterials } from './api/rmcApi';
 
 const STORAGE_KEY_DATA = 'rmc_substructure_audit_v8';
 const STORAGE_KEY_RATES = 'rmc_substructure_rates_v8';
@@ -133,6 +135,20 @@ export default function App() {
   }, []);
 
   const [isRateModalOpen, setIsRateModalOpen] = useState(false);
+  const [materials, setMaterials] = useState(() => loadMaterialsCatalog());
+  useEffect(() => {
+    saveMaterialsCatalog(materials);
+  }, [materials]);
+  useEffect(() => {
+    if (!authToken) return;
+    fetchMaterials()
+      .then((res) => {
+        if (res?.success && Array.isArray(res.data)) {
+          setMaterials(res.data);
+        }
+      })
+      .catch(() => { /* fallback to cached materials when offline */ });
+  }, [authToken]);
   const [activeProject, setActiveProject] = useState(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -150,8 +166,8 @@ export default function App() {
 
   // Reactive Calculation Engine (Audited against Excel Sections 1 to 7)
   const estimate = useMemo(() => {
-    return calculateCivilEstimateComplete(data, rates);
-  }, [data, rates]);
+    return calculateCivilEstimateComplete(data, rates, materials);
+  }, [data, rates, materials]);
 
   // Updaters
   const updateBuiltup = (newBuiltup) => {
@@ -289,6 +305,7 @@ export default function App() {
     { path: '/dashboard', label: 'Overview', icon: Home },
     { path: '/projects', label: 'Projects', icon: FolderGit2 },
     { path: '/clients', label: 'Clients', icon: Users },
+    { path: '/materials', label: 'Materials', icon: Layers },
   ];
 
   const scrollToModule = (modId) => {
@@ -593,7 +610,13 @@ export default function App() {
                 }}
                 currentEstimate={estimate}
                 appRates={rates}
+                materialsCatalog={materials}
               />
+            } />
+
+            {/* /materials */}
+            <Route path="/materials" element={
+              <MaterialsPage materials={materials} setMaterials={setMaterials} />
             } />
 
             {/* /clients */}
@@ -847,7 +870,16 @@ export default function App() {
 
             {/* /bom */}
             <Route path="/bom" element={
-              <FoundationBOMView bomSummary={estimate.bomSummary || []} />
+              <FoundationBOMView
+                bomSummary={estimate.bomSummary || []}
+                bomDetailed={estimate.bomDetailed || []}
+                materialsCatalog={materials}
+                materialSelections={data.materialSelections || {}}
+                onSelectMaterial={(key, val) => setData((prev) => ({
+                  ...prev,
+                  materialSelections: { ...(prev.materialSelections || {}), [key]: val },
+                }))}
+              />
             } />
 
             {/* /quotation */}

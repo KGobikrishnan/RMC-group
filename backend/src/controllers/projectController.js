@@ -1,5 +1,6 @@
 import { pool } from '../config/db.js';
 import { calculateCivilEstimateComplete } from '../utils/calculator.js';
+import { fetchMaterialsCatalogFromDb } from './materialController.js';
 
 function findInvalidNumberPath(obj, path = '') {
   if (typeof obj === 'number') {
@@ -131,8 +132,9 @@ export async function saveProject(req, res) {
 
     const projectId = id || `proj_${Date.now()}`;
     
-    // Server-side calculation verification using audited calculator engine
-    const calcResults = calculateCivilEstimateComplete(estimateData, scheduleRates);
+    // Server-side calculation verification using audited calculator engine + DB materials catalog
+    const materialsCatalog = await fetchMaterialsCatalogFromDb();
+    const calcResults = calculateCivilEstimateComplete(estimateData, scheduleRates, materialsCatalog);
     const totalSqft = calcResults?.totalBuiltupArea || 0;
     const gfPlinthSqft = calcResults?.gfArea || 0;
     const totalCost = calcResults?.grandTotalCost || 0;
@@ -218,7 +220,7 @@ export async function deleteProject(req, res) {
 }
 
 // Run civil calculation directly (Calculation API endpoint)
-export function calculateEstimate(req, res) {
+export async function calculateEstimate(req, res) {
   try {
     const { estimateData, scheduleRates } = req.body;
     if (!estimateData || !scheduleRates) {
@@ -228,7 +230,8 @@ export function calculateEstimate(req, res) {
     if (validationError) {
       return res.status(400).json({ success: false, error: validationError });
     }
-    const calculation = calculateCivilEstimateComplete(estimateData, scheduleRates);
+    const materialsCatalog = await fetchMaterialsCatalogFromDb();
+    const calculation = calculateCivilEstimateComplete(estimateData, scheduleRates, materialsCatalog);
     res.json({ success: true, data: calculation });
   } catch (err) {
     console.error('Calculation error:', err);

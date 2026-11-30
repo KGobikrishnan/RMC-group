@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { groupBoqBySection } from '../utils/boqSections';
+import { BomDetailedTable } from './BomDetailedTable';
 import { 
   Printer, 
   ShieldCheck, 
@@ -503,25 +505,53 @@ export function FoundationBOQView({ estimate, rates }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
-              {scheduleToRender.map((row) => (
-                <tr key={row.sno} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                  <td className="py-3 px-3 text-center font-bold text-slate-400">{row.sno}</td>
-                  <td className="py-3 px-4">
-                    <div className="font-bold text-slate-900 dark:text-white">{row.item}</div>
-                    <div className="text-[11px] text-slate-400">{row.spec}</div>
-                  </td>
-                  <td className="py-3 px-3 text-center uppercase font-bold text-slate-500">{row.unit}</td>
-                  <td className="py-3 px-3 text-right font-extrabold text-slate-900 dark:text-white">{row.qty}</td>
-                  <td className="py-3 px-3 text-right text-slate-600 dark:text-slate-400">
-                    {row.materialCost > 0 ? `₹ ${Math.round(row.materialCost).toLocaleString('en-IN')}` : '-'}
-                  </td>
-                  <td className="py-3 px-3 text-right text-slate-600 dark:text-slate-400">
-                    {row.labourCost > 0 ? `₹ ${Math.round(row.labourCost).toLocaleString('en-IN')}` : '-'}
-                  </td>
-                  <td className="py-3 px-4 text-right font-extrabold text-blue-600 dark:text-blue-400 text-sm">
-                    ₹ {Math.round(row.totalCost).toLocaleString('en-IN')}
-                  </td>
-                </tr>
+              {groupBoqBySection(scheduleToRender).map((section) => (
+                <React.Fragment key={section.title}>
+                  <tr className="bg-blue-50/70 dark:bg-blue-950/40 border-y border-blue-200/80 dark:border-blue-900/60">
+                    <td colSpan="4" className="py-2.5 px-3">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-blue-600 text-white text-[10px] font-black">
+                          {section.sectionIndex}
+                        </span>
+                        <span className="text-xs font-black text-blue-900 dark:text-blue-200 uppercase tracking-wide">
+                          {section.title}
+                        </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                          {section.items.length} {section.items.length === 1 ? 'item' : 'items'}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="py-2.5 px-3 text-right font-bold text-slate-700 dark:text-slate-300">
+                      {section.subtotalMaterial > 0 ? `₹ ${Math.round(section.subtotalMaterial).toLocaleString('en-IN')}` : '-'}
+                    </td>
+                    <td className="py-2.5 px-3 text-right font-bold text-slate-700 dark:text-slate-300">
+                      {section.subtotalLabour > 0 ? `₹ ${Math.round(section.subtotalLabour).toLocaleString('en-IN')}` : '-'}
+                    </td>
+                    <td className="py-2.5 px-4 text-right font-black text-blue-700 dark:text-blue-300">
+                      ₹ {Math.round(section.subtotalTotal).toLocaleString('en-IN')}
+                    </td>
+                  </tr>
+                  {section.items.map((row) => (
+                    <tr key={row.sno} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+                      <td className="py-3 px-3 text-center font-bold text-slate-400">{row.sno}</td>
+                      <td className="py-3 px-4">
+                        <div className="font-bold text-slate-900 dark:text-white">{row.item}</div>
+                        <div className="text-[11px] text-slate-400">{row.spec}</div>
+                      </td>
+                      <td className="py-3 px-3 text-center uppercase font-bold text-slate-500">{row.unit}</td>
+                      <td className="py-3 px-3 text-right font-extrabold text-slate-900 dark:text-white">{row.qty}</td>
+                      <td className="py-3 px-3 text-right text-slate-600 dark:text-slate-400">
+                        {row.materialCost > 0 ? `₹ ${Math.round(row.materialCost).toLocaleString('en-IN')}` : '-'}
+                      </td>
+                      <td className="py-3 px-3 text-right text-slate-600 dark:text-slate-400">
+                        {row.labourCost > 0 ? `₹ ${Math.round(row.labourCost).toLocaleString('en-IN')}` : '-'}
+                      </td>
+                      <td className="py-3 px-4 text-right font-extrabold text-blue-600 dark:text-blue-400 text-sm">
+                        ₹ {Math.round(row.totalCost).toLocaleString('en-IN')}
+                      </td>
+                    </tr>
+                  ))}
+                </React.Fragment>
               ))}
             </tbody>
             <tfoot>
@@ -557,11 +587,28 @@ export function FoundationBOQView({ estimate, rates }) {
   );
 }
 
-export function FoundationBOMView({ bomSummary }) {
+export function FoundationBOMView({ bomSummary, bomDetailed = [], materialsCatalog = [], materialSelections = {}, onSelectMaterial }) {
   const totalAmount = bomSummary.reduce((acc, row) => acc + (row.amount || 0), 0);
 
   return (
     <div className="space-y-6 text-left">
+      {bomDetailed.length > 0 && (
+        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">Item-Wise Bill of Materials (BOM) — Section-Wise</h3>
+              <p className="text-xs text-slate-500">Excel 11.BOQ Material Takeoff by trade: Cement, Steel, Bricks, M-Sand, P-Sand, Aggregate & Lime</p>
+            </div>
+          </div>
+          <BomDetailedTable
+            bomDetailed={bomDetailed}
+            materialsCatalog={materialsCatalog}
+            materialSelections={materialSelections}
+            onSelectMaterial={onSelectMaterial}
+          />
+        </div>
+      )}
+
       <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
           <div>

@@ -7,6 +7,7 @@ import { initDatabase } from './config/schema.js';
 import projectRoutes from './routes/projectRoutes.js';
 import clientRoutes from './routes/clientRoutes.js';
 import authRoutes from './routes/authRoutes.js';
+import materialRoutes from './routes/materialRoutes.js';
 
 dotenv.config();
 
@@ -39,6 +40,7 @@ app.get('/api/health', async (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/clients', clientRoutes);
+app.use('/api/materials', materialRoutes);
 
 // Start server and initialize PostgreSQL
 async function startServer() {

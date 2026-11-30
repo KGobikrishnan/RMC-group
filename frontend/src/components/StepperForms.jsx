@@ -1,4 +1,5 @@
 import React from 'react';
+import { DEFAULT_MATERIALS_CATALOG } from '../data/materialsData';
 import { 
   Building2, 
   Layers, 
@@ -14,6 +15,29 @@ import {
 } from 'lucide-react';
 
 export const format2Dec = (val) => (Number(val) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function MaterialSelectDropdown({ label, category, value, onChange, materialsCatalog, defaultLabel }) {
+  const list = (Array.isArray(materialsCatalog) && materialsCatalog.length > 0 ? materialsCatalog : DEFAULT_MATERIALS_CATALOG)
+    .filter((m) => m.category === category);
+  if (!onChange) return null;
+  return (
+    <div className="flex items-center gap-1.5 bg-[#f8faf9] border border-[#e2e9e6] rounded-xl px-2.5 py-1.5 text-xs">
+      <span className="text-[10px] font-bold text-[#667772] uppercase whitespace-nowrap">{label}:</span>
+      <select
+        value={value || ''}
+        onChange={(e) => onChange(e.target.value)}
+        className="bg-transparent font-bold text-[#0f766e] text-xs outline-none cursor-pointer max-w-[180px]"
+      >
+        <option value="">{defaultLabel || 'Excel Default'}</option>
+        {list.map((m) => (
+          <option key={m.id} value={m.id}>
+            {m.name}{m.mixRatio ? ` (${m.mixRatio})` : ''}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
 /**
  * MODULE 1: Total Built-Up Area
  */
@@ -162,7 +186,7 @@ export function TotalAreaModule({ builtup, updateBuiltup }) {
 /**
  * MODULE 2: Footing & Column Schedule
  */
-export function FootingModule({ footings, updateFootings, estimate }) {
+export function FootingModule({ footings, updateFootings, estimate, materialsCatalog, materialSelections, updateMaterialSelection }) {
   const handleFootingChange = (idx, field, val) => {
     const newFootings = [...footings];
     newFootings[idx] = { 
@@ -197,7 +221,7 @@ export function FootingModule({ footings, updateFootings, estimate }) {
 
   return (
     <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-5 text-left">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2.5">
           <div className="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
             <Layers className="w-5 h-5" />
@@ -207,13 +231,31 @@ export function FootingModule({ footings, updateFootings, estimate }) {
             <p className="text-xs text-slate-500">Nos, Column size (L x B x D), Footing size (L x B x D), Excavation Depth & PCC Bed</p>
           </div>
         </div>
-        <button
-          onClick={addFootingRow}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100:bg-indigo-900/40 rounded-xl transition-colors"
-        >
-          <PlusCircle className="w-4 h-4" />
-          Add Footing Group
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <MaterialSelectDropdown
+            label="PCC"
+            category="concrete_grade"
+            value={materialSelections?.pccGradeId}
+            onChange={updateMaterialSelection ? (v) => updateMaterialSelection('pccGradeId', v) : null}
+            materialsCatalog={materialsCatalog}
+            defaultLabel="M-7.5 (1:4:8)"
+          />
+          <MaterialSelectDropdown
+            label="Footing"
+            category="concrete_grade"
+            value={materialSelections?.footingGradeId}
+            onChange={updateMaterialSelection ? (v) => updateMaterialSelection('footingGradeId', v) : null}
+            materialsCatalog={materialsCatalog}
+            defaultLabel="M-20 (1:1.5:3)"
+          />
+          <button
+            onClick={addFootingRow}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100:bg-indigo-900/40 rounded-xl transition-colors"
+          >
+            <PlusCircle className="w-4 h-4" />
+            Add Footing Group
+          </button>
+        </div>
       </div>
 
       <div className="overflow-x-auto">
@@ -414,7 +456,7 @@ export function FootingModule({ footings, updateFootings, estimate }) {
 /**
  * MODULE 3: Plinth Beam Calculation
  */
-export function PlinthBeamModule({ plinthBeams, updatePlinthBeams, estimate }) {
+export function PlinthBeamModule({ plinthBeams, updatePlinthBeams, estimate, materialsCatalog, materialSelections, updateMaterialSelection }) {
   const beams = Array.isArray(plinthBeams) ? plinthBeams : [];
 
   const handleBeamChange = (idx, field, val) => {
@@ -453,7 +495,7 @@ export function PlinthBeamModule({ plinthBeams, updatePlinthBeams, estimate }) {
 
   return (
     <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-5 text-left">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2.5">
           <div className="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
             <Compass className="w-5 h-5" />
@@ -463,13 +505,23 @@ export function PlinthBeamModule({ plinthBeams, updatePlinthBeams, estimate }) {
             <p className="text-xs text-slate-500">Excel Section 3: Plinth Beam Excavation & Concrete Schedule (Linked to Basement Flyash & Backfilling)</p>
           </div>
         </div>
-        <button
-          onClick={addBeamRow}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition-colors"
-        >
-          <PlusCircle className="w-4 h-4" />
-          Add Plinth Beam
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <MaterialSelectDropdown
+            label="Grade"
+            category="concrete_grade"
+            value={materialSelections?.plinthGradeId}
+            onChange={updateMaterialSelection ? (v) => updateMaterialSelection('plinthGradeId', v) : null}
+            materialsCatalog={materialsCatalog}
+            defaultLabel="M-20 (1:1.5:3)"
+          />
+          <button
+            onClick={addBeamRow}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition-colors"
+          >
+            <PlusCircle className="w-4 h-4" />
+            Add Plinth Beam
+          </button>
+        </div>
       </div>
 
       {/* Two Column Layout matching Excel Columns C30:E35 and F30:H35 */}
@@ -721,7 +773,7 @@ export function PlinthBeamModule({ plinthBeams, updatePlinthBeams, estimate }) {
 /**
  * MODULE 4: Basement - Flyash Brickwork Details
  */
-export function BasementModule({ basement, updateBasement, estimate, builtup, plinthBeams }) {
+export function BasementModule({ basement, updateBasement, estimate, builtup, plinthBeams, materialsCatalog, materialSelections, updateMaterialSelection }) {
   // Ground floor perimeter calculated as 2*(L+B) from Section 1
   const gfFloor = builtup?.floors?.[0];
   const gfLength = gfFloor?.length !== undefined ? Number(gfFloor.length) : 22;
@@ -784,7 +836,7 @@ export function BasementModule({ basement, updateBasement, estimate, builtup, pl
 
   return (
     <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-5 text-left">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2.5">
           <div className="p-2 bg-purple-50 text-purple-600 rounded-xl">
             <Box className="w-5 h-5" />
@@ -794,9 +846,19 @@ export function BasementModule({ basement, updateBasement, estimate, builtup, pl
             <p className="text-xs text-slate-500">Flyash brick masonry, both-side plastering, gravel filling, 4" M-sand bed & flooring PCC</p>
           </div>
         </div>
-        <span className="text-xs font-bold text-purple-600 bg-purple-50 px-3 py-1 rounded-lg">
-          Flyash Masonry 1:6
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <MaterialSelectDropdown
+            label="Brick / Block"
+            category="brick_type"
+            value={materialSelections?.basementBrickId}
+            onChange={updateMaterialSelection ? (v) => updateMaterialSelection('basementBrickId', v) : null}
+            materialsCatalog={materialsCatalog}
+            defaultLabel="Flyash Brick (12/CFT)"
+          />
+          <span className="text-xs font-bold text-purple-600 bg-purple-50 px-3 py-1 rounded-lg">
+            Flyash Masonry 1:6
+          </span>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
@@ -1022,7 +1084,7 @@ export function BasementModule({ basement, updateBasement, estimate, builtup, pl
 /**
  * MODULE 5: Superstructure Brickwork (9" & 4.5" Red Chamber Bricks) & Openings Schedule
  */
-export function BrickworkModule({ brickwork, updateBrickwork, estimate }) {
+export function BrickworkModule({ brickwork, updateBrickwork, estimate, materialsCatalog, materialSelections, updateMaterialSelection }) {
   const walls = Array.isArray(brickwork?.walls) ? brickwork.walls : [];
   const openings = Array.isArray(brickwork?.openings) ? brickwork.openings : [];
 
@@ -1086,9 +1148,19 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate }) {
             <p className="text-xs text-slate-500">Wall runs, openings deductions (Doors, Windows, Ventilators) & Chamber brick count</p>
           </div>
         </div>
-        <span className="text-xs font-bold text-red-600 bg-red-50 px-3 py-1 rounded-lg">
-          Net Volume: {Math.round(estimate.netBrickworkCft * 10) / 10} CFT
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <MaterialSelectDropdown
+            label="Brick / Block"
+            category="brick_type"
+            value={materialSelections?.brickworkBrickId}
+            onChange={updateMaterialSelection ? (v) => updateMaterialSelection('brickworkBrickId', v) : null}
+            materialsCatalog={materialsCatalog}
+            defaultLabel="Red Chamber (12/CFT)"
+          />
+          <span className="text-xs font-bold text-red-600 bg-red-50 px-3 py-1 rounded-lg">
+            Net Volume: {Math.round(estimate.netBrickworkCft * 10) / 10} CFT
+          </span>
+        </div>
       </div>
 
       {/* Wall Runs Table */}
@@ -1491,7 +1563,7 @@ export function PlasteringModule({ plastering, updatePlastering, estimate }) {
 /**
  * MODULE 7: Sill Beam, Lintel Beam & Lofts/Sunshades RCC (DATA SHEET 8)
  */
-export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel, updateSillLintel, estimate, builtup, brickwork }) {
+export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel, updateSillLintel, estimate, builtup, brickwork, materialsCatalog, materialSelections, updateMaterialSelection }) {
   const currentData = sillLintel || propSillAndLintel || {};
 
   // Auto-linked defaults from Section 1 & Section 5:
@@ -1573,13 +1645,23 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
             <p className="text-xs text-slate-500">M15 Sill concrete (window level), Lintel beam (throughout building) & RCC lofts/sunshades</p>
           </div>
         </div>
-        <button
-          onClick={addSlab}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition-colors"
-        >
-          <PlusCircle className="w-4 h-4" />
-          Add Loft/Sunshade
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <MaterialSelectDropdown
+            label="Grade"
+            category="concrete_grade"
+            value={materialSelections?.sillLintelGradeId}
+            onChange={updateMaterialSelection ? (v) => updateMaterialSelection('sillLintelGradeId', v) : null}
+            materialsCatalog={materialsCatalog}
+            defaultLabel="M-15 (1:2:4)"
+          />
+          <button
+            onClick={addSlab}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition-colors"
+          >
+            <PlusCircle className="w-4 h-4" />
+            Add Loft/Sunshade
+          </button>
+        </div>
       </div>
 
       {/* Sill & Lintel Dimensions */}
@@ -2119,7 +2201,7 @@ export function JoineryModule({ joinery, updateJoinery, estimate }) {
 // =============================================================================
 // SECTION 11: ROOF SLAB & ROOF BEAMS CONCRETE (Sheet 8.SLAB CONCRETE)
 // =============================================================================
-export function RoofSlabModule({ roofSlab, updateRoofSlab, estimate, builtup, plinthBeams }) {
+export function RoofSlabModule({ roofSlab, updateRoofSlab, estimate, builtup, plinthBeams, materialsCatalog, materialSelections, updateMaterialSelection }) {
   const currentData = roofSlab || {};
 
   // Auto-linked plinth beam length from Section 3 (PB1 or total plinth beam length)
@@ -2207,6 +2289,14 @@ export function RoofSlabModule({ roofSlab, updateRoofSlab, estimate, builtup, pl
             Monolithic roof beams, 5-inch RCC roof slab, shuttering, steel reinforcement and pump placing
           </p>
         </div>
+        <MaterialSelectDropdown
+          label="Grade"
+          category="concrete_grade"
+          value={materialSelections?.roofGradeId}
+          onChange={updateMaterialSelection ? (v) => updateMaterialSelection('roofGradeId', v) : null}
+          materialsCatalog={materialsCatalog}
+          defaultLabel="M-20 (1:1.5:3)"
+        />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -2492,7 +2582,7 @@ export function PaintingModule({ painting, updatePainting, estimate }) {
 // =============================================================================
 // SECTION 13: STAIRCASE WORKS (Sheet 10.STAIRCASE)
 // =============================================================================
-export function StaircaseModule({ staircase, updateStaircase, estimate }) {
+export function StaircaseModule({ staircase, updateStaircase, estimate, materialsCatalog, materialSelections, updateMaterialSelection }) {
   const currentData = staircase || {};
 
   const handleChange = (field, val) => {
@@ -2521,6 +2611,14 @@ export function StaircaseModule({ staircase, updateStaircase, estimate }) {
             Brick steps masonry, 6-inch RCC waist slab, polished granite treads & SS 304 architectural handrail
           </p>
         </div>
+        <MaterialSelectDropdown
+          label="Waist Slab"
+          category="concrete_grade"
+          value={materialSelections?.staircaseGradeId}
+          onChange={updateMaterialSelection ? (v) => updateMaterialSelection('staircaseGradeId', v) : null}
+          materialsCatalog={materialsCatalog}
+          defaultLabel="M-20 (1:1.5:3)"
+        />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

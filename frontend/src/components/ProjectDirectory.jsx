@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { groupBoqBySection } from '../utils/boqSections';
 import { 
   FolderGit2, 
   Search, 
@@ -49,7 +50,7 @@ import {
   AdditionalWorksModule
 } from './StepperForms';
 
-export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEstimate, appRates }) {
+export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEstimate, appRates, materialsCatalog = [] }) {
   const [projects, setProjects] = useState([]);
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -104,7 +105,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
 
   // Real-time calculation engine within the modal
   const liveEstimate = useMemo(() => {
-    return calculateCivilEstimateComplete(newProject.estimateData, rates);
+    return calculateCivilEstimateComplete(newProject.estimateData, rates, materialsCatalog);
   }, [newProject.estimateData, rates]);
 
   const [boqModalProject, setBoqModalProject] = useState(null);
@@ -124,7 +125,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
           ? JSON.parse(fullProj.schedule_rates)
           : (fullProj.schedule_rates || {});
         const mergedRates = { ...DEFAULT_RATES, ...schedRates };
-        const calc = calculateCivilEstimateComplete(estData, mergedRates);
+        const calc = calculateCivilEstimateComplete(estData, mergedRates, materialsCatalog);
         setBoqModalProject({
           project: fullProj,
           rates: mergedRates,
@@ -194,6 +195,19 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
     setNewProject(prev => ({
       ...prev,
       estimateData: { ...prev.estimateData, builtup: newBuiltup }
+    }));
+  };
+
+  const updateMaterialSelection = (key, val) => {
+    setNewProject((prev) => ({
+      ...prev,
+      estimateData: {
+        ...prev.estimateData,
+        materialSelections: {
+          ...(prev.estimateData.materialSelections || {}),
+          [key]: val,
+        },
+      },
     }));
   };
 
@@ -397,13 +411,14 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
         scheduleRates: rates
       };
 
+      const isEditing = Boolean(editingProjectId);
       const res = await saveProjectToBackend(payload);
       if (res.success) {
         await loadData();
         setShowAddModal(false);
         setEditingProjectId(null);
         
-        // Pass to active calculation engine and navigate to quotation / dashboard immediately
+        // Pass to active calculation engine; only jump to quotation for newly created projects
         if (onSelectProject) {
           onSelectProject({
             id: res.data?.id,
@@ -417,7 +432,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
             estimateData: syncedEstimateData
           });
         }
-        if (setActiveTab) {
+        if (!isEditing && setActiveTab) {
           setActiveTab('quotation');
         }
 
@@ -501,6 +516,8 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
     return (
       <ProjectDetailView
         project={viewingProject}
+        materialsCatalog={materialsCatalog}
+        onProjectUpdated={loadData}
         onBack={() => setViewingProject(null)}
         onEditProject={(p) => {
           setViewingProject(null);
@@ -791,338 +808,232 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
               </div>
             </div>
 
-            {/* Simple, sequential estimate steps */}
-            <div className="px-6 py-3.5 bg-white border-b border-[#e2e9e6] shrink-0">
-              <div className="flex items-center justify-between gap-3 mb-2">
-                <span className="text-xs font-bold text-[#17211f]">Step {currentStepIndex + 1} of {estimateSteps.length}: {estimateSteps[currentStepIndex]?.title}</span>
-                <span className="text-xs text-[#667772] font-semibold">{Math.round(((currentStepIndex + 1) / estimateSteps.length) * 100)}% complete</span>
-              </div>
-              <div className="h-1.5 rounded-full bg-[#f1f5f3] overflow-hidden mb-3">
-                <div className="h-full rounded-full bg-[#0f766e] transition-all" style={{ width: `${((currentStepIndex + 1) / estimateSteps.length) * 100}%` }} />
-              </div>
-              <div className="flex gap-2 overflow-x-auto pb-1">
-                {estimateSteps.map((step, index) => (
-                  <button 
-                    key={step.id} 
-                    type="button" 
-                    onClick={() => setActiveStepTab(step.id)} 
-                    aria-current={activeStepTab === step.id ? 'step' : undefined}
-                    className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${
-                      activeStepTab === step.id 
-                        ? 'bg-[#0f766e] text-white shadow-sm' 
-                        : index < currentStepIndex 
-                          ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' 
-                          : 'bg-[#f1f5f3] text-[#667772] hover:text-[#17211f]'
-                    }`}
-                  >
-                    <span className={`grid place-items-center w-5 h-5 rounded-full text-[10px] font-bold ${
-                      activeStepTab === step.id 
-                        ? 'bg-white/20 text-white' 
-                        : index < currentStepIndex 
-                          ? 'bg-emerald-100 text-emerald-800' 
-                          : 'bg-white text-[#667772]'
-                    }`}>
-                      {index < currentStepIndex ? '✓' : index + 1}
-                    </span>
-                    {step.short}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Modal Body with Scroll */}
+            {/* Modal Body with Scroll (Single-page full estimate) */}
             <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-6 bg-[#f5f7f6]">
-              <div className="max-w-4xl mx-auto px-4 py-3 rounded-2xl border border-[#c8e7e2] bg-[#eaf6f4] text-xs text-[#0f766e] flex items-center justify-between">
-                <div>
-                  <span className="font-bold text-[#17211f]">{estimateSteps[currentStepIndex]?.title}:</span> {estimateSteps[currentStepIndex]?.help} Dimensions are in feet unless specified.
+              {/* Project Metadata & Client Linking */}
+              <div className="p-5 rounded-2xl bg-white border border-[#e2e9e6] shadow-sm space-y-4">
+                <div className="p-4 rounded-2xl bg-blue-50/50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/60">
+                  <h4 className="text-xs font-black uppercase text-blue-600 dark:text-blue-400 tracking-wider mb-1">
+                    Project and client details
+                  </h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
+                    Choose a saved client, or leave it empty and enter the client name below. Dimensions are in feet unless specified.
+                  </p>
+
+                  <div>
+                    <label className="text-slate-600 dark:text-slate-300 font-bold block mb-1 text-xs">
+                      Select Existing Client (from PostgreSQL Database)
+                    </label>
+                    <select
+                      value={newProject.clientId || ''}
+                      onChange={(e) => handleClientSelectChange(e.target.value)}
+                      className="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold text-xs text-slate-800 dark:text-slate-100 shadow-sm"
+                    >
+                      <option value="">Choose a saved client (optional)</option>
+                      {clients.map(c => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} {c.company ? `(${c.company})` : ''} - {c.phone}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <label className="text-slate-500 font-semibold block mb-1">Project Title *</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Example: Kumar residence"
+                      value={newProject.title}
+                      onChange={(e) => setNewProject({ ...newProject, title: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-slate-500 font-semibold block mb-1">Client Name *</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Enter the client name"
+                      value={newProject.clientName}
+                      onChange={(e) => setNewProject({ ...newProject, clientName: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <label className="text-slate-500 font-semibold block mb-1">Project Code</label>
+                    <input
+                      type="text"
+                      placeholder="Auto-generated (e.g. RMC/2026/PRJ-01)"
+                      value={newProject.projectCode}
+                      onChange={(e) => setNewProject({ ...newProject, projectCode: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-slate-500 font-semibold block mb-1">Project Type</label>
+                    <select
+                      value={newProject.projectType}
+                      onChange={(e) => setNewProject({ ...newProject, projectType: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
+                    >
+                      <option value="Residential Villa (Framed RCC)">Residential Villa (Framed RCC)</option>
+                      <option value="Commercial Clinic & Residence">Commercial Clinic & Residence</option>
+                      <option value="Luxury Duplex Villa">Luxury Duplex Villa</option>
+                      <option value="Independent House">Independent House</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <label className="text-slate-500 font-semibold block mb-1">Site Location & Dimensions</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. East 60ft x North 40ft, Anna Nagar, Theni"
+                      value={newProject.siteAddress}
+                      onChange={(e) => setNewProject({ ...newProject, siteAddress: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-slate-500 font-semibold block mb-1">Project Status</label>
+                    <select
+                      value={newProject.status || 'In Estimation'}
+                      onChange={(e) => setNewProject({ ...newProject, status: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-bold text-emerald-800"
+                    >
+                      <option value="In Estimation">In Estimation</option>
+                      <option value="Quoted">Quoted</option>
+                      <option value="Payment Received">Payment Received</option>
+                      <option value="Work Started">Work Started</option>
+                      <option value="In Progress">In Progress</option>
+                      <option value="Completed">Completed</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="text-xs">
+                  <label className="text-slate-500 font-semibold block mb-1">Cement Brand (50 Kg Bag — from Materials Master)</label>
+                  <select
+                    value={newProject.estimateData?.materialSelections?.cementBrandId || ''}
+                    onChange={(e) => updateMaterialSelection('cementBrandId', e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-emerald-50/50 border border-emerald-200 font-bold text-[#0f766e]"
+                  >
+                    <option value="">Default Rate (₹ {rates.cement}/Bag — Dalmia / UltraTech)</option>
+                    {(materialsCatalog || [])
+                      .filter((m) => m.category === 'cement_brand')
+                      .map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name} — ₹ {b.rate}/Bag
+                        </option>
+                      ))}
+                  </select>
                 </div>
               </div>
-              {/* TAB 1: Project Metadata & Client Linking */}
-              {activeStepTab === 'meta' && (
-                <div className="space-y-4 max-w-2xl mx-auto">
-                  <div className="p-4 rounded-2xl bg-blue-50/50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/60">
-                    <h4 className="text-xs font-black uppercase text-blue-600 dark:text-blue-400 tracking-wider mb-1">
-                      Project and client details
-                    </h4>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
-                      Choose a saved client, or leave it empty and enter the client name below.
-                    </p>
 
-                    <div>
-                      <label className="text-slate-600 dark:text-slate-300 font-bold block mb-1 text-xs">
-                        Select Existing Client (from PostgreSQL Database)
-                      </label>
-                      <select
-                        value={newProject.clientId || ''}
-                        onChange={(e) => handleClientSelectChange(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold text-xs text-slate-800 dark:text-slate-100 shadow-sm"
-                      >
-                        <option value="">Choose a saved client (optional)</option>
-                        {clients.map(c => (
-                          <option key={c.id} value={c.id}>
-                            {c.name} {c.company ? `(${c.company})` : ''} - {c.phone}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <div>
-                      <label className="text-slate-500 font-semibold block mb-1">Project Title *</label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="Example: Kumar residence"
-                        value={newProject.title}
-                        onChange={(e) => setNewProject({ ...newProject, title: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-slate-500 font-semibold block mb-1">Client Name *</label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="Enter the client name"
-                        value={newProject.clientName}
-                        onChange={(e) => setNewProject({ ...newProject, clientName: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <div>
-                      <label className="text-slate-500 font-semibold block mb-1">Project Code</label>
-                      <input
-                        type="text"
-                        placeholder="Auto-generated (e.g. RMC/2026/PRJ-01)"
-                        value={newProject.projectCode}
-                        onChange={(e) => setNewProject({ ...newProject, projectCode: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-slate-500 font-semibold block mb-1">Project Type</label>
-                      <select
-                        value={newProject.projectType}
-                        onChange={(e) => setNewProject({ ...newProject, projectType: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
-                      >
-                        <option value="Residential Villa (Framed RCC)">Residential Villa (Framed RCC)</option>
-                        <option value="Commercial Clinic & Residence">Commercial Clinic & Residence</option>
-                        <option value="Luxury Duplex Villa">Luxury Duplex Villa</option>
-                        <option value="Independent House">Independent House</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <div>
-                      <label className="text-slate-500 font-semibold block mb-1">Site Location & Dimensions</label>
-                      <input
-                        type="text"
-                        placeholder="e.g. East 60ft x North 40ft, Anna Nagar, Theni"
-                        value={newProject.siteAddress}
-                        onChange={(e) => setNewProject({ ...newProject, siteAddress: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-slate-500 font-semibold block mb-1">Project Status</label>
-                      <select
-                        value={newProject.status || 'In Estimation'}
-                        onChange={(e) => setNewProject({ ...newProject, status: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-bold text-emerald-800"
-                      >
-                        <option value="In Estimation">In Estimation</option>
-                        <option value="Quoted">Quoted</option>
-                        <option value="Payment Received">Payment Received</option>
-                        <option value="Work Started">Work Started</option>
-                        <option value="In Progress">In Progress</option>
-                        <option value="Completed">Completed</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="pt-4 flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => setActiveStepTab('substructure')}
-                      className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md"
-                    >
-                      <span>Continue to foundation</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* TAB 2: Substructure Modules 1 to 4 */}
-              {activeStepTab === 'substructure' && (
-                <div className="space-y-6">
-                  <TotalAreaModule 
-                    builtup={newProject.estimateData.builtup} 
-                    updateBuiltup={updateBuiltup} 
-                    estimate={liveEstimate} 
-                  />
-                  <FootingModule 
-                    footings={newProject.estimateData.footings} 
-                    updateFootings={updateFootings} 
-                    estimate={liveEstimate} 
-                  />
-                  <PlinthBeamModule 
-                    plinthBeams={newProject.estimateData.plinthBeams || [newProject.estimateData.plinthBeam]} 
-                    updatePlinthBeams={updatePlinthBeams} 
-                    estimate={liveEstimate} 
-                  />
-                  <BasementModule 
-                    basement={newProject.estimateData.basement} 
-                    updateBasement={updateBasement} 
-                    estimate={liveEstimate} 
-                    builtup={newProject.estimateData.builtup} 
-                  />
-                  <div className="flex justify-between pt-4">
-                    <button
-                      type="button"
-                      onClick={() => setActiveStepTab('meta')}
-                      className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs"
-                    >
-                      ← Back to Project Info
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveStepTab('superstructure')}
-                      className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md"
-                    >
-                      <span>Continue to walls and RCC</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* TAB 3: Superstructure Modules 5 to 7 */}
-              {activeStepTab === 'superstructure' && (
-                <div className="space-y-6">
-                  <BrickworkModule 
-                    brickwork={newProject.estimateData.brickwork} 
-                    updateBrickwork={updateBrickwork} 
-                    estimate={liveEstimate} 
-                  />
-                  <PlasteringModule 
-                    plastering={newProject.estimateData.plastering} 
-                    updatePlastering={updatePlastering} 
-                    estimate={liveEstimate} 
-                  />
-                  <SillLintelModule 
-                    sillLintel={newProject.estimateData.sillAndLintel || newProject.estimateData.sillLintel} 
-                    sillAndLintel={newProject.estimateData.sillAndLintel || newProject.estimateData.sillLintel} 
-                    updateSillLintel={updateSillLintel} 
-                    estimate={liveEstimate} 
-                    builtup={newProject.estimateData.builtup} 
-                    brickwork={newProject.estimateData.brickwork} 
-                  />
-                  <div className="flex justify-between pt-4">
-                    <button
-                      type="button"
-                      onClick={() => setActiveStepTab('substructure')}
-                      className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs"
-                    >
-                      ← Back to Substructure
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveStepTab('finishes')}
-                      className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md"
-                    >
-                      <span>Continue to finishes</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* TAB 4: Finishes & Trades Modules 8 to 13 */}
-              {activeStepTab === 'finishes' && (
-                <div className="space-y-6">
-                  <TilesModule 
-                    tiles={newProject.estimateData.tiles} 
-                    updateTiles={updateTiles} 
-                    estimate={liveEstimate} 
-                  />
-                  <JoineryModule 
-                    joinery={newProject.estimateData.joinery} 
-                    updateJoinery={updateJoinery} 
-                    estimate={liveEstimate} 
-                  />
-                  <RoofSlabModule 
-                    roofSlab={newProject.estimateData.roofSlab} 
-                    updateRoofSlab={updateRoofSlab} 
-                    estimate={liveEstimate} 
-                    builtup={newProject.estimateData.builtup} 
-                    plinthBeams={newProject.estimateData.plinthBeams} 
-                  />
-                  <PaintingModule 
-                    painting={newProject.estimateData.painting} 
-                    updatePainting={updatePainting} 
-                    estimate={liveEstimate} 
-                  />
-                  <StaircaseModule 
-                    staircase={newProject.estimateData.staircase} 
-                    updateStaircase={updateStaircase} 
-                    estimate={liveEstimate} 
-                  />
-                  <div className="flex justify-between pt-4">
-                    <button
-                      type="button"
-                      onClick={() => setActiveStepTab('superstructure')}
-                      className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs"
-                    >
-                      ← Back to Superstructure
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveStepTab('infra')}
-                      className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md"
-                    >
-                      <span>Continue to extra works</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* TAB 5: Site Infrastructure Modules 14 & 15 */}
-              {activeStepTab === 'infra' && (
-                <div className="space-y-6">
-                  <OthersModule 
-                    others={newProject.estimateData.others} 
-                    updateOthers={updateOthers} 
-                    estimate={liveEstimate} 
-                  />
-                  <AdditionalWorksModule 
-                    additionalWorks={newProject.estimateData.additionalWorks} 
-                    updateAdditionalWorks={updateAdditionalWorks} 
-                    estimate={liveEstimate} 
-                  />
-                  <div className="flex justify-between pt-4">
-                    <button
-                      type="button"
-                      onClick={() => setActiveStepTab('finishes')}
-                      className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs"
-                    >
-                      ← Back to Finishes
-                    </button>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                        Check the live total below, then save the estimate.
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              )}
+              <TotalAreaModule 
+                builtup={newProject.estimateData.builtup} 
+                updateBuiltup={updateBuiltup} 
+                estimate={liveEstimate} 
+              />
+              <FootingModule 
+                footings={newProject.estimateData.footings} 
+                updateFootings={updateFootings} 
+                estimate={liveEstimate}
+                materialsCatalog={materialsCatalog}
+                materialSelections={newProject.estimateData.materialSelections}
+                updateMaterialSelection={updateMaterialSelection}
+              />
+              <PlinthBeamModule 
+                plinthBeams={newProject.estimateData.plinthBeams || [newProject.estimateData.plinthBeam]} 
+                updatePlinthBeams={updatePlinthBeams} 
+                estimate={liveEstimate}
+                materialsCatalog={materialsCatalog}
+                materialSelections={newProject.estimateData.materialSelections}
+                updateMaterialSelection={updateMaterialSelection}
+              />
+              <BasementModule 
+                basement={newProject.estimateData.basement} 
+                updateBasement={updateBasement} 
+                estimate={liveEstimate} 
+                builtup={newProject.estimateData.builtup}
+                materialsCatalog={materialsCatalog}
+                materialSelections={newProject.estimateData.materialSelections}
+                updateMaterialSelection={updateMaterialSelection}
+              />
+              <BrickworkModule 
+                brickwork={newProject.estimateData.brickwork} 
+                updateBrickwork={updateBrickwork} 
+                estimate={liveEstimate}
+                materialsCatalog={materialsCatalog}
+                materialSelections={newProject.estimateData.materialSelections}
+                updateMaterialSelection={updateMaterialSelection}
+              />
+              <PlasteringModule 
+                plastering={newProject.estimateData.plastering} 
+                updatePlastering={updatePlastering} 
+                estimate={liveEstimate} 
+              />
+              <SillLintelModule 
+                sillLintel={newProject.estimateData.sillAndLintel || newProject.estimateData.sillLintel} 
+                sillAndLintel={newProject.estimateData.sillAndLintel || newProject.estimateData.sillLintel} 
+                updateSillLintel={updateSillLintel} 
+                estimate={liveEstimate} 
+                builtup={newProject.estimateData.builtup} 
+                brickwork={newProject.estimateData.brickwork}
+                materialsCatalog={materialsCatalog}
+                materialSelections={newProject.estimateData.materialSelections}
+                updateMaterialSelection={updateMaterialSelection}
+              />
+              <TilesModule 
+                tiles={newProject.estimateData.tiles} 
+                updateTiles={updateTiles} 
+                estimate={liveEstimate} 
+              />
+              <JoineryModule 
+                joinery={newProject.estimateData.joinery} 
+                updateJoinery={updateJoinery} 
+                estimate={liveEstimate} 
+              />
+              <RoofSlabModule 
+                roofSlab={newProject.estimateData.roofSlab} 
+                updateRoofSlab={updateRoofSlab} 
+                estimate={liveEstimate} 
+                builtup={newProject.estimateData.builtup} 
+                plinthBeams={newProject.estimateData.plinthBeams}
+                materialsCatalog={materialsCatalog}
+                materialSelections={newProject.estimateData.materialSelections}
+                updateMaterialSelection={updateMaterialSelection}
+              />
+              <PaintingModule 
+                painting={newProject.estimateData.painting} 
+                updatePainting={updatePainting} 
+                estimate={liveEstimate} 
+              />
+              <StaircaseModule 
+                staircase={newProject.estimateData.staircase} 
+                updateStaircase={updateStaircase} 
+                estimate={liveEstimate}
+                materialsCatalog={materialsCatalog}
+                materialSelections={newProject.estimateData.materialSelections}
+                updateMaterialSelection={updateMaterialSelection}
+              />
+              <OthersModule 
+                others={newProject.estimateData.others} 
+                updateOthers={updateOthers} 
+                estimate={liveEstimate} 
+              />
+              <AdditionalWorksModule 
+                additionalWorks={newProject.estimateData.additionalWorks} 
+                updateAdditionalWorks={updateAdditionalWorks} 
+                estimate={liveEstimate} 
+              />
             </div>
 
             {/* Modal Sticky Footer with Live Cost & Submit */}
@@ -1229,37 +1140,68 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {boqItems.map((row) => {
-                        const mat = Number(row.materialCost) || 0;
-                        const lab = Number(row.labourCost) || 0;
-                        const amt = Number(row.totalCost) || 0;
-                        const withMargin = amt * marginMult;
-                        return (
-                          <tr key={row.sno} className="hover:bg-emerald-50/30 transition-colors">
-                            <td className="py-2.5 px-3 text-center font-bold text-slate-500 tabular-nums">{row.sno}</td>
-                            <td className="py-2.5 px-3">
-                              <div className="font-bold text-slate-900">{row.item}</div>
-                              {row.spec && <div className="text-[10px] text-slate-500">{row.spec}</div>}
+                      {groupBoqBySection(boqItems).map((section) => (
+                        <React.Fragment key={section.title}>
+                          <tr className="bg-emerald-50/70 border-y border-emerald-200/80">
+                            <td colSpan="4" className="py-2.5 px-3">
+                              <div className="flex items-center gap-2">
+                                <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#0f766e] text-white text-[10px] font-black">
+                                  {section.sectionIndex}
+                                </span>
+                                <span className="text-xs font-black text-emerald-900 uppercase tracking-wide">
+                                  {section.title}
+                                </span>
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-emerald-700 border border-emerald-200">
+                                  {section.items.length} {section.items.length === 1 ? 'item' : 'items'}
+                                </span>
+                              </div>
                             </td>
-                            <td className="py-2.5 px-3 text-center font-semibold text-slate-600">{row.unit}</td>
-                            <td className="py-2.5 px-3 text-right font-bold text-slate-800 tabular-nums">
-                              {(Number(row.qty) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                            <td className="py-2.5 px-3 text-right font-bold text-slate-700 tabular-nums">
+                              ₹ {Math.round(section.subtotalMaterial).toLocaleString('en-IN')}
                             </td>
-                            <td className="py-2.5 px-3 text-right text-slate-700 tabular-nums">
-                              ₹ {Math.round(mat).toLocaleString('en-IN')}
+                            <td className="py-2.5 px-3 text-right font-bold text-slate-700 tabular-nums">
+                              ₹ {Math.round(section.subtotalLabour).toLocaleString('en-IN')}
                             </td>
-                            <td className="py-2.5 px-3 text-right text-slate-700 tabular-nums">
-                              ₹ {Math.round(lab).toLocaleString('en-IN')}
+                            <td className="py-2.5 px-3 text-right font-black text-slate-900 tabular-nums">
+                              ₹ {Math.round(section.subtotalTotal).toLocaleString('en-IN')}
                             </td>
-                            <td className="py-2.5 px-3 text-right font-bold text-slate-900 tabular-nums">
-                              ₹ {Math.round(amt).toLocaleString('en-IN')}
-                            </td>
-                            <td className="py-2.5 px-3 text-right font-black text-emerald-700 tabular-nums">
-                              ₹ {Math.round(withMargin).toLocaleString('en-IN')}
+                            <td className="py-2.5 px-3 text-right font-black text-emerald-800 tabular-nums">
+                              ₹ {Math.round(section.subtotalTotal * marginMult).toLocaleString('en-IN')}
                             </td>
                           </tr>
-                        );
-                      })}
+                          {section.items.map((row) => {
+                            const mat = Number(row.materialCost) || 0;
+                            const lab = Number(row.labourCost) || 0;
+                            const amt = Number(row.totalCost) || 0;
+                            const withMargin = amt * marginMult;
+                            return (
+                              <tr key={row.sno} className="hover:bg-emerald-50/30 transition-colors">
+                                <td className="py-2.5 px-3 text-center font-bold text-slate-500 tabular-nums">{row.sno}</td>
+                                <td className="py-2.5 px-3">
+                                  <div className="font-bold text-slate-900">{row.item}</div>
+                                  {row.spec && <div className="text-[10px] text-slate-500">{row.spec}</div>}
+                                </td>
+                                <td className="py-2.5 px-3 text-center font-semibold text-slate-600">{row.unit}</td>
+                                <td className="py-2.5 px-3 text-right font-bold text-slate-800 tabular-nums">
+                                  {(Number(row.qty) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                                </td>
+                                <td className="py-2.5 px-3 text-right text-slate-700 tabular-nums">
+                                  ₹ {Math.round(mat).toLocaleString('en-IN')}
+                                </td>
+                                <td className="py-2.5 px-3 text-right text-slate-700 tabular-nums">
+                                  ₹ {Math.round(lab).toLocaleString('en-IN')}
+                                </td>
+                                <td className="py-2.5 px-3 text-right font-bold text-slate-900 tabular-nums">
+                                  ₹ {Math.round(amt).toLocaleString('en-IN')}
+                                </td>
+                                <td className="py-2.5 px-3 text-right font-black text-emerald-700 tabular-nums">
+                                  ₹ {Math.round(withMargin).toLocaleString('en-IN')}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </React.Fragment>
+                      ))}
                     </tbody>
                     <tfoot>
                       <tr className="bg-emerald-50/80 border-t-2 border-emerald-200 font-black text-xs">

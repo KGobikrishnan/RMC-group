@@ -1,5 +1,6 @@
 import { pool } from './db.js';
 import bcrypt from 'bcryptjs';
+import { seedDefaultMaterialsIfEmpty } from '../controllers/materialController.js';
 
 export async function initDatabase() {
   const queryText = `
@@ -68,6 +69,23 @@ export async function initDatabase() {
       updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     );
 
+    -- Materials, Concrete Grades, Cement Brands & Bricks Master
+    CREATE TABLE IF NOT EXISTS materials (
+      id VARCHAR(100) PRIMARY KEY,
+      category VARCHAR(100) NOT NULL,
+      name VARCHAR(255) NOT NULL,
+      mix_ratio VARCHAR(100) DEFAULT '',
+      unit VARCHAR(50) DEFAULT 'Nos',
+      cement_bags_per_m3 NUMERIC(12, 4) DEFAULT 0,
+      sand_cft_per_m3 NUMERIC(12, 4) DEFAULT 0,
+      agg_cft_per_m3 NUMERIC(12, 4) DEFAULT 0,
+      nos_per_cft NUMERIC(12, 4) DEFAULT 0,
+      rate NUMERIC(12, 2) DEFAULT 0,
+      spec TEXT DEFAULT '',
+      created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    );
+
     -- Create index on project JSONB fields for fast searching
     CREATE INDEX IF NOT EXISTS idx_projects_client_id ON projects(client_id);
     CREATE INDEX IF NOT EXISTS idx_projects_status ON projects(status);
@@ -76,6 +94,7 @@ export async function initDatabase() {
   try {
     await pool.query(queryText);
     console.log('PostgreSQL: Schema initialized successfully in database RMC');
+    await seedDefaultMaterialsIfEmpty();
 
     // Seed default admin user only in non-production when explicitly allowed
     if (process.env.NODE_ENV !== 'production' && process.env.SEED_DEFAULT_ADMIN !== 'false') {
