@@ -107,6 +107,37 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
     return calculateCivilEstimateComplete(newProject.estimateData, rates);
   }, [newProject.estimateData, rates]);
 
+  const [boqModalProject, setBoqModalProject] = useState(null);
+  const [boqLoading, setBoqLoading] = useState(false);
+
+  const handleOpenBoqModal = async (proj, e) => {
+    if (e) e.stopPropagation();
+    setBoqLoading(true);
+    try {
+      const res = await fetchProjectById(proj.id);
+      if (res?.success && res.data) {
+        const fullProj = res.data;
+        const estData = typeof fullProj.estimate_data === 'string'
+          ? JSON.parse(fullProj.estimate_data)
+          : (fullProj.estimate_data || {});
+        const schedRates = typeof fullProj.schedule_rates === 'string'
+          ? JSON.parse(fullProj.schedule_rates)
+          : (fullProj.schedule_rates || {});
+        const mergedRates = { ...DEFAULT_RATES, ...schedRates };
+        const calc = calculateCivilEstimateComplete(estData, mergedRates);
+        setBoqModalProject({
+          project: fullProj,
+          rates: mergedRates,
+          calc,
+        });
+      }
+    } catch (err) {
+      console.error('Error loading BOQ for project:', err);
+    } finally {
+      setBoqLoading(false);
+    }
+  };
+
   // Load real projects & clients from PostgreSQL database RMC
   const loadData = async () => {
     try {
@@ -678,6 +709,15 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
                       <span>Edit Project</span>
                     </button>
                     <button
+                      onClick={(e) => handleOpenBoqModal(p, e)}
+                      disabled={boqLoading}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition-all shadow-sm disabled:opacity-50"
+                      title="Open itemized BOQ (11.BOQ) popup"
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      <span>BOQ</span>
+                    </button>
+                    <button
                       onClick={() => handleViewProjectDetails(p)}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-all shadow-sm"
                       title="View all inputs & computed outputs in a clean page"
@@ -1115,6 +1155,144 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
           </div>
         </div>
       )}
+
+      {/* Itemized BOQ Popup Window (Excel 11.BOQ) */}
+      {boqModalProject && (() => {
+        const { project: bp, rates: br, calc: bc } = boqModalProject;
+        const marginPct = Number(br?.contractorMarginPct ?? 0);
+        const marginMult = 1 + marginPct / 100;
+        const boqItems = bc?.boqSchedule || [];
+        return (
+          <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 md:p-6 overflow-hidden">
+            <div className="w-full max-w-[95vw] xl:max-w-[1280px] max-h-[90vh] bg-white border border-[#e2e9e6] rounded-3xl shadow-2xl flex flex-col text-left">
+              {/* Header */}
+              <div className="px-6 py-4 border-b border-[#e2e9e6] flex items-center justify-between bg-[#f8faf9] rounded-t-3xl shrink-0">
+                <div className="flex items-center gap-3">
+                  <span className="p-2.5 bg-[#0f766e] text-white rounded-2xl shadow-sm">
+                    <FileText className="w-5 h-5" />
+                  </span>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="text-base sm:text-lg font-black text-[#17211f]">
+                        Bill of Quantities (BOQ) — {bp.title}
+                      </h3>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        {bp.project_code || '11.BOQ'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#667772]">
+                      Client: {bp.client_name || 'N/A'} • Built-Up Area: {Math.round(bc?.totalBuiltupArea || 0).toLocaleString('en-IN')} Sq.ft • Margin: {marginPct}%
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBoqModalProject(null)}
+                  className="p-2 rounded-xl text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 transition-colors"
+                  title="Close BOQ"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* BOQ Table Body */}
+              <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+                <div className="overflow-x-auto rounded-2xl border border-slate-200">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="bg-slate-100/80 border-b border-slate-200 text-slate-600 font-bold uppercase text-[11px]">
+                        <th className="py-3 px-3 text-center">S.No</th>
+                        <th className="py-3 px-3">Description</th>
+                        <th className="py-3 px-3 text-center">Unit</th>
+                        <th className="py-3 px-3 text-right">Quantity</th>
+                        <th className="py-3 px-3 text-right">Material (₹)</th>
+                        <th className="py-3 px-3 text-right">Labour (₹)</th>
+                        <th className="py-3 px-3 text-right">Amount (₹)</th>
+                        <th className="py-3 px-3 text-right">T.Amount (+{marginPct}%)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {boqItems.map((row) => {
+                        const mat = Number(row.materialCost) || 0;
+                        const lab = Number(row.labourCost) || 0;
+                        const amt = Number(row.totalCost) || 0;
+                        const withMargin = amt * marginMult;
+                        return (
+                          <tr key={row.sno} className="hover:bg-emerald-50/30 transition-colors">
+                            <td className="py-2.5 px-3 text-center font-bold text-slate-500 tabular-nums">{row.sno}</td>
+                            <td className="py-2.5 px-3">
+                              <div className="font-bold text-slate-900">{row.item}</div>
+                              {row.spec && <div className="text-[10px] text-slate-500">{row.spec}</div>}
+                            </td>
+                            <td className="py-2.5 px-3 text-center font-semibold text-slate-600">{row.unit}</td>
+                            <td className="py-2.5 px-3 text-right font-bold text-slate-800 tabular-nums">
+                              {(Number(row.qty) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                            </td>
+                            <td className="py-2.5 px-3 text-right text-slate-700 tabular-nums">
+                              ₹ {Math.round(mat).toLocaleString('en-IN')}
+                            </td>
+                            <td className="py-2.5 px-3 text-right text-slate-700 tabular-nums">
+                              ₹ {Math.round(lab).toLocaleString('en-IN')}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-bold text-slate-900 tabular-nums">
+                              ₹ {Math.round(amt).toLocaleString('en-IN')}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-black text-emerald-700 tabular-nums">
+                              ₹ {Math.round(withMargin).toLocaleString('en-IN')}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                    <tfoot>
+                      <tr className="bg-emerald-50/80 border-t-2 border-emerald-200 font-black text-xs">
+                        <td colSpan="6" className="py-3 px-3 text-right text-slate-700 uppercase">
+                          Total Project BOQ Summary:
+                        </td>
+                        <td className="py-3 px-3 text-right text-slate-900 tabular-nums">
+                          ₹ {Math.round(bc?.totalDirectCost || 0).toLocaleString('en-IN')}
+                        </td>
+                        <td className="py-3 px-3 text-right text-emerald-800 text-sm tabular-nums">
+                          ₹ {Math.round(bc?.grandTotalCost || 0).toLocaleString('en-IN')}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </div>
+
+              {/* Footer */}
+              <div className="px-6 py-3.5 border-t border-[#e2e9e6] bg-[#f8faf9] rounded-b-3xl flex flex-wrap items-center justify-between gap-3 shrink-0 text-xs">
+                <div className="flex flex-wrap items-center gap-4">
+                  <span>
+                    <span className="text-slate-500">Direct Cost: </span>
+                    <b className="text-slate-900 tabular-nums">₹ {Math.round(bc?.totalDirectCost || 0).toLocaleString('en-IN')}</b>
+                  </span>
+                  <span>
+                    <span className="text-slate-500">Margin ({marginPct}%): </span>
+                    <b className="text-emerald-700 tabular-nums">+ ₹ {Math.round(bc?.contractorMarkup || 0).toLocaleString('en-IN')}</b>
+                  </span>
+                  <span>
+                    <span className="text-slate-500">Grand Total: </span>
+                    <b className="text-emerald-800 text-sm tabular-nums">₹ {Math.round(bc?.grandTotalCost || 0).toLocaleString('en-IN')}</b>
+                  </span>
+                  <span>
+                    <span className="text-slate-500">Rate / Sq.ft: </span>
+                    <b className="text-slate-900 tabular-nums">₹ {Math.round(bc?.costPerSqft || 0).toLocaleString('en-IN')}</b>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBoqModalProject(null)}
+                  className="px-5 py-2 rounded-xl bg-[#0f766e] hover:bg-[#115e59] text-white font-bold text-xs transition-colors"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

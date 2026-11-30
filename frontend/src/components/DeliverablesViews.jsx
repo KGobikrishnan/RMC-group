@@ -575,7 +575,7 @@ export function FoundationBOMView({ bomSummary }) {
 /**
  * FEATURE 1: Comprehensive Client Quotation & Scope of Work (Excel Sheet 13.Quotaiton)
  */
-export function FoundationQuotationView({ estimate, projectInfo, rates }) {
+export function FoundationQuotationView({ estimate, projectInfo = {}, rates = {} }) {
   const handlePrint = () => {
     window.print();
   };

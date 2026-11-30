@@ -38,6 +38,7 @@ import {
 } from 'lucide-react';
 import { calculateCivilEstimateComplete } from '../utils/calculator';
 import { DEFAULT_RATES } from '../data/initialData';
+import { FoundationQuotationView } from './DeliverablesViews';
 
 export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProject }) {
   const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'sections' | 'boq' | 'materials'
@@ -440,6 +441,18 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
           >
             <PackageCheck className="w-4 h-4" />
             <span>Materials Takeoff (BOM)</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('quotation')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all ${
+              activeTab === 'quotation'
+                ? 'bg-[#0f766e] text-white shadow-sm font-black'
+                : 'text-[#667772] hover:text-[#17211f] hover:bg-[#f1f5f3]'
+            }`}
+          >
+            <FileText className="w-4 h-4" />
+            <span>Client Quotation</span>
           </button>
         </div>
 
@@ -918,12 +931,37 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
           <div className="flex items-center justify-between pb-3 border-b border-[#e2e9e6]">
             <div>
               <h3 className="text-base font-black text-[#17211f]">
-                Itemized Bill of Quantities (Civil BOQ)
+                Itemized Bill of Quantities (Civil BOQ) & Margin Breakup
               </h3>
               <p className="text-xs text-[#667772]">
                 Official contract item schedule audited from 03-11-2026_BRICK_ESTIMATE.xlsm
               </p>
             </div>
+          </div>
+
+          {/* 12.Breakup Margin Comparison (5% / 8% / 10% / 12%) */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            {[5, 8, 10, 12].map((pct) => {
+              const simTotal = directCost * (1 + pct / 100);
+              const simRate = builtupSqft > 0 ? simTotal / builtupSqft : 0;
+              const isCurrent = marginPct === pct;
+              return (
+                <div
+                  key={pct}
+                  className={`p-3 rounded-2xl border ${
+                    isCurrent ? 'bg-emerald-50 border-emerald-300' : 'bg-[#f8faf9] border-[#e2e9e6]'
+                  }`}
+                >
+                  <div className="text-[#667772] font-bold">{pct}% Margin {isCurrent ? '(Active)' : ''}</div>
+                  <div className="text-sm font-black text-[#17211f] font-mono mt-0.5">
+                    ₹ {Math.round(simTotal).toLocaleString('en-IN')}
+                  </div>
+                  <div className="text-[10px] text-[#0f766e] font-semibold mt-0.5">
+                    ₹ {Math.round(simRate).toLocaleString('en-IN')} / sq.ft
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
           <div className="overflow-x-auto text-xs">
@@ -1037,6 +1075,21 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
         </div>
       )}
 
+      {/* ============================================================== */}
+      {/* TAB 5: CLIENT QUOTATION (PRINT / PDF READY)                    */}
+      {/* ============================================================== */}
+      {activeTab === 'quotation' && (
+        <FoundationQuotationView
+          estimate={estimate}
+          rates={rates}
+          projectInfo={{
+            projectCode: project.project_code || project.projectCode || 'RMC/PRJ-01',
+            clientName: project.client_name || estimateData?.builtup?.clientName || 'Client',
+            siteLocation: project.site_address || estimateData?.builtup?.siteLocation || '',
+            quoteDate: new Date().toLocaleDateString('en-IN'),
+          }}
+        />
+      )}
     </div>
   );
 }
