@@ -759,8 +759,8 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
 
       {/* Add New Project Modal - Complete 15 Modules Estimation Engine Pop-Up */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 md:p-6 overflow-hidden">
-          <div className="w-full max-w-[95vw] xl:max-w-[1440px] max-h-[92vh] bg-white border border-[#e2e9e6] rounded-3xl shadow-2xl flex flex-col text-left animate-in fade-in zoom-in-95">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-0 sm:p-4 md:p-6 overflow-hidden">
+          <div className="w-full max-w-[100vw] sm:max-w-[95vw] xl:max-w-[1440px] h-[100dvh] sm:h-auto sm:max-h-[92vh] bg-white border border-[#e2e9e6] rounded-none sm:rounded-3xl shadow-2xl flex flex-col text-left animate-in fade-in zoom-in-95">
             {/* Modal Header */}
             <div className="px-6 py-4 border-b border-[#e2e9e6] flex items-center justify-between bg-[#f8faf9] rounded-t-3xl shrink-0">
               <div className="flex items-center gap-3">
@@ -1091,8 +1091,8 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
         const marginMult = 1 + marginPct / 100;
         const boqItems = bc?.boqSchedule || [];
         return (
-          <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 md:p-6 overflow-hidden">
-            <div className="w-full max-w-[95vw] xl:max-w-[1280px] max-h-[90vh] bg-white border border-[#e2e9e6] rounded-3xl shadow-2xl flex flex-col text-left">
+          <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-0 sm:p-4 md:p-6 overflow-hidden">
+            <div className="w-full max-w-[100vw] sm:max-w-[95vw] xl:max-w-[1280px] h-[100dvh] sm:h-auto sm:max-h-[90vh] bg-white border border-[#e2e9e6] rounded-none sm:rounded-3xl shadow-2xl flex flex-col text-left">
               {/* Header */}
               <div className="px-6 py-4 border-b border-[#e2e9e6] flex items-center justify-between bg-[#f8faf9] rounded-t-3xl shrink-0">
                 <div className="flex items-center gap-3">

@@ -191,11 +191,11 @@ export function MaterialsPage({ materials = [], setMaterials }) {
 
       {/* Category Filter & Search */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-nowrap sm:flex-wrap gap-2 overflow-x-auto pb-1">
           <button
             type="button"
             onClick={() => setActiveCategory('all')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
               activeCategory === 'all'
                 ? 'bg-[#0f766e] text-white shadow-sm'
                 : 'bg-white border border-[#e2e9e6] text-[#667772] hover:text-[#17211f]'
@@ -315,8 +315,8 @@ export function MaterialsPage({ materials = [], setMaterials }) {
 
       {/* Add / Edit Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-xl bg-white rounded-3xl border border-[#e2e9e6] shadow-2xl overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+          <div className="w-full max-w-xl max-h-[92vh] overflow-y-auto bg-white rounded-2xl sm:rounded-3xl border border-[#e2e9e6] shadow-2xl">
             <div className="px-6 py-4 bg-[#f8faf9] border-b border-[#e2e9e6] flex items-center justify-between">
               <h3 className="text-base font-black text-[#17211f]">
                 {editingId ? 'Edit Material / Grade' : 'Add New Material / Grade'}
