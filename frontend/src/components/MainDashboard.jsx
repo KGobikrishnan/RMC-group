@@ -249,21 +249,21 @@ export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scro
       </div>
 
       {/* Row 1: 4-Card Business KPI Strip (Live from PostgreSQL) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div
           onClick={() => setActiveTab && setActiveTab('projects')}
-          className="p-5 rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-700 text-white shadow-md cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[148px]"
+          className="p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-700 text-white shadow-md cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[124px] sm:min-h-[148px]"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-emerald-100">Total Estimation Value</span>
-            <span className="w-7 h-7 rounded-full bg-white text-emerald-900 flex items-center justify-center">
-              <ArrowUpRight className="w-4 h-4" />
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[11px] sm:text-xs font-semibold text-emerald-100 leading-tight">Total Estimation Value</span>
+            <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white text-emerald-900 flex items-center justify-center shrink-0">
+              <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </span>
           </div>
-          <div className="text-3xl font-black tracking-tight tabular-nums mt-2" title={`₹ ${Math.round(portfolioTotalValue).toLocaleString('en-IN')}`}>
+          <div className="text-xl sm:text-3xl font-black tracking-tight tabular-nums mt-2" title={`₹ ${Math.round(portfolioTotalValue).toLocaleString('en-IN')}`}>
             {formatCompactInr(portfolioTotalValue)}
           </div>
-          <div className="flex items-center gap-2 mt-2 text-[11px] text-emerald-100">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-2 text-[10px] sm:text-[11px] text-emerald-100">
             <span className="px-1.5 py-0.5 rounded bg-white/15 font-bold tabular-nums">
               Avg ₹{Math.round(portfolioAvgRate).toLocaleString('en-IN')}/sq.ft
             </span>
@@ -273,54 +273,54 @@ export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scro
 
         <div
           onClick={() => setActiveTab && setActiveTab('projects')}
-          className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[148px]"
+          className="p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-sm cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[124px] sm:min-h-[148px]"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-600">Total Projects</span>
-            <span className="w-7 h-7 rounded-full border border-slate-200 text-emerald-700 flex items-center justify-center">
-              <FolderGit2 className="w-4 h-4" />
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[11px] sm:text-xs font-semibold text-slate-600 leading-tight">Total Projects</span>
+            <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border border-slate-200 text-emerald-700 flex items-center justify-center shrink-0">
+              <FolderGit2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </span>
           </div>
-          <div className="text-3xl font-black text-slate-900 tracking-tight tabular-nums mt-2">
-            {dbProjects.length} <span className="text-base font-bold text-slate-500">Projects</span>
+          <div className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight tabular-nums mt-2">
+            {dbProjects.length} <span className="text-xs sm:text-base font-bold text-slate-500">Projects</span>
           </div>
-          <div className="text-[11px] text-slate-500 mt-2">
+          <div className="text-[10px] sm:text-[11px] text-slate-500 mt-2">
             Total Area: <span className="font-bold text-slate-700 tabular-nums">{Math.round(portfolioTotalSqft).toLocaleString('en-IN')} Sq.ft</span>
           </div>
         </div>
 
         <div
           onClick={() => setActiveTab && setActiveTab('clients')}
-          className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[148px]"
+          className="p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-sm cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[124px] sm:min-h-[148px]"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-600">Total Clients</span>
-            <span className="w-7 h-7 rounded-full border border-slate-200 text-emerald-700 flex items-center justify-center">
-              <Users className="w-4 h-4" />
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[11px] sm:text-xs font-semibold text-slate-600 leading-tight">Total Clients</span>
+            <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border border-slate-200 text-emerald-700 flex items-center justify-center shrink-0">
+              <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </span>
           </div>
-          <div className="text-3xl font-black text-slate-900 tracking-tight tabular-nums mt-2">
-            {dbClients.length} <span className="text-base font-bold text-slate-500">Clients</span>
+          <div className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight tabular-nums mt-2">
+            {dbClients.length} <span className="text-xs sm:text-base font-bold text-slate-500">Clients</span>
           </div>
-          <div className="text-[11px] text-slate-500 mt-2">
+          <div className="text-[10px] sm:text-[11px] text-slate-500 mt-2">
             Active CRM Directory
           </div>
         </div>
 
         <div
           onClick={() => setActiveTab && setActiveTab('boq')}
-          className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[148px]"
+          className="p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-sm cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[124px] sm:min-h-[148px]"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-600">Active Workspace</span>
-            <span className="w-7 h-7 rounded-full border border-slate-200 text-slate-700 flex items-center justify-center">
-              <ArrowUpRight className="w-4 h-4" />
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[11px] sm:text-xs font-semibold text-slate-600 leading-tight">Active Workspace</span>
+            <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border border-slate-200 text-slate-700 flex items-center justify-center shrink-0">
+              <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </span>
           </div>
-          <div className="text-3xl font-black text-emerald-700 tracking-tight tabular-nums mt-2" title={`₹ ${Math.round(totalCost).toLocaleString('en-IN')}`}>
+          <div className="text-xl sm:text-3xl font-black text-emerald-700 tracking-tight tabular-nums mt-2" title={`₹ ${Math.round(totalCost).toLocaleString('en-IN')}`}>
             {formatCompactInr(animatedTotal)}
           </div>
-          <div className="text-[11px] text-slate-500 mt-2">
+          <div className="text-[10px] sm:text-[11px] text-slate-500 mt-2">
             {totalBuiltup.toLocaleString('en-IN')} Sq.ft • {margin}% Margin
           </div>
         </div>

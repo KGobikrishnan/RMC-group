@@ -440,22 +440,6 @@ export default function App() {
 
         {/* Sidebar Footer Controls */}
         <div className="p-4 border-t border-slate-100 space-y-3">
-          {!sidebarCollapsed && (
-            <div className="p-4 rounded-2xl bg-slate-900 text-xs text-left shadow-sm">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Current estimate</span>
-                <span className="text-[10px] font-bold text-teal-300">{rates.contractorMarginPct || 0}%</span>
-              </div>
-              <span className="text-lg font-black text-white tracking-tight block">
-                ₹ {(estimate.grandTotalCost || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-              </span>
-              <div className="flex items-center justify-between text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-700">
-                <span>{(estimate.totalBuiltupArea || 0).toLocaleString()} Sq.ft</span>
-                <span className="text-teal-300 font-bold">₹ {Math.round(estimate.costPerSqft || 0).toLocaleString('en-IN')}/sq.ft</span>
-              </div>
-            </div>
-          )}
-
           <div className="flex items-center gap-2">
             <button
               onClick={handleLogout}
@@ -505,21 +489,8 @@ export default function App() {
             </div>
           </div>
 
-          {/* Quick Metrics Bar in Header */}
+          {/* Action Buttons */}
           <div className="flex items-center gap-3">
-              <div className="hidden xl:flex items-center gap-5 text-xs">
-              <div className="text-left font-mono">
-                <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider block">Built-up area</span>
-                <span className="font-extrabold text-slate-800">{(estimate.totalBuiltupArea || 0).toLocaleString()} Sq.ft</span>
-              </div>
-              <div className="h-5 w-px bg-slate-200" />
-              <div className="text-left font-mono">
-                <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider block">Estimate</span>
-                <span className="font-black text-teal-700">₹ {(estimate.grandTotalCost || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
-              </div>
-            </div>
-
-            {/* Action Buttons */}
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setIsRateModalOpen(true)}
@@ -902,7 +873,7 @@ export default function App() {
         </main>
 
         {/* Footer */}
-        <footer className="mt-auto py-5 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs text-slate-500 text-center no-print">
+        <footer className="mt-auto pt-5 pb-24 lg:pb-5 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs text-slate-500 text-center no-print">
           <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
             <div>
               Built with React & Tailwind CSS • Audited from <span className="font-semibold text-slate-700 dark:text-slate-300">03-11-2026_BRICK_ESTIMATE.xlsm</span>
@@ -913,6 +884,34 @@ export default function App() {
           </div>
         </footer>
       </div>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <nav
+        aria-label="Mobile Navigation"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] no-print"
+      >
+        <div className="grid grid-cols-4 h-16">
+          {navTabs.map((item) => {
+            const Icon = item.icon;
+            const isActive = location.pathname === item.path;
+            return (
+              <button
+                key={item.path}
+                type="button"
+                onClick={() => navigate(item.path)}
+                className={`flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors ${
+                  isActive ? 'text-[#0f766e]' : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <span className={`p-1.5 rounded-xl transition-colors ${isActive ? 'bg-[#eaf6f4]' : ''}`}>
+                  <Icon className="w-4 h-4" />
+                </span>
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
 
       {/* Global Rate Master Modal */}
       <RateMasterModal
