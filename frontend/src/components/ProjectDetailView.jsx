@@ -350,15 +350,15 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
       </div>
 
       {/* 2. EXECUTIVE METRICS DASHBOARD (4 Key Pillars) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         
         {/* Total Cost Card */}
-        <div className="p-5 rounded-3xl bg-gradient-to-br from-[#0f766e] to-[#115e59] text-white shadow-lg space-y-2 relative overflow-hidden">
-          <div className="flex items-center justify-between text-xs text-white/80 font-bold uppercase tracking-wider">
+        <div className="p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#0f766e] to-[#115e59] text-white shadow-lg space-y-2 relative overflow-hidden">
+          <div className="flex items-center justify-between text-[10px] sm:text-xs text-white/80 font-bold uppercase tracking-wider">
             <span>Total Estimated Budget</span>
-            <DollarSign className="w-4 h-4 text-emerald-300" />
+            <DollarSign className="w-4 h-4 text-emerald-300 shrink-0" />
           </div>
-          <div className="text-3xl font-black font-mono tracking-tight text-white">
+          <div className="text-lg sm:text-3xl font-black font-mono tracking-tight text-white">
             ₹ {Math.round(totalCost).toLocaleString('en-IN')}
           </div>
           <div className="pt-2 border-t border-white/20 flex items-center justify-between text-xs text-white/90">
@@ -431,42 +431,42 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
       </div>
 
       {/* 3. CLEAN USER NAVIGATION TABS */}
-      <div className="p-2 bg-white border border-[#e2e9e6] rounded-2xl flex items-center justify-between gap-2 overflow-x-auto text-xs font-bold shadow-sm">
-        <div className="flex items-center gap-1.5">
+      <div className="p-2 bg-white border border-[#e2e9e6] rounded-2xl flex items-center gap-1.5 overflow-x-auto text-xs font-bold shadow-sm">
+        <div className="flex items-center gap-1.5 flex-nowrap">
           <button
             onClick={() => setActiveTab('overview')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all ${
+            className={`flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl whitespace-nowrap shrink-0 transition-all ${
               activeTab === 'overview'
                 ? 'bg-[#0f766e] text-white shadow-sm font-black'
                 : 'text-[#667772] hover:text-[#17211f] hover:bg-[#f1f5f3]'
             }`}
           >
-            <Grid className="w-4 h-4" />
-            <span>15-Stage Summary Cards</span>
+            <Grid className="w-4 h-4 shrink-0" />
+            <span>15-Stage Summary</span>
           </button>
 
           <button
             onClick={() => setActiveTab('sections')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all ${
+            className={`flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl whitespace-nowrap shrink-0 transition-all ${
               activeTab === 'sections'
                 ? 'bg-[#0f766e] text-white shadow-sm font-black'
                 : 'text-[#667772] hover:text-[#17211f] hover:bg-[#f1f5f3]'
             }`}
           >
-            <ListOrdered className="w-4 h-4" />
-            <span>Detailed Section Accordions (1 to 15)</span>
+            <ListOrdered className="w-4 h-4 shrink-0" />
+            <span>Sections (1–15)</span>
           </button>
 
           <button
             onClick={() => setActiveTab('boq')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all ${
+            className={`flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl whitespace-nowrap shrink-0 transition-all ${
               activeTab === 'boq'
                 ? 'bg-[#0f766e] text-white shadow-sm font-black'
                 : 'text-[#667772] hover:text-[#17211f] hover:bg-[#f1f5f3]'
             }`}
           >
-            <FileText className="w-4 h-4" />
-            <span>Full Civil BOQ ({estimate.boqSchedule?.length || 26} Items)</span>
+            <FileText className="w-4 h-4 shrink-0" />
+            <span>Full Civil BOQ ({estimate.boqSchedule?.length || 26})</span>
           </button>
 
           <button

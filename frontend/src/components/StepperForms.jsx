@@ -21,12 +21,12 @@ function MaterialSelectDropdown({ label, category, value, onChange, materialsCat
     .filter((m) => m.category === category);
   if (!onChange) return null;
   return (
-    <div className="flex items-center gap-1.5 bg-[#f8faf9] border border-[#e2e9e6] rounded-xl px-2.5 py-1.5 text-xs">
-      <span className="text-[10px] font-bold text-[#667772] uppercase whitespace-nowrap">{label}:</span>
+    <div className="flex items-center gap-1.5 bg-[#f8faf9] border border-[#e2e9e6] rounded-xl px-2.5 py-1.5 text-xs max-w-full">
+      <span className="text-[10px] font-bold text-[#667772] uppercase whitespace-nowrap shrink-0">{label}:</span>
       <select
         value={value || ''}
         onChange={(e) => onChange(e.target.value)}
-        className="bg-transparent font-bold text-[#0f766e] text-xs outline-none cursor-pointer max-w-[180px]"
+        className="bg-transparent font-bold text-[#0f766e] text-xs outline-none cursor-pointer min-w-0 max-w-full sm:max-w-[190px] truncate"
       >
         <option value="">{defaultLabel || 'Excel Default'}</option>
         {list.map((m) => (
@@ -82,9 +82,9 @@ export function TotalAreaModule({ builtup, updateBuiltup }) {
   const totalArea = builtup.floors.reduce((acc, f) => acc + ((f.length || 0) * (f.breadth || 0)), 0);
 
   return (
-    <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-5 text-left">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-        <div className="flex items-center gap-2.5">
+    <div className="p-4 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-5 text-left">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+        <div className="flex items-center gap-2.5 min-w-0">
           <div className="p-2 bg-blue-50 text-blue-600 rounded-xl">
             <Maximize2 className="w-5 h-5" />
           </div>
@@ -102,7 +102,62 @@ export function TotalAreaModule({ builtup, updateBuiltup }) {
         </button>
       </div>
 
-      <div className="overflow-x-auto">
+      {/* Mobile Card View (no horizontal scroll) */}
+      <div className="sm:hidden space-y-3">
+        {builtup.floors.map((floor, idx) => {
+          const floorArea = (floor.length || 0) * (floor.breadth || 0);
+          return (
+            <div key={floor.id || idx} className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <input
+                  type="text"
+                  value={floor.name}
+                  onChange={(e) => {
+                    const newFloors = [...builtup.floors];
+                    newFloors[idx].name = e.target.value;
+                    updateBuiltup({ ...builtup, floors: newFloors });
+                  }}
+                  className="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-bold rounded-lg border border-slate-200 bg-white text-slate-900"
+                />
+                <span className="font-black text-blue-600 whitespace-nowrap">{format2Dec(floorArea)} Sq.ft</span>
+                {builtup.floors.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => removeFloor(idx)}
+                    className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-[10px] font-bold text-slate-500 block mb-1">Length (ft)</label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    value={floor.length}
+                    onChange={(e) => handleFloorChange(idx, 'length', e.target.value)}
+                    className="w-full px-2.5 py-1.5 text-xs font-bold rounded-lg border border-slate-200 bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-500 block mb-1">Breadth (ft)</label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    value={floor.breadth}
+                    onChange={(e) => handleFloorChange(idx, 'breadth', e.target.value)}
+                    className="w-full px-2.5 py-1.5 text-xs font-bold rounded-lg border border-slate-200 bg-white"
+                  />
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="hidden sm:block overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b border-slate-200 font-bold text-slate-500 uppercase bg-slate-50/60">
@@ -1137,9 +1192,9 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate, material
   };
 
   return (
-    <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-5 text-left">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-        <div className="flex items-center gap-2.5">
+    <div className="p-4 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-5 text-left">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+        <div className="flex items-center gap-2.5 min-w-0">
           <div className="p-2 bg-red-50 text-red-600 rounded-xl">
             <Box className="w-5 h-5" />
           </div>
@@ -1399,9 +1454,9 @@ export function PlasteringModule({ plastering, updatePlastering, estimate }) {
   };
 
   return (
-    <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-5 text-left">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-        <div className="flex items-center gap-2.5">
+    <div className="p-4 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-5 text-left">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+        <div className="flex items-center gap-2.5 min-w-0">
           <div className="p-2 bg-blue-50 text-blue-600 rounded-xl">
             <Paintbrush className="w-5 h-5" />
           </div>
@@ -1634,9 +1689,9 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
   };
 
   return (
-    <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-5 text-left">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-        <div className="flex items-center gap-2.5">
+    <div className="p-4 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-5 text-left">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+        <div className="flex items-center gap-2.5 min-w-0">
           <div className="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
             <Hammer className="w-5 h-5" />
           </div>

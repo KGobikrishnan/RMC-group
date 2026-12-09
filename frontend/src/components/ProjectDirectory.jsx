@@ -573,6 +573,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
           <input
             type="text"
             placeholder="Search by project title, code, client, site..."
+            style={{ paddingLeft: '2.5rem' }}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-10 pr-4 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 font-medium outline-none focus:border-blue-500 transition-colors"
@@ -701,7 +702,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
                 )}
 
                 {/* Milestone & Load Actions */}
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
                   <div className="space-y-0.5">
                     <span className="text-[10px] text-slate-400 block">Current Milestone:</span>
                     <span className="font-bold text-emerald-600 dark:text-emerald-400 text-xs">
@@ -709,7 +710,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       onClick={(e) => handleDeleteProject(p.id, e)}
                       className="p-1.5 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors"
@@ -762,21 +763,21 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-0 sm:p-4 md:p-6 overflow-hidden">
           <div className="w-full max-w-[100vw] sm:max-w-[95vw] xl:max-w-[1440px] h-[100dvh] sm:h-auto sm:max-h-[92vh] bg-white border border-[#e2e9e6] rounded-none sm:rounded-3xl shadow-2xl flex flex-col text-left animate-in fade-in zoom-in-95">
             {/* Modal Header */}
-            <div className="px-6 py-4 border-b border-[#e2e9e6] flex items-center justify-between bg-[#f8faf9] rounded-t-3xl shrink-0">
-              <div className="flex items-center gap-3">
-                <span className="p-2.5 bg-[#0f766e] text-white rounded-2xl shadow-sm">
-                  <FolderGit2 className="w-5 h-5" />
+            <div className="px-3.5 sm:px-6 py-3 sm:py-4 border-b border-[#e2e9e6] flex items-center justify-between gap-2 bg-[#f8faf9] rounded-none sm:rounded-t-3xl shrink-0">
+              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                <span className="p-2 sm:p-2.5 bg-[#0f766e] text-white rounded-xl sm:rounded-2xl shadow-sm shrink-0">
+                  <FolderGit2 className="w-4 h-4 sm:w-5 sm:h-5" />
                 </span>
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-base sm:text-lg font-black text-[#17211f]">
+                    <h3 className="text-sm sm:text-lg font-black text-[#17211f] truncate">
                       {editingProjectId ? 'Edit Project Estimate' : 'Create Project Estimate'}
                     </h3>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span className="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                       PostgreSQL: RMC
                     </span>
                   </div>
-                  <p className="text-xs text-[#667772]">Enter measurements in order. Totals update automatically as you go.</p>
+                  <p className="text-[11px] sm:text-xs text-[#667772] truncate">Enter measurements in order. Totals update automatically.</p>
                 </div>
               </div>
 
@@ -809,7 +810,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
             </div>
 
             {/* Modal Body with Scroll (Single-page full estimate) */}
-            <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-6 bg-[#f5f7f6]">
+            <div className="p-2.5 sm:p-6 overflow-y-auto overflow-x-hidden flex-1 space-y-4 sm:space-y-6 bg-[#f5f7f6]">
               {/* Project Metadata & Client Linking */}
               <div className="p-5 rounded-2xl bg-white border border-[#e2e9e6] shadow-sm space-y-4">
                 <div className="p-4 rounded-2xl bg-blue-50/50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/60">

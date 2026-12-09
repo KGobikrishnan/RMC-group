@@ -208,7 +208,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
               key={cat.id}
               type="button"
               onClick={() => setActiveCategory(cat.id)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
                 activeCategory === cat.id
                   ? 'bg-[#0f766e] text-white shadow-sm'
                   : 'bg-white border border-[#e2e9e6] text-[#667772] hover:text-[#17211f]'
@@ -226,13 +226,87 @@ export function MaterialsPage({ materials = [], setMaterials }) {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search grade, brick, interlock..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-[#e2e9e6] text-xs font-semibold text-[#17211f] outline-none focus:ring-2 focus:ring-[#0f766e]/30"
+            style={{ paddingLeft: '2.5rem' }}
+            className="w-full pr-3 py-2 rounded-xl bg-white border border-[#e2e9e6] text-xs font-semibold text-[#17211f] outline-none focus:ring-2 focus:ring-[#0f766e]/30"
           />
         </div>
       </div>
 
-      {/* Materials Table */}
-      <div className="bg-white rounded-3xl border border-[#e2e9e6] shadow-sm overflow-hidden">
+      {/* Mobile Cards View */}
+      <div className="sm:hidden space-y-3">
+        {filtered.length === 0 ? (
+          <div className="p-8 text-center text-xs font-semibold text-[#667772] bg-white rounded-2xl border border-[#e2e9e6]">
+            No materials found. Click "Add Material / Grade" to create one.
+          </div>
+        ) : (
+          filtered.map((item) => (
+            <div key={item.id} className="p-4 rounded-2xl bg-white border border-[#e2e9e6] shadow-sm space-y-2.5 text-xs">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#eaf6f4] text-[#0f766e] border border-[#cce7e2] mb-1">
+                    {getCategoryLabel(item.category)}
+                  </span>
+                  <div className="font-bold text-sm text-[#17211f]">{item.name}</div>
+                  {item.spec && <div className="text-[11px] text-[#667772] mt-0.5">{item.spec}</div>}
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => openEdit(item)}
+                    className="p-1.5 rounded-lg text-[#0f766e] bg-[#eaf6f4]"
+                    title="Edit"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(item)}
+                    className="p-1.5 rounded-lg text-rose-600 bg-rose-50"
+                    title="Delete"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#f1f5f3] text-[11px]">
+                {item.mixRatio && (
+                  <span className="px-2 py-0.5 rounded bg-[#f8faf9] border border-[#e2e9e6] font-mono font-bold text-[#293936]">
+                    {item.mixRatio}
+                  </span>
+                )}
+                {item.cementBagsPerM3 > 0 && (
+                  <span className="px-2 py-0.5 rounded bg-[#f8faf9] border border-[#e2e9e6] font-mono">
+                    Cement: <b>{item.cementBagsPerM3.toFixed(2)}</b> Bags/m³
+                  </span>
+                )}
+                {item.sandCftPerM3 > 0 && (
+                  <span className="px-2 py-0.5 rounded bg-[#f8faf9] border border-[#e2e9e6] font-mono">
+                    Sand: <b>{item.sandCftPerM3.toFixed(2)}</b> CFT/m³
+                  </span>
+                )}
+                {item.aggCftPerM3 > 0 && (
+                  <span className="px-2 py-0.5 rounded bg-[#f8faf9] border border-[#e2e9e6] font-mono">
+                    Agg: <b>{item.aggCftPerM3.toFixed(2)}</b> CFT/m³
+                  </span>
+                )}
+                {item.nosPerCft > 0 && (
+                  <span className="px-2 py-0.5 rounded bg-[#eaf6f4] text-[#0f766e] font-mono font-bold">
+                    {item.nosPerCft} Nos/CFT
+                  </span>
+                )}
+                {item.rate > 0 && (
+                  <span className="ml-auto font-mono font-black text-[#17211f]">
+                    ₹ {item.rate.toLocaleString('en-IN')} / {item.unit}
+                  </span>
+                )}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Materials Table (Desktop) */}
+      <div className="hidden sm:block bg-white rounded-3xl border border-[#e2e9e6] shadow-sm overflow-hidden">
         <div className="overflow-x-auto text-xs">
           <table className="w-full text-left">
             <thead>

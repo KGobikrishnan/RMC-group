@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate, Routes, Route, Navigate } from 'react-router-dom';
 import { MaterialsPage } from './components/MaterialsPage';
+import { QuotationPage } from './components/QuotationPage';
 import { loadMaterialsCatalog, saveMaterialsCatalog } from './data/materialsData';
 import { 
   Building2, 
@@ -306,6 +307,7 @@ export default function App() {
     { path: '/projects', label: 'Projects', icon: FolderGit2 },
     { path: '/clients', label: 'Clients', icon: Users },
     { path: '/materials', label: 'Materials', icon: Layers },
+    { path: '/quotations', label: 'Quotation', icon: FileText },
   ];
 
   const scrollToModule = (modId) => {
@@ -588,6 +590,11 @@ export default function App() {
             {/* /materials */}
             <Route path="/materials" element={
               <MaterialsPage materials={materials} setMaterials={setMaterials} />
+            } />
+
+            {/* /quotations */}
+            <Route path="/quotations" element={
+              <QuotationPage materialsCatalog={materials} />
             } />
 
             {/* /clients */}
@@ -890,7 +897,7 @@ export default function App() {
         aria-label="Mobile Navigation"
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] no-print"
       >
-        <div className="grid grid-cols-4 h-16">
+        <div className="grid grid-cols-5 h-16">
           {navTabs.map((item) => {
             const Icon = item.icon;
             const isActive = location.pathname === item.path;
