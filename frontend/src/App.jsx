@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate, Routes, Route, Navigate } from 'react-router-dom';
 import { MaterialsPage } from './components/MaterialsPage';
 import { QuotationPage } from './components/QuotationPage';
+import { useScrollReveal } from './utils/scrollReveal';
 import { loadMaterialsCatalog, saveMaterialsCatalog } from './data/materialsData';
 import { 
   Layers, 
@@ -93,6 +94,7 @@ function loadUserWorkspace(userId) {
 export default function App() {
   const location = useLocation();
   const navigate = useNavigate();
+  useScrollReveal(location.pathname);
 
   // Authentication State (Session-only by default so refresh/new window lands on Login first)
   const [authToken, setAuthToken] = useState(() => {
@@ -507,8 +509,8 @@ export default function App() {
 
       {/* MAIN VIEWPORT */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen overflow-x-hidden">
-        {/* Top Sticky App Header */}
-        <header className="app-header no-print sticky top-0 z-30 bg-white/90 backdrop-blur-xl border-b border-slate-200 h-[64px] sm:h-[76px] px-3 sm:px-8 flex items-center justify-between gap-2">
+        {/* Top Sticky App Header (Apple Vibrancy Glass) */}
+        <header className="app-header no-print sticky top-0 z-30 bg-white/80 backdrop-blur-2xl backdrop-saturate-150 border-b border-black/[0.06] h-[60px] sm:h-[72px] px-3.5 sm:px-8 pt-[env(safe-area-inset-top)] flex items-center justify-between gap-2">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileSidebarOpen(true)}
@@ -934,12 +936,12 @@ export default function App() {
         </footer>
       </div>
 
-      {/* Mobile Bottom Navigation Bar */}
+      {/* Mobile Bottom Navigation Bar (iOS Frosted Tab Bar + Home Indicator Safe Area) */}
       <nav
         aria-label="Mobile Navigation"
-        className="app-mobile-tabs lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] no-print"
+        className="app-mobile-tabs lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/85 backdrop-blur-2xl backdrop-saturate-180 border-t border-black/[0.08] pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_24px_rgba(0,0,0,0.05)] no-print"
       >
-        <div className="grid grid-cols-5 h-16">
+        <div className="grid grid-cols-5 h-[58px]">
           {navTabs.map((item) => {
             const Icon = item.icon;
             const isActive = location.pathname === item.path;
@@ -949,12 +951,12 @@ export default function App() {
                 type="button"
                 onClick={() => navigate(item.path)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`app-mobile-tab flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors ${
-                  isActive ? 'text-[#0f766e]' : 'text-slate-500 hover:text-slate-800'
+                className={`app-mobile-tab flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold tracking-tight transition-colors ${
+                  isActive ? 'text-[#0f766e]' : 'text-[#6e6e73] hover:text-[#1d1d1f]'
                 }`}
               >
-                <span className={`p-1.5 rounded-xl transition-colors ${isActive ? 'bg-[#eaf6f4]' : ''}`}>
-                  <Icon className="w-4 h-4" />
+                <span className={`px-2.5 py-1 rounded-full transition-colors ${isActive ? 'bg-[#0f766e]/12' : ''}`}>
+                  <Icon className="w-[18px] h-[18px]" strokeWidth={isActive ? 2.4 : 1.9} />
                 </span>
                 <span>{item.label}</span>
               </button>
