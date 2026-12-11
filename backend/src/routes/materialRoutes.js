@@ -1,5 +1,5 @@
 import express from 'express';
-import { requireAuth } from '../middleware/authMiddleware.js';
+import { requireAuth, requireAdmin } from '../middleware/authMiddleware.js';
 import {
   getAllMaterials,
   saveMaterial,
@@ -13,8 +13,8 @@ router.use(requireAuth);
 
 router.get('/', getAllMaterials);
 router.post('/save', saveMaterial);
-router.post('/reset', resetMaterials);
-router.delete('/:id', deleteMaterial);
+router.post('/reset', requireAdmin, resetMaterials);
+router.delete('/:id', requireAdmin, deleteMaterial);
 
 export default router;
 

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import {
   Layers,
   Plus,
@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import {
   MATERIAL_CATEGORIES,
-  DEFAULT_MATERIALS_CATALOG,
 } from '../data/materialsData';
 import {
   saveMaterialToBackend,
@@ -39,6 +38,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [operationError, setOperationError] = useState('');
 
   const filtered = useMemo(() => {
     return materials.filter((m) => {
@@ -91,11 +91,12 @@ export function MaterialsPage({ materials = [], setMaterials }) {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    setOperationError('');
     if (!form.name.trim()) return;
 
     const cleanNum = (v) => (v === '' || v === null || v === undefined ? 0 : Number(v) || 0);
     const entry = {
-      id: editingId || `mat_${Date.now()}`,
+      id: editingId || `mat_${crypto.randomUUID()}`,
       category: form.category,
       name: form.name.trim(),
       mixRatio: form.mixRatio.trim(),
@@ -110,18 +111,16 @@ export function MaterialsPage({ materials = [], setMaterials }) {
 
     try {
       const res = await saveMaterialToBackend(entry);
-      const saved = res?.success && res.data ? res.data : entry;
+      if (!res?.success || !res.data) throw new Error('The server did not confirm the material save.');
+      const saved = res.data;
       if (editingId) {
         setMaterials(materials.map((m) => (m.id === editingId ? saved : m)));
       } else {
         setMaterials([...materials, saved]);
       }
-    } catch {
-      if (editingId) {
-        setMaterials(materials.map((m) => (m.id === editingId ? entry : m)));
-      } else {
-        setMaterials([...materials, entry]);
-      }
+    } catch (error) {
+      setOperationError(error.message || 'Could not save the material to the server.');
+      return;
     }
     setShowModal(false);
     setEditingId(null);
@@ -129,31 +128,37 @@ export function MaterialsPage({ materials = [], setMaterials }) {
 
   const handleDelete = async (item) => {
     if (!window.confirm(`Delete "${item.name}" from Materials Master?`)) return;
+    setOperationError('');
     try {
       await deleteMaterialFromBackend(item.id);
-    } catch { /* fallback to local state */ }
-    setMaterials(materials.filter((m) => m.id !== item.id));
+      setMaterials(materials.filter((m) => m.id !== item.id));
+    } catch (error) {
+      setOperationError(error.message || 'Could not delete the material from the server.');
+    }
   };
 
   const handleResetDefaults = async () => {
     if (!window.confirm('Reset Materials Master to Excel (03-11-2026_BRICK_ESTIMATE) defaults?')) return;
+    setOperationError('');
     try {
       const res = await resetMaterialsInBackend();
       if (res?.success && Array.isArray(res.data)) {
         setMaterials(res.data);
         return;
       }
-    } catch { /* fallback */ }
-    setMaterials(DEFAULT_MATERIALS_CATALOG);
+      throw new Error('The server did not confirm the materials reset.');
+    } catch (error) {
+      setOperationError(error.message || 'Could not reset materials on the server.');
+    }
   };
 
   const getCategoryLabel = (catId) =>
     MATERIAL_CATEGORIES.find((c) => c.id === catId)?.label || catId;
 
   return (
-    <div className="space-y-6 text-left">
+    <div className="directory-page materials-page space-y-6 text-left">
       {/* Header */}
-      <div className="p-6 rounded-3xl bg-white border border-[#e2e9e6] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="directory-hero materials-hero p-6 rounded-3xl bg-white border border-[#e2e9e6] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <div className="p-3 bg-[#0f766e] text-white rounded-2xl shadow-sm">
             <Layers className="w-6 h-6" />
@@ -188,6 +193,25 @@ export function MaterialsPage({ materials = [], setMaterials }) {
           </button>
         </div>
       </div>
+
+      <div className="material-category-visual" aria-label="Materials by category">
+        {MATERIAL_CATEGORIES.map((category, index) => {
+          const count = categoryCounts[category.id] || 0;
+          const share = materials.length ? (count / materials.length) * 100 : 0;
+          return (
+            <div className="material-category-item" key={category.id}>
+              <div className="material-category-heading"><span>{category.label}</span><strong>{count}</strong></div>
+              <div className="material-category-track"><span className={`category-tone-${index}`} style={{ width: `${share}%` }} /></div>
+            </div>
+          );
+        })}
+      </div>
+
+      {operationError && (
+        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+          {operationError}
+        </div>
+      )}
 
       {/* Category Filter & Search */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -240,7 +264,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
           </div>
         ) : (
           filtered.map((item) => (
-            <div key={item.id} className="p-4 rounded-2xl bg-white border border-[#e2e9e6] shadow-sm space-y-2.5 text-xs">
+            <div key={item.id} className="material-card p-4 rounded-2xl bg-white border border-[#e2e9e6] shadow-sm space-y-2.5 text-xs">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#eaf6f4] text-[#0f766e] border border-[#cce7e2] mb-1">

@@ -1,27 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
-  Building2,
-  Layers,
-  Maximize2,
-  CheckCircle2,
   MapPin,
   Phone,
   User,
   FileText,
   ArrowUpRight,
+  Check,
   Sliders,
-  Hammer,
-  Grid,
-  Box,
-  Paintbrush,
-  Compass,
   Plus,
   Users,
   FolderGit2,
 } from 'lucide-react';
 import { fetchProjects, fetchClients } from '../api/rmcApi';
 
-export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scrollToModule, updateProjectInfo }) {
+export function ProjectMainDashboard({ data, estimate, rates, activeProject, setActiveTab, updateProjectInfo }) {
   const [isEditingInfo, setIsEditingInfo] = useState(false);
   const [clientName, setClientName] = useState(data.builtup?.clientName || data.projectInfo?.clientName || '');
   const [siteLocation, setSiteLocation] = useState(data.builtup?.siteLocation || data.projectInfo?.siteLocation || '');
@@ -44,24 +36,16 @@ export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scro
   const totalCost = estimate?.grandTotalCost || 0;
   const margin = Number(rates?.contractorMarginPct ?? 12);
   const directCivil = Number(estimate?.totalDirectCost ?? 0);
-  const profitMarkup = totalCost - directCivil;
-  const gfArea = Number(estimate?.gfArea ?? 0);
   const totalBuiltup = Number(estimate?.totalBuiltupArea ?? 0);
-  const ratePerSqft = gfArea > 0 ? totalCost / gfArea : 0;
 
-  const [simMargin, setSimMargin] = useState(margin);
+  const [simMarginState, setSimMarginState] = useState({ source: margin, value: margin });
+  const simMargin = simMarginState.source === margin ? simMarginState.value : margin;
+  const setSimMargin = (value) => setSimMarginState({ source: margin, value });
   const [animatedTotal, setAnimatedTotal] = useState(0);
 
   useEffect(() => {
-    setSimMargin(margin);
-  }, [margin]);
-
-  useEffect(() => {
     const end = totalCost;
-    if (end <= 0) {
-      setAnimatedTotal(0);
-      return;
-    }
+    if (end <= 0) return undefined;
     const duration = 600;
     const startTime = performance.now();
     let rafId;
@@ -88,20 +72,26 @@ export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scro
     setIsEditingInfo(false);
   };
 
-  const plasterTotalSqft = (estimate?.totalCeilingSqft || 0) + (estimate?.netInnerPlasteringSqft || 0) + (estimate?.totalOuterPlasteringSqft || 0);
-  const moduleCards = [
-    { id: 'sec1', num: '01', title: 'Built-Up Area', desc: 'Outer-to-outer floors', val: `${Math.round(totalBuiltup)} Sq.ft`, active: totalBuiltup > 0, icon: Maximize2, color: 'text-emerald-700' },
-    { id: 'sec2', num: '02', title: 'Footings & Columns', desc: `${data.footings?.length || 0} Footing Groups`, val: `${Math.round(estimate?.totalFootingConcreteCft || 0)} CFT`, active: (estimate?.totalFootingConcreteCft || 0) > 0, icon: Box, color: 'text-blue-600' },
-    { id: 'sec3', num: '03', title: 'Plinth Beams', desc: `${Math.round(estimate?.totalPbLength || 0)} RFT Beams`, val: `${Math.round(estimate?.totalPlinthConcreteCft || 0)} CFT`, active: (estimate?.totalPlinthConcreteCft || 0) > 0, icon: Compass, color: 'text-teal-600' },
-    { id: 'sec4', num: '04', title: 'Basement & Filling', desc: 'Flyash & gravel', val: `${Math.round(estimate?.basementGravelCft || 0)} CFT`, active: (estimate?.basementGravelCft || 0) > 0, icon: Grid, color: 'text-purple-600' },
-    { id: 'sec5', num: '05', title: 'Superstructure', desc: 'Chamber Bricks 9" & 4.5"', val: `${Math.round(estimate?.chamberBricksNos || 0).toLocaleString('en-IN')} Nos`, active: (estimate?.chamberBricksNos || 0) > 0, icon: Hammer, color: 'text-amber-600' },
-    { id: 'sec6', num: '06', title: 'Plastering Works', desc: '1:3 Ceiling & 1:6 Walls', val: `${Math.round(plasterTotalSqft)} Sq.ft`, active: plasterTotalSqft > 0, icon: Layers, color: 'text-indigo-600' },
-    { id: 'sec7', num: '07', title: 'Sill, Lintel & Lofts', desc: 'Continuous RCC Bands', val: `${Math.round((estimate?.sillSteelKg || 0) + (estimate?.lintelSteelKg || 0) + (estimate?.loftsSteelKg || 0))} kg`, active: ((estimate?.sillSteelKg || 0) + (estimate?.lintelSteelKg || 0) + (estimate?.loftsSteelKg || 0)) > 0, icon: Building2, color: 'text-cyan-600' },
-    { id: 'sec8', num: '08', title: 'Tiles & Painting', desc: 'Flooring & Finishes', val: `${(estimate?.totalPaintingCost || 0) > 0 || (estimate?.totalTilesCost || 0) > 0 ? 'Active' : 'Pending'}`, active: (estimate?.totalPaintingCost || 0) > 0 || (estimate?.totalTilesCost || 0) > 0, icon: Paintbrush, color: 'text-rose-600' },
-  ];
-
-  const completedCount = moduleCards.filter((m) => m.active).length;
-  const completionPct = Math.round((completedCount / moduleCards.length) * 100);
+  const statusColors = ['#087f72', '#4f86c6', '#ec9f46', '#9a83c7', '#c4ccd5'];
+  const statusCounts = Object.entries(dbProjects.reduce((counts, project) => {
+    const label = project.status || 'Unspecified';
+    counts[label] = (counts[label] || 0) + 1;
+    return counts;
+  }, {})).sort((a, b) => b[1] - a[1]);
+  const portfolioClients = dbClients
+    .map((client) => ({ ...client, portfolioValue: Number(client.total_portfolio_value) || 0 }))
+    .sort((a, b) => b.portfolioValue - a.portfolioValue)
+    .slice(0, 3);
+  const maxClientValue = Math.max(...portfolioClients.map((client) => client.portfolioValue), 1);
+  const attentionProjectsAll = dbProjects.map((project) => {
+    const issues = [];
+    if (!project.client_id || project.client_name === 'Unassigned Client') issues.push('Link a client');
+    if (!project.site_address) issues.push('Add site address');
+    if (!(Number(project.total_builtup_sqft) > 0)) issues.push('Enter floor area');
+    if (!(Number(project.total_cost) > 0)) issues.push('Complete estimate');
+    return { ...project, issues };
+  }).filter((project) => project.issues.length > 0);
+  const attentionProjects = attentionProjectsAll.slice(0, 3);
 
   // Dynamic pill bar chart data from actual phase costs
   const rawPhaseCosts = [
@@ -126,7 +116,6 @@ export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scro
   const portfolioAvgRate = portfolioTotalSqft > 0 ? portfolioTotalValue / portfolioTotalSqft : 0;
 
   const hasActiveEstimate = totalCost > 0;
-  const effectiveTotalCost = hasActiveEstimate ? totalCost : portfolioTotalValue;
   const effectiveDirectCost = hasActiveEstimate ? directCivil : portfolioTotalValue / (1 + margin / 100);
   const effectiveBuiltup = hasActiveEstimate ? totalBuiltup : portfolioTotalSqft;
 
@@ -148,11 +137,12 @@ export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scro
   const displayBars = hasActiveEstimate ? phaseBars : (projectBars.length > 0 ? projectBars : phaseBars);
 
   return (
-    <div className="space-y-6 pt-2 pb-8">
+    <div className="dashboard-page space-y-6 pt-2 pb-8">
       {/* Top Header + Compact Client Chip Row */}
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
+          <div className="dashboard-heading">
+            <span className="dashboard-eyebrow">RMC GROUP · ESTIMATION WORKSPACE</span>
             <h1 className="text-2xl font-black text-slate-900 tracking-tight">
               Business Overview
             </h1>
@@ -252,7 +242,7 @@ export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scro
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div
           onClick={() => setActiveTab && setActiveTab('projects')}
-          className="p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-700 text-white shadow-md cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[124px] sm:min-h-[148px]"
+          className="dashboard-kpi dashboard-kpi-primary p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-700 text-white shadow-md cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[124px] sm:min-h-[148px]"
         >
           <div className="flex items-center justify-between gap-1">
             <span className="text-[11px] sm:text-xs font-semibold text-emerald-100 leading-tight">Total Estimation Value</span>
@@ -273,7 +263,7 @@ export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scro
 
         <div
           onClick={() => setActiveTab && setActiveTab('projects')}
-          className="p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-sm cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[124px] sm:min-h-[148px]"
+          className="dashboard-kpi p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-sm cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[124px] sm:min-h-[148px]"
         >
           <div className="flex items-center justify-between gap-1">
             <span className="text-[11px] sm:text-xs font-semibold text-slate-600 leading-tight">Total Projects</span>
@@ -291,7 +281,7 @@ export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scro
 
         <div
           onClick={() => setActiveTab && setActiveTab('clients')}
-          className="p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-sm cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[124px] sm:min-h-[148px]"
+          className="dashboard-kpi p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-sm cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[124px] sm:min-h-[148px]"
         >
           <div className="flex items-center justify-between gap-1">
             <span className="text-[11px] sm:text-xs font-semibold text-slate-600 leading-tight">Total Clients</span>
@@ -309,7 +299,7 @@ export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scro
 
         <div
           onClick={() => setActiveTab && setActiveTab('boq')}
-          className="p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-sm cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[124px] sm:min-h-[148px]"
+          className="dashboard-kpi p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-sm cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[124px] sm:min-h-[148px]"
         >
           <div className="flex items-center justify-between gap-1">
             <span className="text-[11px] sm:text-xs font-semibold text-slate-600 leading-tight">Active Workspace</span>
@@ -318,7 +308,7 @@ export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scro
             </span>
           </div>
           <div className="text-xl sm:text-3xl font-black text-emerald-700 tracking-tight tabular-nums mt-2" title={`₹ ${Math.round(totalCost).toLocaleString('en-IN')}`}>
-            {formatCompactInr(animatedTotal)}
+            {formatCompactInr(totalCost > 0 ? animatedTotal : 0)}
           </div>
           <div className="text-[10px] sm:text-[11px] text-slate-500 mt-2">
             {totalBuiltup.toLocaleString('en-IN')} Sq.ft • {margin}% Margin
@@ -359,7 +349,7 @@ export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scro
         </div>
       )}
 
-      {/* Row 2: Bento Grid (Analytics Pill Chart + Payment Stepper + Specified Materials) */}
+      {/* Portfolio insights: cost profile, project status, and client concentration */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Phase / Project Analytics Pill Chart */}
         <div className="lg:col-span-5 p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm flex flex-col justify-between">
@@ -390,156 +380,146 @@ export function ProjectMainDashboard({ data, estimate, rates, setActiveTab, scro
           </div>
         </div>
 
-        {/* Payment Milestones Horizontal Stepper */}
-        <div className="lg:col-span-4 p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm flex flex-col justify-between space-y-4">
+        {/* Real project status mix */}
+        <div className="portfolio-insight lg:col-span-4 p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm flex flex-col justify-between space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900">
-              {hasActiveEstimate ? 'Payment Milestones' : 'Pipeline Cashflow Split'}
+              Project Status
             </h3>
-            <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-              4 Stages
+            <span className="text-[11px] font-semibold text-slate-500">
+              Live portfolio
             </span>
           </div>
-          <div className="space-y-2.5">
-            {[
-              { name: 'Advance Token', pct: 10 },
-              { name: 'Plinth Level', pct: 20 },
-              { name: 'Roof Slab', pct: 30 },
-              { name: 'Handover', pct: 40 },
-            ].map((stage) => (
-              <div key={stage.name} className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-slate-700">{stage.name} ({stage.pct}%)</span>
-                  <span className="font-bold text-slate-900 tabular-nums">
-                    {formatCompactInr((effectiveTotalCost * stage.pct) / 100)}
-                  </span>
-                </div>
-                <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-emerald-700"
-                    style={{ width: `${stage.pct * 2.2}%` }}
-                  />
-                </div>
+          <div className="status-chart-wrap">
+            <div className="status-donut" role="img" aria-label={`${dbProjects.length} projects grouped by status`}>
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <circle className="status-donut-track" cx="60" cy="60" r="44" />
+                {statusCounts.reduce((segments, [label, count], index) => {
+                  const circumference = 2 * Math.PI * 44;
+                  const segmentLength = dbProjects.length ? (count / dbProjects.length) * circumference : 0;
+                  const offset = segments.offset;
+                  segments.nodes.push(
+                    <circle
+                      key={label}
+                      className="status-donut-segment"
+                      cx="60"
+                      cy="60"
+                      r="44"
+                      stroke={statusColors[index % statusColors.length]}
+                      strokeDasharray={`${segmentLength} ${circumference - segmentLength}`}
+                      strokeDashoffset={-offset}
+                    />
+                  );
+                  segments.offset += segmentLength;
+                  return segments;
+                }, { nodes: [], offset: 0 }).nodes}
+              </svg>
+              <div className="status-donut-total">
+                <strong>{dbProjects.length}</strong>
+                <span>projects</span>
               </div>
-            ))}
+            </div>
+            <div className="status-legend">
+              {statusCounts.length ? statusCounts.slice(0, 4).map(([label, count], index) => (
+                <div className="status-legend-row" key={label}>
+                  <span className="status-legend-dot" style={{ backgroundColor: statusColors[index % statusColors.length] }} />
+                  <span className="truncate">{label}</span>
+                  <strong>{count}</strong>
+                </div>
+              )) : <p className="text-xs text-slate-500">Project status appears here when estimates are saved.</p>}
+            </div>
           </div>
         </div>
 
-        {/* Specified Materials */}
-        <div className="lg:col-span-3 p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm flex flex-col justify-between space-y-3">
+        {/* Highest value client relationships */}
+        <div className="portfolio-insight lg:col-span-3 p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm flex flex-col justify-between space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900">Materials</h3>
-            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-              BOM
+            <h3 className="text-sm font-bold text-slate-900">Top Clients</h3>
+            <span className="text-[10px] font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full">
+              By estimate value
             </span>
           </div>
-          <div className="space-y-2 text-xs">
-            <div className="flex justify-between py-1 border-b border-slate-100">
-              <span className="text-slate-500">Cement</span>
-              <span className="font-bold text-slate-900 tabular-nums">{Math.round(estimate?.totalCementBags || 0)} Bags</span>
-            </div>
-            <div className="flex justify-between py-1 border-b border-slate-100">
-              <span className="text-slate-500">Steel</span>
-              <span className="font-bold text-slate-900 tabular-nums">{(Number(estimate?.totalSteelTons) || 0).toFixed(2)} MT</span>
-            </div>
-            <div className="flex justify-between py-1 border-b border-slate-100">
-              <span className="text-slate-500">M-Sand</span>
-              <span className="font-bold text-slate-900 tabular-nums">{Math.round(estimate?.totalMsandCft || 0)} CFT</span>
-            </div>
-            <div className="flex justify-between py-1">
-              <span className="text-slate-500">Bricks</span>
-              <span className="font-bold text-slate-900 tabular-nums">{Math.round((estimate?.totalChamberBricksNos || 0) + (estimate?.totalFlyashBricksNos || 0)).toLocaleString('en-IN')} Nos</span>
-            </div>
+          <div className="top-clients-list">
+            {portfolioClients.length ? portfolioClients.map((client, index) => (
+              <div className="top-client" key={client.id}>
+                <div className="top-client-heading">
+                  <span className="top-client-rank">0{index + 1}</span>
+                  <span className="truncate font-semibold text-slate-800">{client.name}</span>
+                  <strong>{formatCompactInr(client.portfolioValue)}</strong>
+                </div>
+                <div className="top-client-track"><span style={{ width: `${client.portfolioValue > 0 ? Math.max(4, (client.portfolioValue / maxClientValue) * 100) : 0}%` }} /></div>
+                <span className="top-client-meta">{client.project_count || 0} linked {Number(client.project_count) === 1 ? 'project' : 'projects'}</span>
+              </div>
+            )) : <p className="text-xs text-slate-500">Client portfolio values appear after estimates are linked to clients.</p>}
           </div>
           <button
-            onClick={() => setActiveTab && setActiveTab('bom')}
+            onClick={() => setActiveTab && setActiveTab('clients')}
             className="w-full py-2 rounded-full bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold transition-colors"
           >
-            View Full BOM
+            Open Client Directory
           </button>
         </div>
       </div>
 
-      {/* Row 3: Module List + Completion Gauge + Dark Emerald Margin Simulator */}
+      {/* Actionable portfolio queue, current estimate snapshot, and margin scenario */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Module Shortcuts List */}
-        <div className="lg:col-span-5 p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm space-y-3">
+        {/* Project records that need follow-up */}
+        <div className="portfolio-insight lg:col-span-5 p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900">Estimation Modules</h3>
-            <span className="text-[11px] font-semibold text-slate-500">
-              {completedCount} of {moduleCards.length} active
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Needs Attention</h3>
+              <p className="text-[11px] text-slate-500 mt-0.5">Projects missing key estimate details</p>
+            </div>
+            <span className="attention-count">
+              {attentionProjectsAll.length}
             </span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {moduleCards.map((m) => {
-              const Icon = m.icon;
-              return (
-                <div
-                  key={m.id}
-                  onClick={() => scrollToModule && scrollToModule(m.id)}
-                  className="p-3 rounded-2xl border border-slate-100 hover:border-emerald-300 bg-slate-50/60 hover:bg-white cursor-pointer transition-all flex items-center justify-between gap-2"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span className={`p-2 rounded-xl bg-white border border-slate-200/80 ${m.color} shrink-0`}>
-                      <Icon className="w-3.5 h-3.5" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-slate-900 truncate">{m.title}</div>
-                      <div className="text-[10px] text-slate-500 truncate tabular-nums">{m.val}</div>
-                    </div>
-                  </div>
-                  <span
-                    className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${
-                      m.active
-                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                        : 'bg-slate-100 text-slate-500'
-                    }`}
-                  >
-                    {m.active ? 'Done' : 'Pending'}
-                  </span>
-                </div>
-              );
-            })}
+          <div className="attention-list">
+            {attentionProjects.length ? attentionProjects.map((project) => (
+              <button className="attention-project" type="button" key={project.id} onClick={() => setActiveTab && setActiveTab('projects')}>
+                <span className="attention-project-icon"><FolderGit2 className="w-4 h-4" /></span>
+                <span className="attention-project-copy">
+                  <strong className="truncate">{project.title}</strong>
+                  <span>{project.issues.slice(0, 2).join(' · ')}</span>
+                </span>
+                <ArrowUpRight className="w-4 h-4 shrink-0 text-slate-400" />
+              </button>
+            )) : (
+              <div className="attention-empty">
+                <span className="attention-check"><Check className="w-4 h-4" /></span>
+                <span>All saved projects have a client, site, area and estimate value.</span>
+              </div>
+            )}
           </div>
+          <button type="button" onClick={() => setActiveTab && setActiveTab('projects')} className="text-xs font-bold text-teal-700 hover:text-teal-900 self-start">
+            Review project portfolio <ArrowUpRight className="inline w-3.5 h-3.5 ml-1" />
+          </button>
         </div>
 
-        {/* Estimate Completion Semi-Circle Gauge (Donezo-style) */}
-        <div className="lg:col-span-3 p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm flex flex-col items-center justify-between text-center">
-          <div className="w-full flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900">Estimate Progress</h3>
-          </div>
-          <div className="relative w-44 h-24 flex items-end justify-center my-2">
-            <svg viewBox="0 0 100 55" className="w-full h-full overflow-visible">
-              <path
-                d="M 10 50 A 40 40 0 0 1 90 50"
-                fill="none"
-                stroke="#e2e8f0"
-                strokeWidth="10"
-                strokeLinecap="round"
-              />
-              <path
-                d="M 10 50 A 40 40 0 0 1 90 50"
-                fill="none"
-                stroke="#065f46"
-                strokeWidth="10"
-                strokeLinecap="round"
-                strokeDasharray="125.6"
-                strokeDashoffset={125.6 - (125.6 * completionPct) / 100}
-              />
-            </svg>
-            <div className="absolute bottom-0 text-center">
-              <div className="text-2xl font-black text-slate-900 tabular-nums">{completionPct}%</div>
-              <div className="text-[10px] font-semibold text-slate-500">Modules Active</div>
+        {/* Current estimate facts, not a guessed progress score */}
+        <div className="portfolio-insight lg:col-span-3 p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm flex flex-col justify-between gap-4">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Active Estimate</h3>
+              <p className="text-[11px] text-slate-500 mt-0.5">Current workspace snapshot</p>
             </div>
-          </div>
-          <div className="flex items-center justify-center gap-4 text-[11px] text-slate-500">
-            <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-800" /> Active ({completedCount})
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-slate-300" /> Pending ({moduleCards.length - completedCount})
+            <span className={`estimate-state ${activeProject ? 'is-saved' : 'is-draft'}`}>
+              <span /> {activeProject ? 'Saved' : 'Draft'}
             </span>
           </div>
+          <div className="estimate-snapshot-value">
+            <span>Estimated total</span>
+            <strong>{formatCompactInr(totalCost)}</strong>
+          </div>
+          <div className="estimate-snapshot-grid">
+            <div><span>Built-up area</span><strong>{Math.round(totalBuiltup).toLocaleString('en-IN')} sq.ft</strong></div>
+            <div><span>Rate / sq.ft</span><strong>₹{Math.round(estimate?.costPerSqft || 0).toLocaleString('en-IN')}</strong></div>
+            <div><span>Client</span><strong className="truncate">{clientName || 'Not linked'}</strong></div>
+            <div><span>Project code</span><strong className="truncate">{activeProject?.project_code || data.builtup?.projectCode || 'Not assigned'}</strong></div>
+          </div>
+          <button type="button" onClick={() => setActiveTab && setActiveTab(activeProject ? 'projects' : 'inputs')} className="w-full py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors">
+            {activeProject ? 'Open saved project' : 'Continue estimate'}
+          </button>
         </div>
 
         {/* Dark Emerald Profit Margin Simulator (Donezo Time-Tracker inspired) */}

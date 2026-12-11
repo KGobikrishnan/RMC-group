@@ -1,22 +1,30 @@
 import { pool } from '../config/db.js';
+import { randomUUID } from 'crypto';
 import { calculateCivilEstimateComplete } from '../utils/calculator.js';
 import { fetchMaterialsCatalogFromDb } from './materialController.js';
+import { sendInternalError } from '../utils/httpErrors.js';
+import { getPagination, paginationMeta } from '../utils/pagination.js';
 
-function findInvalidNumberPath(obj, path = '') {
+function findInvalidNumberPath(obj, path = '', depth = 0, budget = { count: 0 }) {
+  budget.count += 1;
+  if (depth > 24) return `${path} exceeds the supported nesting depth`;
+  if (budget.count > 100000) return 'payload exceeds the supported complexity limit';
   if (typeof obj === 'number') {
     if (!Number.isFinite(obj) || obj < 0) return `${path} (${obj})`;
     return null;
   }
   if (Array.isArray(obj)) {
     for (let i = 0; i < obj.length; i++) {
-      const bad = findInvalidNumberPath(obj[i], `${path}[${i}]`);
+      const bad = findInvalidNumberPath(obj[i], `${path}[${i}]`, depth + 1, budget);
       if (bad) return bad;
     }
     return null;
   }
   if (obj && typeof obj === 'object') {
     for (const [key, val] of Object.entries(obj)) {
-      const bad = findInvalidNumberPath(val, path ? `${path}.${key}` : key);
+      if (key.length > 200) return `${path || 'payload'} contains an excessively long key`;
+      if (typeof val === 'string' && val.length > 20000) return `${path}.${key} exceeds the supported text length`;
+      const bad = findInvalidNumberPath(val, path ? `${path}.${key}` : key, depth + 1, budget);
       if (bad) return bad;
     }
   }
@@ -34,12 +42,20 @@ function validateEstimatePayload(estimateData, scheduleRates) {
   if (badEstimate) return `Invalid negative or non-finite number in ${badEstimate}`;
   const badRates = findInvalidNumberPath(scheduleRates, 'scheduleRates');
   if (badRates) return `Invalid negative or non-finite number in ${badRates}`;
+  for (const [key, value] of Object.entries(scheduleRates)) {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+      return `scheduleRates.${key} must be a finite non-negative number`;
+    }
+  }
   return null;
 }
 
 // GET all projects
 export async function getAllProjects(req, res) {
   try {
+    const pagination = getPagination(req);
+    if (pagination.error) return res.status(400).json({ success: false, error: pagination.error });
+    const countResult = await pool.query('SELECT COUNT(*)::int AS total FROM projects');
     const result = await pool.query(`
       SELECT 
         p.id, 
@@ -63,12 +79,16 @@ export async function getAllProjects(req, res) {
         p.updated_at
       FROM projects p
       LEFT JOIN clients c ON p.client_id = c.id
-      ORDER BY p.updated_at DESC
-    `);
-    res.json({ success: true, data: result.rows });
+      ORDER BY p.updated_at DESC, p.id DESC
+      LIMIT $1 OFFSET $2
+    `, [pagination.limit, pagination.offset]);
+    res.json({
+      success: true,
+      data: result.rows,
+      pagination: paginationMeta(pagination.page, pagination.limit, countResult.rows[0].total),
+    });
   } catch (err) {
-    console.error('Error fetching projects:', err);
-    res.status(500).json({ success: false, error: err.message });
+    sendInternalError(res, 'Error fetching projects', err, 'Unable to load projects.');
   }
 }
 
@@ -94,8 +114,7 @@ export async function getProjectById(req, res) {
 
     res.json({ success: true, data: result.rows[0] });
   } catch (err) {
-    console.error('Error fetching project:', err);
-    res.status(500).json({ success: false, error: err.message });
+    sendInternalError(res, 'Error fetching project', err, 'Unable to load this project.');
   }
 }
 
@@ -118,11 +137,17 @@ export async function saveProject(req, res) {
       scheduleRates
     } = req.body;
 
-    if (!title || !estimateData || !scheduleRates) {
+    if (typeof title !== 'string' || !title.trim() || title.length > 255 || !estimateData || !scheduleRates) {
       return res.status(400).json({ 
         success: false, 
-        error: 'title, estimateData, and scheduleRates are required fields' 
+        error: 'A title of up to 255 characters, estimateData, and scheduleRates are required.'
       });
+    }
+    if (id !== undefined && (typeof id !== 'string' || id.length > 100)) {
+      return res.status(400).json({ success: false, error: 'Project id must be a string of up to 100 characters.' });
+    }
+    if (clientId !== undefined && clientId !== null && (typeof clientId !== 'string' || clientId.length > 100)) {
+      return res.status(400).json({ success: false, error: 'Client id must be a string of up to 100 characters.' });
     }
 
     const validationError = validateEstimatePayload(estimateData, scheduleRates);
@@ -130,7 +155,13 @@ export async function saveProject(req, res) {
       return res.status(400).json({ success: false, error: validationError });
     }
 
-    const projectId = id || `proj_${Date.now()}`;
+    const projectId = id || `proj_${randomUUID()}`;
+    if (clientId) {
+      const clientExists = await pool.query('SELECT 1 FROM clients WHERE id = $1', [clientId]);
+      if (clientExists.rowCount === 0) {
+        return res.status(400).json({ success: false, error: 'Selected client does not exist.' });
+      }
+    }
     
     // Server-side calculation verification using audited calculator engine + DB materials catalog
     const materialsCatalog = await fetchMaterialsCatalogFromDb();
@@ -178,7 +209,7 @@ export async function saveProject(req, res) {
       projectId,
       clientId || null,
       title,
-      projectCode || `RMC-${Date.now().toString().slice(-4)}`,
+      projectCode || `RMC-${randomUUID().slice(0, 8).toUpperCase()}`,
       projectType || 'Residential Villa (Framed RCC)',
       siteAddress || '',
       status || 'In Estimation',
@@ -199,8 +230,7 @@ export async function saveProject(req, res) {
     const result = await pool.query(queryText, values);
     res.json({ success: true, data: result.rows[0] });
   } catch (err) {
-    console.error('Error saving project:', err);
-    res.status(500).json({ success: false, error: err.message });
+    sendInternalError(res, 'Error saving project', err, 'Unable to save project.');
   }
 }
 
@@ -214,8 +244,7 @@ export async function deleteProject(req, res) {
     }
     res.json({ success: true, message: 'Project deleted successfully', id });
   } catch (err) {
-    console.error('Error deleting project:', err);
-    res.status(500).json({ success: false, error: err.message });
+    sendInternalError(res, 'Error deleting project', err, 'Unable to delete project.');
   }
 }
 
@@ -234,8 +263,7 @@ export async function calculateEstimate(req, res) {
     const calculation = calculateCivilEstimateComplete(estimateData, scheduleRates, materialsCatalog);
     res.json({ success: true, data: calculation });
   } catch (err) {
-    console.error('Calculation error:', err);
-    res.status(500).json({ success: false, error: err.message });
+    sendInternalError(res, 'Calculation error', err, 'Unable to calculate this estimate.');
   }
 }
 

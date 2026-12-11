@@ -1,5 +1,5 @@
-import React from 'react';
 import { DEFAULT_MATERIALS_CATALOG } from '../data/materialsData';
+import { format2Dec } from '../utils/formatting';
 import { 
   Building2, 
   Layers, 
@@ -11,10 +11,7 @@ import {
   Box,
   Hammer,
   Paintbrush,
-  CheckCircle2
 } from 'lucide-react';
-
-export const format2Dec = (val) => (Number(val) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function MaterialSelectDropdown({ label, category, value, onChange, materialsCatalog, defaultLabel }) {
   const list = (Array.isArray(materialsCatalog) && materialsCatalog.length > 0 ? materialsCatalog : DEFAULT_MATERIALS_CATALOG)
@@ -2078,8 +2075,15 @@ export function JoineryModule({ joinery, updateJoinery, estimate }) {
     const newItems = [...items];
     newItems[idx] = {
       ...newItems[idx],
-      [field]: field === 'name' || field === 'spec' ? val : (val === '' ? '' : (isNaN(val) ? val : parseFloat(val)))
+      [field]: field === 'name' || field === 'spec' ? val : (val === '' ? '' : (isNaN(val) ? val : parseFloat(val))),
+      ...(newItems[idx].sourceOpeningIds?.length && ['length', 'height', 'nos'].includes(field) ? { isManual: true } : {}),
     };
+    updateJoinery({ items: newItems });
+  };
+
+  const setItemLinkMode = (idx, isManual) => {
+    const newItems = [...items];
+    newItems[idx] = { ...newItems[idx], isManual };
     updateJoinery({ items: newItems });
   };
 
@@ -2091,7 +2095,8 @@ export function JoineryModule({ joinery, updateJoinery, estimate }) {
       height: 0,
       nos: 0,
       rate: 0,
-      spec: 'Fabricated hardwood / aluminium with glazing'
+      spec: 'Fabricated hardwood / aluminium with glazing',
+      isManual: true,
     };
     updateJoinery({ items: [...items, newItem] });
   };
@@ -2115,7 +2120,7 @@ export function JoineryModule({ joinery, updateJoinery, estimate }) {
             </h2>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Kinza teak main door, mahogany room doors, PVC bathroom doors, UPVC windows & safety grills
+            Door and window quantities and sizes link to the opening schedule; edit a row manually when needed.
           </p>
         </div>
         <button
@@ -2144,12 +2149,14 @@ export function JoineryModule({ joinery, updateJoinery, estimate }) {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {items.map((item, idx) => {
-              const l = Number(item.length) || 0;
-              const h = Number(item.height) || 0;
-              const nos = Number(item.nos) || 1;
-              const area = l * h * nos;
+              const calculated = estimate?.itemizedJoinery?.[idx] || item;
+              const isLinked = Array.isArray(item.sourceOpeningIds) && item.sourceOpeningIds.length > 0 && !item.isManual;
+              const l = Number(calculated.length) || 0;
+              const h = Number(calculated.height) || 0;
+              const nos = Number(calculated.nos) || 0;
+              const area = Number(calculated.area) || 0;
               const rate = Number(item.rate) || 0;
-              const cost = area * rate;
+              const cost = Number(calculated.cost) || area * rate;
 
               return (
                 <tr key={item.id || idx} className="hover:bg-slate-50/50:bg-slate-800/30">
@@ -2170,30 +2177,41 @@ export function JoineryModule({ joinery, updateJoinery, estimate }) {
                     />
                   </td>
                   <td className="py-2 px-2">
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={item.length}
-                      onChange={(e) => handleItemChange(idx, 'length', e.target.value)}
-                      className="w-full px-2 py-1 rounded border border-slate-200 bg-white text-xs font-bold text-center focus:ring-1 focus:ring-cyan-500 outline-none"
-                    />
+                    {isLinked && calculated.length === 0 ? (
+                      <span className="text-xs text-slate-400">Mixed</span>
+                    ) : (
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={isLinked ? l : item.length}
+                        disabled={isLinked}
+                        onChange={(e) => handleItemChange(idx, 'length', e.target.value)}
+                        className="w-full px-2 py-1 rounded border border-slate-200 bg-white text-xs font-bold text-center focus:ring-1 focus:ring-cyan-500 outline-none disabled:bg-slate-100 disabled:text-slate-500"
+                      />
+                    )}
                   </td>
                   <td className="py-2 px-2">
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={item.height}
-                      onChange={(e) => handleItemChange(idx, 'height', e.target.value)}
-                      className="w-full px-2 py-1 rounded border border-slate-200 bg-white text-xs font-bold text-center focus:ring-1 focus:ring-cyan-500 outline-none"
-                    />
+                    {isLinked && calculated.height === 0 ? (
+                      <span className="text-xs text-slate-400">Mixed</span>
+                    ) : (
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={isLinked ? h : item.height}
+                        disabled={isLinked}
+                        onChange={(e) => handleItemChange(idx, 'height', e.target.value)}
+                        className="w-full px-2 py-1 rounded border border-slate-200 bg-white text-xs font-bold text-center focus:ring-1 focus:ring-cyan-500 outline-none disabled:bg-slate-100 disabled:text-slate-500"
+                      />
+                    )}
                   </td>
                   <td className="py-2 px-2">
                     <input
                       type="number"
                       step="1"
-                      value={item.nos}
+                      value={isLinked ? nos : item.nos}
+                      disabled={isLinked}
                       onChange={(e) => handleItemChange(idx, 'nos', e.target.value)}
-                      className="w-full px-2 py-1 rounded border border-slate-200 bg-white text-xs font-bold text-center focus:ring-1 focus:ring-cyan-500 outline-none"
+                      className="w-full px-2 py-1 rounded border border-slate-200 bg-white text-xs font-bold text-center focus:ring-1 focus:ring-cyan-500 outline-none disabled:bg-slate-100 disabled:text-slate-500"
                     />
                   </td>
                   <td className="py-2 px-2 text-right font-black text-cyan-600">
@@ -2212,6 +2230,16 @@ export function JoineryModule({ joinery, updateJoinery, estimate }) {
                     ₹ {Math.round(cost).toLocaleString('en-IN')}
                   </td>
                   <td className="py-2 px-2 text-center">
+                    {item.sourceOpeningIds?.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setItemLinkMode(idx, !item.isManual)}
+                        className="text-[10px] font-bold text-cyan-700 hover:underline"
+                        title={isLinked ? 'Use the opening schedule values' : 'Edit this row manually'}
+                      >
+                        {isLinked ? 'Edit' : 'Relink'}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => handleRemoveItem(idx)}
@@ -3000,6 +3028,8 @@ export function OthersModule({ others, updateOthers, estimate }) {
 // =============================================================================
 export function AdditionalWorksModule({ additionalWorks, updateAdditionalWorks, estimate }) {
   const items = Array.isArray(additionalWorks) ? additionalWorks : [];
+  const sump = estimate?.itemizedAdditional?.find((item) => item.id === 'add1');
+  const septic = estimate?.itemizedAdditional?.find((item) => item.id === 'add2');
 
   const handleItemChange = (idx, field, val) => {
     const newItems = [...items];
@@ -3139,15 +3169,15 @@ export function AdditionalWorksModule({ additionalWorks, updateAdditionalWorks, 
       {/* Module 15 Results Strip */}
       <div className="p-3.5 rounded-xl bg-gradient-to-r from-rose-500/10 to-pink-500/10 border border-rose-500/20 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div>
-          <span className="text-slate-500 font-medium">UG Sump (2,500 L): </span>
+          <span className="text-slate-500 font-medium">UG Sump ({format2Dec(sump?.qty)} {sump?.unit || 'Litres'}): </span>
           <span className="font-extrabold text-rose-600">
-            ₹ 30,000.00
+            ₹ {format2Dec(sump?.cost)}
           </span>
         </div>
         <div>
-          <span className="text-slate-500 font-medium">Septic Tank (10,200 L): </span>
+          <span className="text-slate-500 font-medium">Septic Tank ({format2Dec(septic?.qty)} {septic?.unit || 'Litres'}): </span>
           <span className="font-extrabold text-pink-600">
-            ₹ 1,73,400.00
+            ₹ {format2Dec(septic?.cost)}
           </span>
         </div>
         <div className="flex items-center gap-1.5 font-bold">

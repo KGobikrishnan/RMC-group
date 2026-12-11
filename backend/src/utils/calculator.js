@@ -285,11 +285,6 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     return { ...w, length: l, breadth: b, height: h, volumeCft: vol };
   });
 
-  // Parapet Wall (132' x 0.75' x 3')
-  const parapetL = Number(brickwork?.parapet?.length) || 0;
-  const parapetB = Number(brickwork?.parapet?.breadth) || 0;
-  const parapetH = Number(brickwork?.parapet?.height) || 0;
-
   // Openings Deductions
   const rawOpenings = brickwork?.openings || [];
   let totalDeductionsVolumeCft = 0;
@@ -573,19 +568,29 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
   // 10. DOORS & WINDOWS JOINERY (Sheet 7.DOOR & WINDOW & BOQ Items 25-29)
   // -------------------------------------------------------------
   const rawJoinery = Array.isArray(data?.joinery?.items) ? data.joinery.items : [];
+  const openingRows = Array.isArray(brickwork?.openings) ? brickwork.openings : [];
 
   let totalJoineryCost = 0;
   let totalJoineryAreaSqft = 0;
   const itemizedJoinery = rawJoinery.map(j => {
-    const l = Number(j.length) || 0;
-    const h = Number(j.height) || 0;
-    const nos = j.nos !== undefined && j.nos !== null ? Number(j.nos) : 0;
-    const area = l * h * nos;
+    const linkedOpenings = !j.isManual && Array.isArray(j.sourceOpeningIds)
+      ? openingRows.filter((opening) => j.sourceOpeningIds.includes(opening.id))
+      : [];
+    const linkedNos = linkedOpenings.reduce((sum, opening) => sum + (Number(opening.nos) || 0), 0);
+    const area = linkedOpenings.length > 0
+      ? linkedOpenings.reduce((sum, opening) => sum + (Number(opening.width) || 0) * (Number(opening.height) || 0) * (Number(opening.nos) || 0), 0)
+      : (Number(j.length) || 0) * (Number(j.height) || 0) * (Number(j.nos) || 0);
+    const dimensionMatches = linkedOpenings.length > 0 && linkedOpenings.every((opening) =>
+      Number(opening.width) === Number(linkedOpenings[0].width) && Number(opening.height) === Number(linkedOpenings[0].height)
+    );
+    const l = linkedOpenings.length > 0 ? (dimensionMatches ? Number(linkedOpenings[0].width) || 0 : 0) : (Number(j.length) || 0);
+    const h = linkedOpenings.length > 0 ? (dimensionMatches ? Number(linkedOpenings[0].height) || 0 : 0) : (Number(j.height) || 0);
+    const nos = linkedOpenings.length > 0 ? linkedNos : (Number(j.nos) || 0);
     const rate = Number(j.rate) || 0;
     const cost = area * rate;
     totalJoineryCost += cost;
     totalJoineryAreaSqft += area;
-    return { ...j, length: l, height: h, nos, area, rate, cost };
+    return { ...j, length: l, height: h, nos, area, rate, cost, linkedOpeningCount: linkedOpenings.length };
   });
 
   // -------------------------------------------------------------

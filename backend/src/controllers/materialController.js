@@ -1,5 +1,7 @@
 import { pool } from '../config/db.js';
+import { randomUUID } from 'crypto';
 import { DEFAULT_MATERIALS_CATALOG } from '../data/defaultMaterials.js';
+import { sendInternalError } from '../utils/httpErrors.js';
 
 export function mapMaterialRow(row) {
   return {
@@ -25,12 +27,12 @@ export async function fetchMaterialsCatalogFromDb() {
   return result.rows.map(mapMaterialRow);
 }
 
-export async function seedDefaultMaterialsIfEmpty() {
-  const countRes = await pool.query('SELECT COUNT(*)::int AS cnt FROM materials');
+export async function seedDefaultMaterialsIfEmpty(db = pool) {
+  const countRes = await db.query('SELECT COUNT(*)::int AS cnt FROM materials');
   if ((countRes.rows[0]?.cnt || 0) > 0) return;
 
   for (const m of DEFAULT_MATERIALS_CATALOG) {
-    await pool.query(
+    await db.query(
       `INSERT INTO materials (
         id, category, name, mix_ratio, unit,
         cement_bags_per_m3, sand_cft_per_m3, agg_cft_per_m3, nos_per_cft, rate, spec
@@ -59,8 +61,7 @@ export async function getAllMaterials(req, res) {
     const rows = await fetchMaterialsCatalogFromDb();
     res.json({ success: true, data: rows });
   } catch (err) {
-    console.error('Error fetching materials:', err);
-    res.status(500).json({ success: false, error: err.message });
+    sendInternalError(res, 'Error fetching materials', err, 'Unable to load materials.');
   }
 }
 
@@ -80,11 +81,26 @@ export async function saveMaterial(req, res) {
       spec = '',
     } = req.body;
 
-    if (!category || !name || !String(name).trim()) {
+    if (typeof category !== 'string' || !category.trim() || typeof name !== 'string' || !name.trim()) {
       return res.status(400).json({ success: false, error: 'category and name are required' });
     }
+    if (String(category).length > 100 || String(name).length > 255 || String(unit).length > 50 || String(mixRatio).length > 100) {
+      return res.status(400).json({ success: false, error: 'Material text fields exceed their allowed lengths.' });
+    }
+    const numericValues = { cementBagsPerM3, sandCftPerM3, aggCftPerM3, nosPerCft, rate };
+    for (const [field, rawValue] of Object.entries(numericValues)) {
+      const value = typeof rawValue === 'number'
+        ? rawValue
+        : (typeof rawValue === 'string' && rawValue.trim() ? Number(rawValue) : NaN);
+      if (!Number.isFinite(value) || value < 0) {
+        return res.status(400).json({ success: false, error: `${field} must be a finite non-negative number.` });
+      }
+    }
 
-    const matId = id || `mat_${Date.now()}`;
+    if (id !== undefined && (typeof id !== 'string' || id.length > 100)) {
+      return res.status(400).json({ success: false, error: 'Material id must be a string of up to 100 characters.' });
+    }
+    const matId = id || `mat_${randomUUID()}`;
     const result = await pool.query(
       `INSERT INTO materials (
         id, category, name, mix_ratio, unit,
@@ -120,8 +136,7 @@ export async function saveMaterial(req, res) {
 
     res.json({ success: true, data: mapMaterialRow(result.rows[0]) });
   } catch (err) {
-    console.error('Error saving material:', err);
-    res.status(500).json({ success: false, error: err.message });
+    sendInternalError(res, 'Error saving material', err, 'Unable to save material.');
   }
 }
 
@@ -134,20 +149,25 @@ export async function deleteMaterial(req, res) {
     }
     res.json({ success: true, deletedId: id });
   } catch (err) {
-    console.error('Error deleting material:', err);
-    res.status(500).json({ success: false, error: err.message });
+    sendInternalError(res, 'Error deleting material', err, 'Unable to delete material.');
   }
 }
 
 export async function resetMaterials(req, res) {
+  let client;
   try {
-    await pool.query('DELETE FROM materials');
-    await seedDefaultMaterialsIfEmpty();
+    client = await pool.connect();
+    await client.query('BEGIN');
+    await client.query('DELETE FROM materials');
+    await seedDefaultMaterialsIfEmpty(client);
+    await client.query('COMMIT');
     const rows = await fetchMaterialsCatalogFromDb();
     res.json({ success: true, data: rows });
   } catch (err) {
-    console.error('Error resetting materials:', err);
-    res.status(500).json({ success: false, error: err.message });
+    if (client) await client.query('ROLLBACK').catch((rollbackError) => console.error('Material reset rollback failed:', rollbackError));
+    sendInternalError(res, 'Error resetting materials', err, 'Unable to reset materials.');
+  } finally {
+    client?.release();
   }
 }
 

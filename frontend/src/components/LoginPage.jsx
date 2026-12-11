@@ -1,14 +1,11 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { 
-  Building2, 
   Lock, 
   User, 
   ArrowRight, 
   ShieldCheck, 
-  HardHat, 
   Eye, 
   EyeOff, 
-  CheckCircle2, 
   AlertCircle
 } from 'lucide-react';
 import rmcLogo from '../assets/logo-rmc.png';
@@ -37,7 +34,7 @@ export function LoginPage({ onLoginSuccess }) {
       } else {
         setError(data.error || 'Invalid credentials. Please verify your login.');
       }
-    } catch (err) {
+    } catch {
       setError('Unable to connect to RMC server. Check if backend is active.');
     } finally {
       setLoading(false);
@@ -45,7 +42,7 @@ export function LoginPage({ onLoginSuccess }) {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-[#f5f7f6] relative overflow-hidden font-sans p-4">
+    <div className="login-shell min-h-screen w-full flex items-center justify-center bg-[#f5f7f6] relative overflow-hidden font-sans p-4 sm:p-8">
       {/* Dynamic Background Architectural Mesh & Glow */}
       <div className="absolute inset-0 bg-[radial-gradient(#cbd5d1_1px,transparent_1px)] [background-size:24px_24px] opacity-40 pointer-events-none" />
       <div className="absolute -top-40 -right-40 w-96 h-96 bg-teal-600/10 rounded-full blur-3xl pointer-events-none" />
@@ -53,14 +50,14 @@ export function LoginPage({ onLoginSuccess }) {
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-emerald-600/5 rounded-full blur-[120px] pointer-events-none" />
 
       {/* Login Card */}
-      <div className="relative w-full max-w-md bg-white/95 backdrop-blur-xl border border-slate-200 rounded-3xl p-8 shadow-2xl shadow-slate-300/60 z-10">
+      <div className="login-card relative w-full max-w-md bg-white/95 backdrop-blur-xl border border-slate-200 rounded-3xl p-8 shadow-2xl shadow-slate-300/60 z-10">
         {/* Top Logo and Branding */}
         <div className="text-center space-y-3 mb-8">
-          <div className="inline-flex p-3 rounded-2xl bg-gradient-to-tr from-slate-800 to-slate-800/80 border border-slate-700/60 shadow-inner">
+          <div className="inline-flex p-3.5 rounded-[20px] bg-gradient-to-br from-[#102d32] via-[#0c5d58] to-[#0c8274] border border-white/20 shadow-lg shadow-teal-900/20">
             <img 
               src={rmcLogo} 
               alt="RMC Group" 
-              className="h-12 w-auto object-contain drop-shadow"
+              className="h-12 w-auto object-contain drop-shadow-md"
               onError={(e) => {
                 e.target.onerror = null;
                 e.target.style.display = 'none';
@@ -68,7 +65,7 @@ export function LoginPage({ onLoginSuccess }) {
             />
           </div>
           <div>
-            <h1 className="text-2xl font-black tracking-tight text-slate-900 flex items-center justify-center gap-2">
+            <h1 className="text-[27px] font-extrabold tracking-[-0.045em] text-slate-900 flex items-center justify-center gap-2">
               RMC GROUP
               <span className="text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-100">
                 Workspace
@@ -82,7 +79,7 @@ export function LoginPage({ onLoginSuccess }) {
 
         {/* Error Alert */}
         {error && (
-          <div className="mb-5 p-3 rounded-xl bg-red-950/50 border border-red-800 text-red-300 text-xs flex items-center gap-2 animate-shake">
+          <div className="mb-5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -98,8 +95,9 @@ export function LoginPage({ onLoginSuccess }) {
             </label>
             <div className="relative">
               <input 
-                type="text" 
+                type="text"
                 required
+                autoComplete="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Enter username"
@@ -116,8 +114,9 @@ export function LoginPage({ onLoginSuccess }) {
             </label>
             <div className="relative">
               <input 
-                type={showPassword ? 'text' : 'password'} 
+                type={showPassword ? 'text' : 'password'}
                 required
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter password"

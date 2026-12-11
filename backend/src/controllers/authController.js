@@ -1,17 +1,18 @@
 import { pool } from '../config/db.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { getJwtSecret } from '../middleware/authMiddleware.js';
+import { clearLoginAttempts, getJwtSecret } from '../middleware/authMiddleware.js';
 
 // POST /api/auth/login
 export async function login(req, res) {
   try {
     const { username, password } = req.body;
 
-    if (!username || !password) {
+    if (typeof username !== 'string' || !username.trim() || username.length > 100 ||
+        typeof password !== 'string' || password.length === 0 || password.length > 1024) {
       return res.status(400).json({ 
         success: false, 
-        error: 'Username and password are required' 
+        error: 'A username of up to 100 characters and a password of up to 1024 characters are required.'
       });
     }
 
@@ -34,11 +35,13 @@ export async function login(req, res) {
       });
     }
 
+    await clearLoginAttempts(req);
+
     // Generate JWT token
     const token = jwt.sign(
       { id: user.id, username: user.username, role: user.role },
       getJwtSecret(),
-      { expiresIn: '7d' }
+      { expiresIn: process.env.JWT_EXPIRES_IN || '2h' }
     );
 
     res.json({
@@ -54,29 +57,22 @@ export async function login(req, res) {
     });
   } catch (err) {
     console.error('Login error:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Unable to complete login right now.' });
   }
 }
 
 // GET /api/auth/me
 export async function getMe(req, res) {
   try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return res.status(401).json({ success: false, error: 'Unauthorized: No token provided' });
-    }
-
-    const token = authHeader.split(' ')[1];
-    const decoded = jwt.verify(token, getJwtSecret());
-
-    const result = await pool.query('SELECT id, username, full_name, role FROM users WHERE id = $1', [decoded.id]);
+    const result = await pool.query('SELECT id, username, full_name, role FROM users WHERE id = $1', [req.user.id]);
     if (result.rows.length === 0) {
       return res.status(404).json({ success: false, error: 'User not found' });
     }
 
     res.json({ success: true, user: result.rows[0] });
   } catch (err) {
-    return res.status(401).json({ success: false, error: 'Invalid or expired token' });
+    console.error('Current user lookup failed:', err);
+    return res.status(500).json({ success: false, error: 'Unable to load the current user.' });
   }
 }
 

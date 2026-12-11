@@ -1,5 +1,5 @@
 import express from 'express';
-import { requireAuth } from '../middleware/authMiddleware.js';
+import { requireAuth, requireAdmin } from '../middleware/authMiddleware.js';
 import { 
   getAllProjects, 
   getProjectById, 
@@ -15,7 +15,7 @@ router.use(requireAuth);
 router.get('/', getAllProjects);
 router.get('/:id', getProjectById);
 router.post('/save', saveProject);
-router.delete('/:id', deleteProject);
+router.delete('/:id', requireAdmin, deleteProject);
 router.post('/calculate', calculateEstimate);
 
 export default router;

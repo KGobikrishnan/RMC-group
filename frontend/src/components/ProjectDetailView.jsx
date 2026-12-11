@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { groupBoqBySection } from '../utils/boqSections';
 import { BomDetailedTable } from './BomDetailedTable';
 import { loadMaterialsCatalog } from '../data/materialsData';
@@ -6,38 +6,20 @@ import {
   Building2, 
   MapPin, 
   User, 
-  Phone, 
-  Layers, 
   Maximize2, 
   CheckCircle2, 
-  Calendar, 
   ArrowLeft, 
-  Printer, 
   FileText, 
   DollarSign, 
-  Percent, 
-  TrendingUp, 
   Box, 
-  Hammer, 
   Grid, 
   Sliders, 
   ChevronRight,
   ChevronDown,
-  Download,
-  ShieldCheck,
   PackageCheck,
-  Zap,
-  Droplets,
-  Paintbrush,
   ListOrdered,
-  Eye,
-  Check,
   ChevronUp,
-  Sparkles,
   Info,
-  Clock,
-  Compass,
-  FileCheck2
 } from 'lucide-react';
 import { calculateCivilEstimateComplete } from '../utils/calculator';
 import { DEFAULT_RATES } from '../data/initialData';
@@ -45,6 +27,7 @@ import { FoundationQuotationView } from './DeliverablesViews';
 import { saveProjectToBackend } from '../api/rmcApi';
 
 export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProject, materialsCatalog: propMaterialsCatalog, onProjectUpdated }) {
+  const rawEstimateData = project?.estimate_data || project?.estimateData || {};
   const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'sections' | 'boq' | 'materials'
   const [openSections, setOpenSections] = useState({
     'sec-1': true,
@@ -64,13 +47,16 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
     'sec-15': false,
   });
 
-  if (!project) return null;
+  const [bomMatState, setBomMatState] = useState(() => ({
+    projectId: project?.id,
+    selections: rawEstimateData.materialSelections || {},
+  }));
+  const bomMatSel = bomMatState.projectId === project?.id
+    ? bomMatState.selections
+    : (rawEstimateData.materialSelections || {});
+  const setBomMatSel = (selections) => setBomMatState({ projectId: project?.id, selections });
 
-  const rawEstimateData = project.estimate_data || project.estimateData || {};
-  const [bomMatSel, setBomMatSel] = useState(() => rawEstimateData.materialSelections || {});
-  useEffect(() => {
-    setBomMatSel(rawEstimateData.materialSelections || {});
-  }, [project?.id]);
+  if (!project) return null;
 
   const materialsCatalog = Array.isArray(propMaterialsCatalog) && propMaterialsCatalog.length > 0
     ? propMaterialsCatalog

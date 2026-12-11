@@ -5,27 +5,13 @@ import {
   Search, 
   Plus, 
   MapPin, 
-  Calendar, 
-  Layers, 
-  Maximize2, 
-  CheckCircle2, 
-  Clock, 
-  TrendingUp, 
-  Sliders, 
   FileText, 
   ArrowUpRight, 
   Eye, 
   Edit3,
-  BarChart3,
-  HardHat,
-  Building2,
   Trash2,
   Loader2,
-  Database,
-  UserCheck,
   Check,
-  ChevronRight,
-  ArrowRight,
   X
 } from 'lucide-react';
 import { fetchProjects, fetchClients, fetchProjectById, saveProjectToBackend, deleteProjectFromBackend } from '../api/rmcApi';
@@ -50,7 +36,7 @@ import {
   AdditionalWorksModule
 } from './StepperForms';
 
-export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEstimate, appRates, materialsCatalog = [] }) {
+export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, materialsCatalog = [] }) {
   const [projects, setProjects] = useState([]);
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -62,22 +48,6 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
 
   // Selected project for comprehensive single-page details view
   const [viewingProject, setViewingProject] = useState(null);
-  const [loadingDetails, setLoadingDetails] = useState(false);
-
-  // Stepper active tab in full estimation modal: 'meta' | 'substructure' | 'superstructure' | 'finishes' | 'infra'
-  const [activeStepTab, setActiveStepTab] = useState('meta');
-  const estimateSteps = [
-    { id: 'meta', short: 'Project', title: 'Project details', help: 'Add the client and site details first.' },
-    { id: 'substructure', short: 'Foundation', title: 'Foundation & plinth', help: 'Enter floor sizes, footing quantities and plinth beam measurements.' },
-    { id: 'superstructure', short: 'Walls & RCC', title: 'Walls, plaster & concrete', help: 'Add wall lengths, room sizes, openings and lintel or sunshade measurements.' },
-    { id: 'finishes', short: 'Finishes', title: 'Finishes & services', help: 'Fill only the finish and service items included in this project.' },
-    { id: 'infra', short: 'Extra works', title: 'Site & extra works', help: 'Add site infrastructure and optional works, then review the estimate.' },
-  ];
-  const currentStepIndex = estimateSteps.findIndex((step) => step.id === activeStepTab);
-  const setStepByOffset = (offset) => {
-    const next = Math.max(0, Math.min(estimateSteps.length - 1, currentStepIndex + offset));
-    setActiveStepTab(estimateSteps[next].id);
-  };
 
   // New Project State with integrated complete 15-module estimate inputs (Defaults to clean Blank template)
   const [newProject, setNewProject] = useState({
@@ -106,7 +76,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
   // Real-time calculation engine within the modal
   const liveEstimate = useMemo(() => {
     return calculateCivilEstimateComplete(newProject.estimateData, rates, materialsCatalog);
-  }, [newProject.estimateData, rates]);
+  }, [newProject.estimateData, rates, materialsCatalog]);
 
   const [boqModalProject, setBoqModalProject] = useState(null);
   const [boqLoading, setBoqLoading] = useState(false);
@@ -161,7 +131,16 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
   };
 
   useEffect(() => {
-    loadData();
+    let active = true;
+    Promise.all([fetchProjects(), fetchClients()])
+      .then(([resProjects, resClients]) => {
+        if (!active) return;
+        if (resProjects?.success) setProjects(resProjects.data || []);
+        if (resClients?.success) setClients(resClients.data || []);
+      })
+      .catch((err) => console.error('Error fetching data from PostgreSQL:', err))
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
   const handleClientSelectChange = (clientId) => {
@@ -324,12 +303,14 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
     const matchesType = typeFilter === 'ALL' || pType.toLowerCase().includes(typeFilter.toLowerCase());
     return matchesSearch && matchesType;
   });
+  const portfolioEstimateValue = projects.reduce((sum, project) => sum + (Number(project.total_cost) || 0), 0);
+  const portfolioBuiltupArea = projects.reduce((sum, project) => sum + (Number(project.total_builtup_sqft) || 0), 0);
+  const averagePortfolioRate = portfolioBuiltupArea > 0 ? portfolioEstimateValue / portfolioBuiltupArea : 0;
 
   // Handle open project in edit mode inside the full 15-module modal
   const handleEditProject = async (proj, e) => {
     if (e) e.stopPropagation();
     try {
-      setLoadingDetails(true);
       const res = await fetchProjectById(proj.id);
       const fullProj = (res.success && res.data) ? res.data : proj;
 
@@ -351,12 +332,9 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
         completionDate: fullProj.completion_date || '',
         estimateData: loadedEstimateData
       });
-      setActiveStepTab('meta');
       setShowAddModal(true);
     } catch (err) {
       console.error('Error loading project for edit:', err);
-    } finally {
-      setLoadingDetails(false);
     }
   };
 
@@ -374,7 +352,6 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
       completionDate: '',
       estimateData: JSON.parse(JSON.stringify(BLANK_PROJECT_DATA))
     });
-    setActiveStepTab('meta');
     setShowAddModal(true);
   };
 
@@ -472,7 +449,6 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
   // Handle open project details in single clean page view
   const handleViewProjectDetails = async (proj) => {
     try {
-      setLoadingDetails(true);
       // Fetch full project payload with estimate_data & schedule_rates from DB
       const res = await fetchProjectById(proj.id);
       if (res.success && res.data) {
@@ -483,8 +459,6 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
     } catch (err) {
       console.error('Error fetching project full details:', err);
       setViewingProject(proj);
-    } finally {
-      setLoadingDetails(false);
     }
   };
 
@@ -542,9 +516,9 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
   }
 
   return (
-    <div className="space-y-6 text-left">
+    <div className="directory-page projects-page space-y-6 text-left">
       {/* Top Banner */}
-      <div className="p-6 rounded-3xl bg-white text-slate-900 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="directory-hero projects-hero p-6 rounded-3xl bg-white text-slate-900 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="p-2 bg-teal-50 text-teal-700 rounded-xl">
@@ -564,6 +538,12 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
           <Plus className="w-4 h-4" />
           <span>New Project Estimate</span>
         </button>
+      </div>
+
+      <div className="page-metrics-grid">
+        <div className="page-metric-card"><span className="page-metric-icon"><FolderGit2 className="w-4 h-4" /></span><span className="page-metric-label">Saved projects</span><strong>{projects.length}</strong><small>Across all project types</small></div>
+        <div className="page-metric-card"><span className="page-metric-icon is-blue"><ArrowUpRight className="w-4 h-4" /></span><span className="page-metric-label">Portfolio estimate</span><strong>{portfolioEstimateValue >= 10000000 ? `₹${(portfolioEstimateValue / 10000000).toFixed(2)} Cr` : `₹${(portfolioEstimateValue / 100000).toFixed(2)} L`}</strong><small>Combined saved estimate value</small></div>
+        <div className="page-metric-card"><span className="page-metric-icon is-violet"><MapPin className="w-4 h-4" /></span><span className="page-metric-label">Average rate</span><strong>₹{Math.round(averagePortfolioRate).toLocaleString('en-IN')}</strong><small>Per built-up square foot</small></div>
       </div>
 
       {/* Search & Category Filter */}
@@ -637,7 +617,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
             return (
               <div
                 key={p.id}
-                className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-all space-y-4 relative group"
+                className="project-card p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-all space-y-4 relative group"
               >
                 {/* Header Strip */}
                 <div className="flex items-start justify-between gap-3">
@@ -676,7 +656,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, currentEst
                 </div>
 
                 {/* Specs Matrix */}
-                <div className="grid grid-cols-2 gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/40 text-xs">
+                <div className="project-spec-grid grid grid-cols-2 gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/40 text-xs">
                   <div>
                     <span className="text-[10px] text-slate-400 block font-semibold">Built-Up Area</span>
                     <span className="font-black text-slate-800 dark:text-slate-200">

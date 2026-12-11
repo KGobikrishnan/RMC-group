@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+backend/.pgdata/
+backend/.pgsockets/
+backend/postgres.log
+node_modules/
+frontend/dist/
+rmc_backup.sql*
+*.log

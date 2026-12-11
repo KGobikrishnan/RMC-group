@@ -71,6 +71,7 @@ export const BLANK_PROJECT_DATA = {
       { id: 'op4', type: 'UPVC Windows Open', nos: 0, width: 3.0, thickness: 0.75, height: 4.0, deductionCft: 0 },
       { id: 'op5', type: 'Wall Opening Arch', nos: 0, width: 4.0, thickness: 0.75, height: 9.0, deductionCft: 0 },
       { id: 'op6', type: 'Ventilators Open', nos: 0, width: 2.0, thickness: 0.75, height: 1.5, deductionCft: 0 },
+      { id: 'op7', type: 'Pooja Door Open', nos: 0, width: 3.0, thickness: 0.75, height: 7.0, deductionCft: 0 },
     ]
   },
   // 6. Wall & Ceiling Plastering (Inner & Outer)
@@ -126,11 +127,11 @@ export const BLANK_PROJECT_DATA = {
   // 10. Doors & Windows Joinery
   joinery: {
     items: [
-      { id: 'j1', name: 'Main Door (Kinza Teak Wood)', length: 3.25, height: 7, nos: 0, rate: 1071, spec: 'Teak frame & carved panel shutter' },
-      { id: 'j2', name: 'Room & Outer Doors', length: 3.0, height: 7, nos: 0, rate: 428, spec: 'Sal / Mahogany frame with flush door' },
-      { id: 'j3', name: 'Pooja Door (Teak Wood)', length: 3.0, height: 7, nos: 0, rate: 500, spec: 'Teak frame & CNC pooja design shutter' },
-      { id: 'j4', name: 'Bathroom PVC Doors', length: 2.5, height: 7, nos: 0, rate: 142, spec: 'FRP / PVC water-resistant door' },
-      { id: 'j5', name: 'UPVC Windows with Safety MS Grill', length: 3.0, height: 4.2, nos: 0, rate: 600, spec: '3-track UPVC sliding with mosquito mesh & grill' },
+      { id: 'j1', name: 'Main Door (Kinza Teak Wood)', length: 3.25, height: 7, nos: 0, rate: 1071, spec: 'Teak frame & carved panel shutter', sourceOpeningIds: ['op1'], isManual: false },
+      { id: 'j2', name: 'Room & Outer Doors', length: 3.0, height: 7, nos: 0, rate: 428, spec: 'Sal / Mahogany frame with flush door', sourceOpeningIds: ['op2'], isManual: false },
+      { id: 'j3', name: 'Pooja Door (Teak Wood)', length: 3.0, height: 7, nos: 0, rate: 500, spec: 'Teak frame & CNC pooja design shutter', sourceOpeningIds: ['op7'], isManual: false },
+      { id: 'j4', name: 'Bathroom PVC Doors', length: 2.5, height: 7, nos: 0, rate: 142, spec: 'FRP / PVC water-resistant door', sourceOpeningIds: ['op3'], isManual: false },
+      { id: 'j5', name: 'UPVC Windows with Safety MS Grill', length: 3.0, height: 4.2, nos: 0, rate: 600, spec: '3-track UPVC sliding with mosquito mesh & grill', sourceOpeningIds: ['op4', 'op6'], isManual: false },
     ]
   },
   // 11. Roof Slab & Roof Beams Concrete

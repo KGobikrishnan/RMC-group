@@ -1,8 +1,14 @@
 import { pool } from '../config/db.js';
+import { randomUUID } from 'crypto';
+import { sendInternalError } from '../utils/httpErrors.js';
+import { getPagination, paginationMeta } from '../utils/pagination.js';
 
 // GET all clients
 export async function getAllClients(req, res) {
   try {
+    const pagination = getPagination(req);
+    if (pagination.error) return res.status(400).json({ success: false, error: pagination.error });
+    const countResult = await pool.query('SELECT COUNT(*)::int AS total FROM clients');
     const result = await pool.query(`
       SELECT 
         c.*,
@@ -11,12 +17,16 @@ export async function getAllClients(req, res) {
       FROM clients c
       LEFT JOIN projects p ON c.id = p.client_id
       GROUP BY c.id
-      ORDER BY c.created_at DESC
-    `);
-    res.json({ success: true, data: result.rows });
+      ORDER BY c.created_at DESC, c.id DESC
+      LIMIT $1 OFFSET $2
+    `, [pagination.limit, pagination.offset]);
+    res.json({
+      success: true,
+      data: result.rows,
+      pagination: paginationMeta(pagination.page, pagination.limit, countResult.rows[0].total),
+    });
   } catch (err) {
-    console.error('Error fetching clients:', err);
-    res.status(500).json({ success: false, error: err.message });
+    sendInternalError(res, 'Error fetching clients', err, 'Unable to load clients.');
   }
 }
 
@@ -39,11 +49,33 @@ export async function saveClient(req, res) {
       siteAssessment 
     } = req.body;
 
-    if (!name) {
+    if (typeof name !== 'string' || !name.trim() || name.length > 255) {
       return res.status(400).json({ success: false, error: 'Client name is required' });
     }
+    if (address !== undefined && address !== null && (typeof address !== 'string' || address.length > 5000)) {
+      return res.status(400).json({ success: false, error: 'Address must be text of up to 5000 characters.' });
+    }
+    if (id !== undefined && (typeof id !== 'string' || id.length > 100)) {
+      return res.status(400).json({ success: false, error: 'Client id must be a string of up to 100 characters.' });
+    }
+    for (const [field, value, max] of [
+      ['company', company, 255], ['role', role, 255], ['phone', phone, 50], ['altPhone', altPhone, 50],
+      ['email', email, 255], ['location', location, 255], ['city', city, 255], ['status', status, 50],
+    ]) {
+      if (value !== undefined && value !== null && (typeof value !== 'string' || value.length > max)) {
+        return res.status(400).json({ success: false, error: `${field} must be text of up to ${max} characters.` });
+      }
+    }
+    for (const [field, value] of [['basicInfo', basicInfo], ['siteAssessment', siteAssessment]]) {
+      if (value !== undefined && value !== null && (typeof value !== 'object' || Array.isArray(value))) {
+        return res.status(400).json({ success: false, error: `${field} must be a JSON object.` });
+      }
+      if (value && JSON.stringify(value).length > 100000) {
+        return res.status(400).json({ success: false, error: `${field} is too large.` });
+      }
+    }
 
-    const clientId = id || `client_${Date.now()}`;
+    const clientId = id || `client_${randomUUID()}`;
     const queryText = `
       INSERT INTO clients (
         id, name, company, role, phone, alt_phone, email, location, city, status, address, 
@@ -85,8 +117,7 @@ export async function saveClient(req, res) {
 
     res.json({ success: true, data: result.rows[0] });
   } catch (err) {
-    console.error('Error saving client:', err);
-    res.status(500).json({ success: false, error: err.message });
+    sendInternalError(res, 'Error saving client', err, 'Unable to save client.');
   }
 }
 
@@ -100,8 +131,7 @@ export async function deleteClient(req, res) {
     }
     res.json({ success: true, message: 'Client deleted successfully', id });
   } catch (err) {
-    console.error('Error deleting client:', err);
-    res.status(500).json({ success: false, error: err.message });
+    sendInternalError(res, 'Error deleting client', err, 'Unable to delete client.');
   }
 }
 

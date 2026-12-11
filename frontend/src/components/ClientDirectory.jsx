@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   Users, 
   Search, 
@@ -6,18 +6,10 @@ import {
   Phone, 
   Mail, 
   MapPin, 
-  Building, 
-  Calendar, 
-  CheckCircle2, 
-  Clock, 
   ArrowUpRight, 
-  Filter, 
-  Edit3, 
+  FolderGit2,
   Trash2, 
-  Eye,
-  FileText,
-  Loader2,
-  Database
+  Loader2
 } from 'lucide-react';
 import { fetchClients, saveClientToBackend, deleteClientFromBackend } from '../api/rmcApi';
 
@@ -58,7 +50,12 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
   };
 
   useEffect(() => {
-    loadClients();
+    let active = true;
+    fetchClients()
+      .then((res) => { if (active && res?.success) setClients(res.data || []); })
+      .catch((err) => console.error('Error fetching clients from PostgreSQL:', err))
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
   const filteredClients = clients.filter(c => {
@@ -74,6 +71,9 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
     const matchesStatus = statusFilter === 'ALL' || (c.status || 'Active') === statusFilter;
     return matchesSearch && matchesStatus;
   });
+  const activeClientCount = clients.filter((client) => (client.status || 'Active') === 'Active').length;
+  const clientPortfolioValue = clients.reduce((sum, client) => sum + (Number(client.total_portfolio_value) || 0), 0);
+  const linkedProjectCount = clients.reduce((sum, client) => sum + (Number(client.project_count) || 0), 0);
 
   const handleAddClient = async (e) => {
     e.preventDefault();
@@ -130,9 +130,9 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
   };
 
   return (
-    <div className="space-y-6 text-left">
+    <div className="directory-page clients-page space-y-6 text-left">
       {/* Top Banner */}
-      <div className="p-6 rounded-3xl bg-white text-slate-900 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="directory-hero clients-hero p-6 rounded-3xl bg-white text-slate-900 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="p-2 bg-teal-50 text-teal-700 rounded-xl">
@@ -154,6 +154,12 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
         </button>
       </div>
 
+      <div className="page-metrics-grid">
+        <div className="page-metric-card"><span className="page-metric-icon"><Users className="w-4 h-4" /></span><span className="page-metric-label">Client relationships</span><strong>{clients.length}</strong><small>In your client directory</small></div>
+        <div className="page-metric-card"><span className="page-metric-icon is-blue"><ArrowUpRight className="w-4 h-4" /></span><span className="page-metric-label">Active clients</span><strong>{activeClientCount}</strong><small>Currently marked active</small></div>
+        <div className="page-metric-card"><span className="page-metric-icon is-violet"><FolderGit2 className="w-4 h-4" /></span><span className="page-metric-label">Linked portfolio</span><strong>{linkedProjectCount}</strong><small>{clientPortfolioValue >= 10000000 ? `₹${(clientPortfolioValue / 10000000).toFixed(2)} Cr` : `₹${(clientPortfolioValue / 100000).toFixed(2)} L`} in estimates</small></div>
+      </div>
+
       {/* Search & Status Filters */}
       <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row gap-3 items-center justify-between">
         <div className="relative w-full sm:w-96">
@@ -161,6 +167,7 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
           <input
             type="text"
             placeholder="Search by client name, site, phone..."
+            style={{ paddingLeft: '2.5rem' }}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-10 pr-4 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 font-medium outline-none focus:border-blue-500 transition-colors"
@@ -176,7 +183,7 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
               onClick={() => setStatusFilter(st)}
               className={`px-3 py-1.5 rounded-xl transition-all whitespace-nowrap text-[11px] ${
                 statusFilter === st
-                  ? 'bg-blue-600 text-white shadow-sm'
+                  ? 'bg-[#0f766e] text-white shadow-sm'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
             >
@@ -206,7 +213,7 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
           </div>
           <button
             onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow transition-all active:scale-95"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0f766e] hover:bg-[#115e59] text-white text-xs font-bold shadow transition-all active:scale-95"
           >
             <Plus className="w-4 h-4" />
             <span>Add First Client</span>
@@ -220,7 +227,7 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
             return (
               <div
                 key={client.id}
-                className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-all space-y-4 relative group"
+                className="client-card p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-all space-y-4 relative group"
               >
                 {/* Header */}
                 <div className="flex items-start justify-between gap-3">
@@ -299,7 +306,7 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
                         if (onSelectClient) onSelectClient(client);
                         if (setActiveTab) setActiveTab('inputs');
                       }}
-                      className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] shadow-sm transition-all"
+                      className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#0f766e] hover:bg-[#115e59] text-white font-bold text-[11px] shadow-sm transition-all"
                     >
                       <span>Open Calc</span>
                       <ArrowUpRight className="w-3 h-3" />
@@ -440,7 +447,7 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black shadow-md transition-colors disabled:opacity-50"
+                  className="px-5 py-2 rounded-xl bg-[#0f766e] hover:bg-[#115e59] text-white font-black shadow-md transition-colors disabled:opacity-50"
                 >
                   {isSubmitting ? 'Saving to DB...' : 'Save to PostgreSQL'}
                 </button>

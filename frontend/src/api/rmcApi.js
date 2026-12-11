@@ -5,6 +5,22 @@ function getAuthHeaders(extra = {}) {
   return token ? { Authorization: `Bearer ${token}`, ...extra } : { ...extra };
 }
 
+async function parseResponse(res) {
+  let payload;
+  try {
+    payload = await res.json();
+  } catch {
+    throw new Error(`Server returned an invalid response (${res.status}).`);
+  }
+  if (res.status === 401 && !res.url.includes('/auth/login') && typeof window !== 'undefined') {
+    sessionStorage.removeItem('rmc_auth_token');
+    sessionStorage.removeItem('rmc_user');
+    window.location.assign('/login');
+  }
+  if (!res.ok) throw new Error(payload?.error || `Request failed (${res.status}).`);
+  return payload;
+}
+
 // Auth API Calls
 export async function loginUser(username, password) {
   const res = await fetch(`${API_BASE_URL}/auth/login`, {
@@ -12,7 +28,7 @@ export async function loginUser(username, password) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, password }),
   });
-  return await res.json();
+  return parseResponse(res);
 }
 
 export async function fetchCurrentUser(token) {
@@ -21,14 +37,14 @@ export async function fetchCurrentUser(token) {
       'Authorization': `Bearer ${token}` 
     },
   });
-  return await res.json();
+  return parseResponse(res);
 }
 
 // Health Check
 export async function checkBackendHealth() {
   try {
     const res = await fetch(`${API_BASE_URL}/health`);
-    return await res.json();
+    return await parseResponse(res);
   } catch (err) {
     return { status: 'offline', error: err.message };
   }
@@ -36,17 +52,35 @@ export async function checkBackendHealth() {
 
 // Project API Calls
 export async function fetchProjects() {
-  const res = await fetch(`${API_BASE_URL}/projects`, {
+  return fetchAllPages('/projects');
+}
+
+async function fetchAllPages(path) {
+  const pageSize = 100;
+  const first = await parseResponse(await fetch(`${API_BASE_URL}${path}?page=1&limit=${pageSize}`, {
     headers: getAuthHeaders(),
-  });
-  return await res.json();
+  }));
+  const totalPages = first.pagination?.totalPages || 1;
+  const remaining = [];
+  for (let startPage = 2; startPage <= totalPages; startPage += 5) {
+    const endPage = Math.min(startPage + 4, totalPages);
+    const chunk = await Promise.all(Array.from({ length: endPage - startPage + 1 }, (_, index) =>
+      fetch(`${API_BASE_URL}${path}?page=${startPage + index}&limit=${pageSize}`, { headers: getAuthHeaders() })
+        .then(parseResponse)
+    ));
+    remaining.push(...chunk);
+  }
+  return {
+    ...first,
+    data: [first, ...remaining].flatMap((result) => result.data || []),
+  };
 }
 
 export async function fetchProjectById(id) {
   const res = await fetch(`${API_BASE_URL}/projects/${id}`, {
     headers: getAuthHeaders(),
   });
-  return await res.json();
+  return parseResponse(res);
 }
 
 export async function saveProjectToBackend(projectPayload) {
@@ -55,7 +89,7 @@ export async function saveProjectToBackend(projectPayload) {
     headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(projectPayload),
   });
-  return await res.json();
+  return parseResponse(res);
 }
 
 export async function deleteProjectFromBackend(id) {
@@ -63,15 +97,12 @@ export async function deleteProjectFromBackend(id) {
     method: 'DELETE',
     headers: getAuthHeaders(),
   });
-  return await res.json();
+  return parseResponse(res);
 }
 
 // Client API Calls
 export async function fetchClients() {
-  const res = await fetch(`${API_BASE_URL}/clients`, {
-    headers: getAuthHeaders(),
-  });
-  return await res.json();
+  return fetchAllPages('/clients');
 }
 
 export async function saveClientToBackend(clientPayload) {
@@ -80,7 +111,7 @@ export async function saveClientToBackend(clientPayload) {
     headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(clientPayload),
   });
-  return await res.json();
+  return parseResponse(res);
 }
 
 export async function deleteClientFromBackend(id) {
@@ -88,7 +119,7 @@ export async function deleteClientFromBackend(id) {
     method: 'DELETE',
     headers: getAuthHeaders(),
   });
-  return await res.json();
+  return parseResponse(res);
 }
 
 // Materials Catalog API Calls (PostgreSQL)
@@ -96,7 +127,7 @@ export async function fetchMaterials() {
   const res = await fetch(`${API_BASE_URL}/materials`, {
     headers: getAuthHeaders(),
   });
-  return await res.json();
+  return parseResponse(res);
 }
 
 export async function saveMaterialToBackend(materialPayload) {
@@ -105,7 +136,7 @@ export async function saveMaterialToBackend(materialPayload) {
     headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(materialPayload),
   });
-  return await res.json();
+  return parseResponse(res);
 }
 
 export async function deleteMaterialFromBackend(id) {
@@ -113,7 +144,7 @@ export async function deleteMaterialFromBackend(id) {
     method: 'DELETE',
     headers: getAuthHeaders(),
   });
-  return await res.json();
+  return parseResponse(res);
 }
 
 export async function resetMaterialsInBackend() {
@@ -121,6 +152,6 @@ export async function resetMaterialsInBackend() {
     method: 'POST',
     headers: getAuthHeaders(),
   });
-  return await res.json();
+  return parseResponse(res);
 }
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   FileText,
   Search,
@@ -52,7 +52,6 @@ export function QuotationPage({ materialsCatalog = [] }) {
   const [elevationImage, setElevationImage] = useState(null);
 
   useEffect(() => {
-    setLoading(true);
     fetchProjects()
       .then((res) => {
         if (res?.success && Array.isArray(res.data)) {
@@ -74,6 +73,9 @@ export function QuotationPage({ materialsCatalog = [] }) {
         (p.site_address || '').toLowerCase().includes(q)
     );
   }, [projects, search]);
+  const quotationValue = projects.reduce((sum, project) => sum + (Number(project.total_cost) || 0), 0);
+  const quoteArea = projects.reduce((sum, project) => sum + (Number(project.total_builtup_sqft) || 0), 0);
+  const quoteAverageRate = quoteArea > 0 ? quotationValue / quoteArea : 0;
 
   const handleViewProposal = async (proj) => {
     setLoadingProposal(true);
@@ -448,8 +450,8 @@ export function QuotationPage({ materialsCatalog = [] }) {
 
   // Client Estimates List View
   return (
-    <div className="space-y-6 text-left">
-      <div className="p-5 sm:p-6 rounded-3xl bg-white border border-[#e2e9e6] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="directory-page quotations-page space-y-6 text-left">
+      <div className="directory-hero quotations-hero p-5 sm:p-6 rounded-3xl bg-white border border-[#e2e9e6] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <div className="p-3 bg-[#0f766e] text-white rounded-2xl shadow-sm">
             <FileText className="w-6 h-6" />
@@ -475,6 +477,12 @@ export function QuotationPage({ materialsCatalog = [] }) {
         </div>
       </div>
 
+      <div className="page-metrics-grid">
+        <div className="page-metric-card"><span className="page-metric-icon"><FileText className="w-4 h-4" /></span><span className="page-metric-label">Ready to review</span><strong>{projects.length}</strong><small>Saved project estimates</small></div>
+        <div className="page-metric-card"><span className="page-metric-icon is-blue"><Building2 className="w-4 h-4" /></span><span className="page-metric-label">Proposal value</span><strong>{quotationValue >= 10000000 ? `₹${(quotationValue / 10000000).toFixed(2)} Cr` : `₹${(quotationValue / 100000).toFixed(2)} L`}</strong><small>Combined estimate value</small></div>
+        <div className="page-metric-card"><span className="page-metric-icon is-violet"><ArrowLeft className="w-4 h-4 rotate-180" /></span><span className="page-metric-label">Average quote rate</span><strong>₹{Math.round(quoteAverageRate).toLocaleString('en-IN')}</strong><small>Per built-up square foot</small></div>
+      </div>
+
       {loading ? (
         <div className="p-10 text-center text-xs font-bold text-[#667772] bg-white rounded-3xl border border-[#e2e9e6]">
           Loading client estimates from PostgreSQL...
@@ -488,7 +496,7 @@ export function QuotationPage({ materialsCatalog = [] }) {
           {filteredProjects.map((p) => (
             <div
               key={p.id}
-              className="p-5 rounded-3xl bg-white border border-[#e2e9e6] shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4"
+              className="quote-card p-5 rounded-3xl bg-white border border-[#e2e9e6] shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">

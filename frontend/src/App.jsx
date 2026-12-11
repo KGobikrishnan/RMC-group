@@ -1,37 +1,22 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate, Routes, Route, Navigate } from 'react-router-dom';
 import { MaterialsPage } from './components/MaterialsPage';
 import { QuotationPage } from './components/QuotationPage';
 import { loadMaterialsCatalog, saveMaterialsCatalog } from './data/materialsData';
 import { 
-  Building2, 
   Layers, 
-  Maximize2, 
-  FileSpreadsheet, 
-  PieChart, 
   FileText, 
   Sliders, 
   RotateCcw, 
-  Moon, 
-  Sun, 
   HardHat,
   Save,
   Check,
-  Box,
-  Compass,
   Menu,
   X,
-  ChevronRight,
-  TrendingUp,
-  Receipt,
-  Grid,
-  Paintbrush,
-  Hammer,
   Home,
   Users,
   FolderGit2,
   LogOut,
-  Database
 } from 'lucide-react';
 
 import rmcLogo from './assets/logo-rmc.png';
@@ -67,21 +52,42 @@ import {
 import { ProjectMainDashboard } from './components/MainDashboard';
 import { ClientDirectoryPage } from './components/ClientDirectory';
 import { ProjectDirectoryPage } from './components/ProjectDirectory';
-import { saveProjectToBackend, checkBackendHealth, fetchMaterials } from './api/rmcApi';
+import { saveProjectToBackend, checkBackendHealth, fetchMaterials, fetchCurrentUser } from './api/rmcApi';
 
 const STORAGE_KEY_DATA = 'rmc_substructure_audit_v8';
 const STORAGE_KEY_RATES = 'rmc_substructure_rates_v8';
-const STORAGE_KEY_VERSION = 'rmc_dynamic_data_v1';
+const LEGACY_DATA_OWNER_KEY = 'rmc_estimate_owner_v1';
 
-function loadInitialProjectData() {
-  const saved = localStorage.getItem(STORAGE_KEY_DATA);
+const userStorageKey = (key, userId) => `${key}:user:${userId}`;
+
+function loadUserWorkspace(userId) {
+  if (!userId) return null;
+  const owner = localStorage.getItem(LEGACY_DATA_OWNER_KEY);
+  const dataKey = userStorageKey(STORAGE_KEY_DATA, userId);
+  const ratesKey = userStorageKey(STORAGE_KEY_RATES, userId);
+
+  if (!owner) {
+    const legacyData = localStorage.getItem(STORAGE_KEY_DATA);
+    const legacyRates = localStorage.getItem(STORAGE_KEY_RATES);
+    if (legacyData) localStorage.setItem(dataKey, legacyData);
+    if (legacyRates) localStorage.setItem(ratesKey, legacyRates);
+    localStorage.setItem(LEGACY_DATA_OWNER_KEY, String(userId));
+  }
+
+  let data = null;
+  const saved = localStorage.getItem(dataKey);
   if (saved) {
     try {
       const parsed = JSON.parse(saved);
-      if (parsed && typeof parsed === 'object') return parsed;
+      if (parsed && typeof parsed === 'object') data = parsed;
     } catch { /* discard malformed local estimate and start clean */ }
   }
-  return JSON.parse(JSON.stringify(BLANK_PROJECT_DATA));
+  let rates = DEFAULT_RATES;
+  const savedRates = localStorage.getItem(ratesKey);
+  if (savedRates) {
+    try { rates = { ...DEFAULT_RATES, ...JSON.parse(savedRates) }; } catch { /* ignore malformed local rates */ }
+  }
+  return { data: data || JSON.parse(JSON.stringify(BLANK_PROJECT_DATA)), rates };
 }
 
 export default function App() {
@@ -95,10 +101,12 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState(() => {
     const saved = sessionStorage.getItem('rmc_user');
     if (saved) {
-      try { return JSON.parse(saved); } catch (e) { /* ignore */ }
+      try { return JSON.parse(saved); } catch { /* ignore */ }
     }
     return null;
   });
+  const [authReady, setAuthReady] = useState(() => !sessionStorage.getItem('rmc_auth_token'));
+  const [initialWorkspace] = useState(() => loadUserWorkspace(currentUser?.id));
 
   // Backend connection status
   const [backendStatus, setBackendStatus] = useState('checking');
@@ -110,30 +118,50 @@ export default function App() {
   }, []);
 
   // Theme State
-  const [darkMode, setDarkMode] = useState(() => {
+  const [darkMode] = useState(() => {
     return localStorage.getItem('rmc_dark') === 'true' || false;
   });
 
   // Rates State
   const [rates, setRates] = useState(() => {
-    const saved = localStorage.getItem(STORAGE_KEY_RATES);
-    if (saved) {
-      try { return { ...DEFAULT_RATES, ...JSON.parse(saved) }; } catch (e) { /* ignore */ }
-    }
-    return DEFAULT_RATES;
+    return initialWorkspace?.rates || DEFAULT_RATES;
   });
 
   // Project Input Data State
   const [data, setData] = useState(() => {
-    return loadInitialProjectData();
+    return initialWorkspace?.data || JSON.parse(JSON.stringify(BLANK_PROJECT_DATA));
   });
 
   useEffect(() => {
-    if (localStorage.getItem(STORAGE_KEY_VERSION) !== '1') {
-      localStorage.setItem(STORAGE_KEY_VERSION, '1');
-      localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(data));
-    }
-  }, []);
+    if (!authToken) return undefined;
+    let active = true;
+    fetchCurrentUser(authToken)
+      .then((res) => {
+        if (!active || !res?.success || !res.user) return;
+        const user = res.user;
+        const normalizedUser = {
+          id: user.id,
+          username: user.username,
+          fullName: user.fullName || user.full_name || '',
+          role: user.role,
+        };
+        sessionStorage.setItem('rmc_user', JSON.stringify(normalizedUser));
+        setCurrentUser(normalizedUser);
+      })
+      .catch(() => {
+        if (!active) return;
+        sessionStorage.removeItem('rmc_auth_token');
+        sessionStorage.removeItem('rmc_user');
+        setAuthToken(null);
+        setCurrentUser(null);
+        setData(JSON.parse(JSON.stringify(BLANK_PROJECT_DATA)));
+        setRates(DEFAULT_RATES);
+        setAuthReady(true);
+        navigate('/login', { replace: true });
+      })
+      .finally(() => { if (active) setAuthReady(true); });
+    return () => { active = false; };
+  }, [authToken, navigate]);
 
   const [isRateModalOpen, setIsRateModalOpen] = useState(false);
   const [materials, setMaterials] = useState(() => loadMaterialsCatalog());
@@ -244,8 +272,8 @@ export default function App() {
   // Save to LocalStorage + PostgreSQL Backend
   const handleSave = async () => {
     try {
-      localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(data));
-      localStorage.setItem(STORAGE_KEY_RATES, JSON.stringify(rates));
+      localStorage.setItem(userStorageKey(STORAGE_KEY_DATA, currentUser?.id || 'guest'), JSON.stringify(data));
+      localStorage.setItem(userStorageKey(STORAGE_KEY_RATES, currentUser?.id || 'guest'), JSON.stringify(rates));
       
       // Also sync to PostgreSQL database RMC
       const savedProject = await saveProjectToBackend({
@@ -280,7 +308,7 @@ export default function App() {
     if (window.confirm('Clear the active estimate and start a new blank estimate?')) {
       setData(JSON.parse(JSON.stringify(BLANK_PROJECT_DATA)));
       setActiveProject(null);
-      localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(BLANK_PROJECT_DATA));
+      localStorage.setItem(userStorageKey(STORAGE_KEY_DATA, currentUser?.id || 'guest'), JSON.stringify(BLANK_PROJECT_DATA));
     }
   };
 
@@ -292,12 +320,23 @@ export default function App() {
     localStorage.removeItem('rmc_user');
     setAuthToken(null);
     setCurrentUser(null);
+    setData(JSON.parse(JSON.stringify(BLANK_PROJECT_DATA)));
+    setRates(DEFAULT_RATES);
+    setActiveProject(null);
+    setAuthReady(true);
     navigate('/login');
   };
 
   const handleLoginSuccess = (user, token) => {
+    const workspace = loadUserWorkspace(user?.id);
+    if (workspace) {
+      setData(workspace.data);
+      setRates(workspace.rates);
+      setActiveProject(null);
+    }
     setAuthToken(token);
     setCurrentUser(user);
+    setAuthReady(false);
     navigate('/dashboard');
   };
 
@@ -310,16 +349,6 @@ export default function App() {
     { path: '/quotations', label: 'Quotation', icon: FileText },
   ];
 
-  const scrollToModule = (modId) => {
-    navigate('/inputs');
-    setTimeout(() => {
-      const el = document.getElementById(modId);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }, 100);
-  };
-
   // If user is not authenticated and is on /login
   if (!authToken) {
     return (
@@ -330,12 +359,16 @@ export default function App() {
     );
   }
 
+  if (!authReady) {
+    return <div className="min-h-screen grid place-items-center text-sm font-semibold text-slate-500">Checking your session…</div>;
+  }
+
   // When authenticated, render enterprise application shell
   return (
     <div className="app-shell min-h-screen text-slate-800 font-sans flex antialiased selection:bg-teal-200 selection:text-teal-950">
       {/* SIDEBAR NAVIGATION */}
       <aside
-        className={`no-print fixed inset-y-0 left-0 z-50 flex flex-col bg-white border-r border-slate-200 transition-all duration-300 ease-in-out lg:sticky lg:top-0 lg:h-screen ${
+        className={`app-sidebar no-print fixed inset-y-0 left-0 z-50 flex flex-col bg-white border-r border-slate-200 transition-all duration-300 ease-in-out lg:sticky lg:top-0 lg:h-screen ${
           sidebarCollapsed ? 'w-20' : 'w-[260px]'
         } ${mobileSidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'}`}
       >
@@ -410,7 +443,8 @@ export default function App() {
                       setMobileSidebarOpen(false);
                     }}
                     title={item.label}
-                      className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition-all text-left relative ${
+                    aria-current={isActive ? 'page' : undefined}
+                      className={`app-nav-link w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition-all text-left relative ${
                       isActive
                         ? 'bg-teal-50 text-teal-800 font-bold'
                         : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
@@ -474,7 +508,7 @@ export default function App() {
       {/* MAIN VIEWPORT */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen overflow-x-hidden">
         {/* Top Sticky App Header */}
-        <header className="no-print sticky top-0 z-30 bg-white/90 backdrop-blur-xl border-b border-slate-200 h-[64px] sm:h-[76px] px-3 sm:px-8 flex items-center justify-between gap-2">
+        <header className="app-header no-print sticky top-0 z-30 bg-white/90 backdrop-blur-xl border-b border-slate-200 h-[64px] sm:h-[76px] px-3 sm:px-8 flex items-center justify-between gap-2">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileSidebarOpen(true)}
@@ -525,7 +559,7 @@ export default function App() {
         </header>
 
         {/* Dynamic Route Content Area */}
-        <main className="max-w-[1600px] mx-auto px-4 sm:px-6 xl:px-10 py-7 flex-1 w-full">
+        <main className="app-content max-w-[1600px] mx-auto px-4 sm:px-6 xl:px-10 py-7 flex-1 w-full">
           <Routes>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             
@@ -535,6 +569,7 @@ export default function App() {
                 data={data}
                 estimate={estimate}
                 rates={rates}
+                activeProject={activeProject}
                 setActiveTab={(tab) => {
                   const pathMap = {
                     'dashboard_home': '/dashboard',
@@ -549,7 +584,6 @@ export default function App() {
                   };
                   navigate(pathMap[tab] || '/dashboard');
                 }}
-                scrollToModule={scrollToModule}
                 updateProjectInfo={updateProjectInfo}
               />
             } />
@@ -883,7 +917,15 @@ export default function App() {
         <footer className="mt-auto pt-5 pb-24 lg:pb-5 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs text-slate-500 text-center no-print">
           <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
             <div>
-              Built with React & Tailwind CSS • Audited from <span className="font-semibold text-slate-700 dark:text-slate-300">03-11-2026_BRICK_ESTIMATE.xlsm</span>
+              Developed by{' '}
+              <a
+                href="https://navipromotions.in/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-[#0f766e] hover:underline"
+              >
+                Navi Promotions, Theni
+              </a>
             </div>
             <div>
               RMC Group • Structural Engineering Consultancy & PostgreSQL Powered Suite
@@ -895,7 +937,7 @@ export default function App() {
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile Navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] no-print"
+        className="app-mobile-tabs lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] no-print"
       >
         <div className="grid grid-cols-5 h-16">
           {navTabs.map((item) => {
@@ -906,7 +948,8 @@ export default function App() {
                 key={item.path}
                 type="button"
                 onClick={() => navigate(item.path)}
-                className={`flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors ${
+                aria-current={isActive ? 'page' : undefined}
+                className={`app-mobile-tab flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors ${
                   isActive ? 'text-[#0f766e]' : 'text-slate-500 hover:text-slate-800'
                 }`}
               >

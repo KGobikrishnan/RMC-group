@@ -1,5 +1,5 @@
 import express from 'express';
-import { requireAuth } from '../middleware/authMiddleware.js';
+import { requireAuth, requireAdmin } from '../middleware/authMiddleware.js';
 import { 
   getAllClients, 
   saveClient, 
@@ -12,7 +12,7 @@ router.use(requireAuth);
 
 router.get('/', getAllClients);
 router.post('/save', saveClient);
-router.delete('/:id', deleteClient);
+router.delete('/:id', requireAdmin, deleteClient);
 
 export default router;
 

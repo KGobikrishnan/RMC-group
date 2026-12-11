@@ -1,4 +1,3 @@
-import React from 'react';
 import { X, Sliders, RotateCcw, Check, Percent } from 'lucide-react';
 
 export default function RateMasterModal({ isOpen, onClose, rates, setRates, onResetRates }) {

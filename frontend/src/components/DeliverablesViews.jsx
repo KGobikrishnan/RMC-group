@@ -1,23 +1,11 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { groupBoqBySection } from '../utils/boqSections';
 import { BomDetailedTable } from './BomDetailedTable';
 import { 
   Printer, 
-  ShieldCheck, 
-  CheckCircle, 
   AlertCircle, 
-  Percent, 
-  TrendingUp, 
-  Building, 
   FileText, 
-  Check, 
-  XCircle,
-  Award,
-  PhoneCall,
-  MapPin,
-  Mail,
   Sliders,
-  DollarSign
 } from 'lucide-react';
 import rmcLogo from '../assets/logo-rmc.png';
 
@@ -27,7 +15,6 @@ import rmcLogo from '../assets/logo-rmc.png';
 export function ProfitBreakupDashboard({ estimate, rates, updateRates }) {
   const margin = Number(rates.contractorMarginPct ?? 0);
   const gfArea = Number(estimate.gfArea ?? 0);
-  const totalBuiltup = Number(estimate.totalBuiltupArea ?? 0);
 
   // Direct civil work total before markup
   const totalDirectCost = Number(estimate.totalDirectCost ?? 0);
@@ -373,7 +360,7 @@ export function ProfitBreakupDashboard({ estimate, rates, updateRates }) {
   );
 }
 
-export function FoundationDashboard({ estimate, rates }) {
+export function FoundationDashboard({ estimate }) {
   const kpis = [
     { label: 'Foundation Total Estimate', value: `₹ ${Math.round(estimate.grandTotalFoundationCost).toLocaleString('en-IN')}`, sub: `₹ ${Math.round(estimate.costPerSqft).toLocaleString('en-IN')} / sq.ft`, color: 'from-blue-600 to-indigo-600', text: 'text-white' },
     { label: 'Total Built-Up Area', value: `${Math.round(estimate.totalBuiltupArea)} Sq.ft`, sub: `Ground Floor: ${Math.round(estimate.gfArea)} Sq.ft`, color: '', badge: 'Contract Area' },

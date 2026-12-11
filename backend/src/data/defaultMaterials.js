@@ -1,7 +1,5 @@
 // Materials, Concrete Grades, Bricks/Interlock & Mortar Mixes audited from 03-11-2026_BRICK_ESTIMATE_(1).xlsm
 
-export const MATERIALS_STORAGE_KEY = 'rmc_materials_catalog_v1';
-
 export const MATERIAL_CATEGORIES = [
   { id: 'concrete_grade', label: 'Concrete Grades', badge: 'Mix Ratio (C:S:A)' },
   { id: 'cement_brand', label: 'Cement Brands', badge: '50 Kg Bag' },
@@ -338,30 +336,4 @@ export const DEFAULT_MATERIALS_CATALOG = [
     spec: 'Polymer tile adhesive & epoxy for wall dadoing, skirting & granite',
   },
 ];
-
-export function loadMaterialsCatalog() {
-  try {
-    const raw = localStorage.getItem(MATERIALS_STORAGE_KEY);
-    if (!raw) return DEFAULT_MATERIALS_CATALOG;
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed) || parsed.length === 0) return DEFAULT_MATERIALS_CATALOG;
-    // Merge any newly added default cement brands if missing from older saved catalog
-    const hasCementBrand = parsed.some((m) => m.category === 'cement_brand');
-    if (!hasCementBrand) {
-      const defaultBrands = DEFAULT_MATERIALS_CATALOG.filter((m) => m.category === 'cement_brand');
-      return [...parsed, ...defaultBrands];
-    }
-    return parsed;
-  } catch {
-    return DEFAULT_MATERIALS_CATALOG;
-  }
-}
-
-export function saveMaterialsCatalog(list) {
-  try {
-    localStorage.setItem(MATERIALS_STORAGE_KEY, JSON.stringify(list));
-  } catch (err) {
-    console.error('Failed to save materials catalog:', err);
-  }
-}
 
