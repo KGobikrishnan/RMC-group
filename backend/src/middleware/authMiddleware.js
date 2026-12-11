@@ -28,9 +28,11 @@ async function recordLoginAttempt(key) {
 }
 
 export function getJwtSecret() {
-  if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
+  if (process.env.JWT_SECRET && (process.env.NODE_ENV !== 'production' || process.env.JWT_SECRET.length >= 32)) {
+    return process.env.JWT_SECRET;
+  }
   if (process.env.NODE_ENV === 'production') {
-    throw new Error('JWT_SECRET environment variable must be set in production');
+    throw new Error('JWT_SECRET must contain at least 32 characters in production.');
   }
   return 'rmc_dev_only_jwt_secret_change_in_prod';
 }

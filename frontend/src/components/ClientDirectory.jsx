@@ -20,6 +20,7 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [showAddModal, setShowAddModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [operationError, setOperationError] = useState('');
 
   const [newClient, setNewClient] = useState({
     name: '',
@@ -43,6 +44,7 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
         setClients(res.data || []);
       }
     } catch (err) {
+      setOperationError(err.message || 'Could not load clients.');
       console.error('Error fetching clients from PostgreSQL:', err);
     } finally {
       setLoading(false);
@@ -53,7 +55,10 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
     let active = true;
     fetchClients()
       .then((res) => { if (active && res?.success) setClients(res.data || []); })
-      .catch((err) => console.error('Error fetching clients from PostgreSQL:', err))
+      .catch((err) => {
+        if (active) setOperationError(err.message || 'Could not load clients.');
+        console.error('Error fetching clients from PostgreSQL:', err);
+      })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
@@ -74,9 +79,11 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
   const activeClientCount = clients.filter((client) => (client.status || 'Active') === 'Active').length;
   const clientPortfolioValue = clients.reduce((sum, client) => sum + (Number(client.total_portfolio_value) || 0), 0);
   const linkedProjectCount = clients.reduce((sum, client) => sum + (Number(client.project_count) || 0), 0);
+  const maxClientProjects = Math.max(...clients.map((client) => Number(client.project_count) || 0), 1);
 
   const handleAddClient = async (e) => {
     e.preventDefault();
+    setOperationError('');
     if (!newClient.name || !newClient.phone) return;
     try {
       setIsSubmitting(true);
@@ -93,7 +100,7 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
         address: newClient.address
       };
       const res = await saveClientToBackend(payload);
-      if (res.success) {
+      if (res?.success) {
         await loadClients();
         setShowAddModal(false);
         setNewClient({
@@ -108,8 +115,9 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
           status: 'Active',
           address: ''
         });
-      }
+      } else throw new Error('The server did not confirm the client save.');
     } catch (err) {
+      setOperationError(err.message || 'Could not save this client.');
       console.error('Failed to save client to PostgreSQL:', err);
     } finally {
       setIsSubmitting(false);
@@ -119,12 +127,14 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
   const handleDeleteClient = async (id, e) => {
     e.stopPropagation();
     if (!window.confirm('Delete this client record from database?')) return;
+    setOperationError('');
     try {
       const res = await deleteClientFromBackend(id);
       if (res.success) {
         setClients(clients.filter(c => c.id !== id));
-      }
+      } else throw new Error('The server did not confirm the client deletion.');
     } catch (err) {
+      setOperationError(err.message || 'Could not delete this client.');
       console.error('Failed to delete client:', err);
     }
   };
@@ -153,6 +163,12 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
           <span>Add New Client</span>
         </button>
       </div>
+
+      {operationError && (
+        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+          {operationError}
+        </div>
+      )}
 
       <div className="page-metrics-grid">
         <div className="page-metric-card"><span className="page-metric-icon"><Users className="w-4 h-4" /></span><span className="page-metric-label">Client relationships</span><strong>{clients.length}</strong><small>In your client directory</small></div>
@@ -255,12 +271,18 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
                     )}
                   </div>
 
-                  <div className="text-right shrink-0">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block">Total Contract</span>
-                    <span className="text-base font-black text-blue-600 dark:text-blue-400">
-                      ₹ {contractVal > 0 ? contractVal.toLocaleString('en-IN') : '0'}
-                    </span>
+                  <div className="client-value-viz" aria-label={`${client.project_count || 0} linked projects`}>
+                    <div className="client-value-ring" style={{ '--ring-value': `${Math.max(0, Math.min(100, ((Number(client.project_count) || 0) / maxClientProjects) * 100))}%` }}>
+                      <span>{client.project_count || 0}</span>
+                    </div>
+                    <span className="client-value-label">Projects</span>
                   </div>
+                </div>
+
+                <div className="client-portfolio-viz">
+                  <div className="client-portfolio-heading"><span>Total contract value</span><strong>₹ {contractVal > 0 ? contractVal.toLocaleString('en-IN') : '0'}</strong></div>
+                  <div className="project-value-track"><span style={{ width: `${Math.max(0, Math.min(100, (contractVal / (clientPortfolioValue || 1)) * 100))}%` }} /></div>
+                  <div className="project-value-axis"><span>Client portfolio</span><span>{clientPortfolioValue > 0 ? `${((contractVal / clientPortfolioValue) * 100).toFixed(1)}% of total` : 'No linked value'}</span></div>
                 </div>
 
                 {/* Contact Information */}
@@ -340,6 +362,12 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
                 ✕
               </button>
             </div>
+
+            {operationError && (
+              <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+                {operationError}
+              </div>
+            )}
 
             <form onSubmit={handleAddClient} className="space-y-3 text-xs">
               <div>

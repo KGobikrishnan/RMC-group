@@ -50,6 +50,7 @@ export function QuotationPage({ materialsCatalog = [] }) {
   const [selectedProject, setSelectedProject] = useState(null);
   const [loadingProposal, setLoadingProposal] = useState(false);
   const [elevationImage, setElevationImage] = useState(null);
+  const [proposalError, setProposalError] = useState('');
 
   useEffect(() => {
     fetchProjects()
@@ -78,16 +79,25 @@ export function QuotationPage({ materialsCatalog = [] }) {
   const quoteAverageRate = quoteArea > 0 ? quotationValue / quoteArea : 0;
 
   const handleViewProposal = async (proj) => {
+    setProposalError('');
     setLoadingProposal(true);
     try {
       const res = await fetchProjectById(proj.id);
-      if (res?.success && res.data) {
-        setSelectedProject(res.data);
-      } else {
-        setSelectedProject(proj);
+      const project = res?.success && res.data ? res.data : null;
+      const rawEstimate = project?.estimate_data || project?.estimateData;
+      const rawRates = project?.schedule_rates || project?.scheduleRates;
+      if (!project || !rawEstimate) throw new Error('Could not load the complete estimate. Please retry before creating a proposal.');
+      const estimateData = typeof rawEstimate === 'string' ? JSON.parse(rawEstimate) : rawEstimate;
+      const scheduleRates = typeof rawRates === 'string' ? JSON.parse(rawRates) : (rawRates || {});
+      if (!estimateData || typeof estimateData !== 'object' || Array.isArray(estimateData) ||
+          !scheduleRates || typeof scheduleRates !== 'object' || Array.isArray(scheduleRates)) {
+        throw new Error('This project contains invalid estimate data and cannot be quoted.');
       }
-    } catch {
-      setSelectedProject(proj);
+      setSelectedProject({ ...project, estimate_data: estimateData, schedule_rates: scheduleRates });
+    } catch (error) {
+      setProposalError(error instanceof SyntaxError
+        ? 'This project contains malformed estimate data and cannot be quoted.'
+        : (error.message || 'Could not load the complete estimate. Please retry.'));
     } finally {
       setLoadingProposal(false);
     }
@@ -135,7 +145,7 @@ export function QuotationPage({ materialsCatalog = [] }) {
         <div className="no-print p-3.5 sm:p-4 rounded-2xl bg-white border border-[#e2e9e6] shadow-sm flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
-            onClick={() => setSelectedProject(null)}
+            onClick={() => { setSelectedProject(null); setProposalError(''); }}
             className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#f1f5f3] hover:bg-[#e2e9e6] text-[#17211f] text-xs font-bold transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -493,7 +503,10 @@ export function QuotationPage({ materialsCatalog = [] }) {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filteredProjects.map((p) => (
+          {filteredProjects.map((p) => {
+            const projectQuote = Number(p.total_cost) || 0;
+            const quoteShare = quotationValue > 0 ? (projectQuote / quotationValue) * 100 : 0;
+            return (
             <div
               key={p.id}
               className="quote-card p-5 rounded-3xl bg-white border border-[#e2e9e6] shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4"
@@ -513,10 +526,15 @@ export function QuotationPage({ materialsCatalog = [] }) {
                 </div>
                 <div className="text-right shrink-0">
                   <span className="text-[10px] font-bold text-[#667772] uppercase block">Total Quote</span>
-                  <span className="text-lg font-black font-mono text-[#0f766e]">
-                    ₹ {Math.round(Number(p.total_cost) || 0).toLocaleString('en-IN')}
+                    <span className="text-lg font-black font-mono text-[#0f766e]">
+                      ₹ {Math.round(projectQuote).toLocaleString('en-IN')}
                   </span>
                 </div>
+              </div>
+
+              <div className="quote-value-viz">
+                <div className="quote-value-heading"><span>Proposal share</span><strong>{quoteShare.toFixed(1)}%</strong></div>
+                <div className="project-value-track"><span style={{ width: `${Math.max(0, Math.min(100, quoteShare))}%` }} /></div>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#f1f5f3] text-xs">
@@ -544,7 +562,13 @@ export function QuotationPage({ materialsCatalog = [] }) {
                 </button>
               </div>
             </div>
-          ))}
+            );
+          })}
+        </div>
+      )}
+      {proposalError && (
+        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+          {proposalError}
         </div>
       )}
     </div>

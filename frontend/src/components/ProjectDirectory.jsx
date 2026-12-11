@@ -45,6 +45,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
   const [showAddModal, setShowAddModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingProjectId, setEditingProjectId] = useState(null);
+  const [operationError, setOperationError] = useState('');
 
   // Selected project for comprehensive single-page details view
   const [viewingProject, setViewingProject] = useState(null);
@@ -83,6 +84,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
 
   const handleOpenBoqModal = async (proj, e) => {
     if (e) e.stopPropagation();
+    setOperationError('');
     setBoqLoading(true);
     try {
       const res = await fetchProjectById(proj.id);
@@ -101,8 +103,9 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
           rates: mergedRates,
           calc,
         });
-      }
+      } else throw new Error('Could not load the full project estimate for the BOQ.');
     } catch (err) {
+      setOperationError(err.message || 'Could not load this project BOQ.');
       console.error('Error loading BOQ for project:', err);
     } finally {
       setBoqLoading(false);
@@ -124,6 +127,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
         setClients(resClients.data || []);
       }
     } catch (err) {
+      setOperationError(err.message || 'Could not load project and client data.');
       console.error('Error fetching data from PostgreSQL:', err);
     } finally {
       setLoading(false);
@@ -138,7 +142,10 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
         if (resProjects?.success) setProjects(resProjects.data || []);
         if (resClients?.success) setClients(resClients.data || []);
       })
-      .catch((err) => console.error('Error fetching data from PostgreSQL:', err))
+      .catch((err) => {
+        if (active) setOperationError(err.message || 'Could not load projects and clients.');
+        console.error('Error fetching data from PostgreSQL:', err);
+      })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
@@ -306,17 +313,21 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
   const portfolioEstimateValue = projects.reduce((sum, project) => sum + (Number(project.total_cost) || 0), 0);
   const portfolioBuiltupArea = projects.reduce((sum, project) => sum + (Number(project.total_builtup_sqft) || 0), 0);
   const averagePortfolioRate = portfolioBuiltupArea > 0 ? portfolioEstimateValue / portfolioBuiltupArea : 0;
+  const maxProjectValue = Math.max(...projects.map((project) => Number(project.total_cost) || 0), 1);
 
   // Handle open project in edit mode inside the full 15-module modal
   const handleEditProject = async (proj, e) => {
     if (e) e.stopPropagation();
+    setOperationError('');
     try {
       const res = await fetchProjectById(proj.id);
-      const fullProj = (res.success && res.data) ? res.data : proj;
+      const fullProj = res?.success && res.data ? res.data : null;
+      if (!fullProj) throw new Error('Could not load the full project estimate for editing.');
 
       const loadedEstimateData = fullProj.estimate_data 
         ? (typeof fullProj.estimate_data === 'string' ? JSON.parse(fullProj.estimate_data) : fullProj.estimate_data)
-        : JSON.parse(JSON.stringify(BLANK_PROJECT_DATA));
+        : null;
+      if (!loadedEstimateData || typeof loadedEstimateData !== 'object') throw new Error('This project has no valid saved estimate to edit.');
 
       setEditingProjectId(fullProj.id);
       setNewProject({
@@ -334,6 +345,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
       });
       setShowAddModal(true);
     } catch (err) {
+      setOperationError(err.message || 'Could not load this project for editing.');
       console.error('Error loading project for edit:', err);
     }
   };
@@ -357,6 +369,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
 
   const handleAddProject = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
+    setOperationError('');
     if (!newProject.title) {
       alert('Please enter a Project Title');
       return;
@@ -390,7 +403,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
 
       const isEditing = Boolean(editingProjectId);
       const res = await saveProjectToBackend(payload);
-      if (res.success) {
+      if (res?.success && res.data) {
         await loadData();
         setShowAddModal(false);
         setEditingProjectId(null);
@@ -425,8 +438,9 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
           completionDate: '',
           estimateData: JSON.parse(JSON.stringify(BLANK_PROJECT_DATA))
         });
-      }
+      } else throw new Error('The server did not confirm the project save.');
     } catch (err) {
+      setOperationError(err.message || 'Could not save the project.');
       console.error('Failed to save project:', err);
     } finally {
       setIsSubmitting(false);
@@ -436,38 +450,41 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
   const handleDeleteProject = async (id, e) => {
     e.stopPropagation();
     if (!window.confirm('Delete this project from database?')) return;
+    setOperationError('');
     try {
       const res = await deleteProjectFromBackend(id);
       if (res.success) {
         setProjects(projects.filter(p => p.id !== id));
-      }
+      } else throw new Error('The server did not confirm the project deletion.');
     } catch (err) {
+      setOperationError(err.message || 'Could not delete the project.');
       console.error('Failed to delete project:', err);
     }
   };
 
   // Handle open project details in single clean page view
   const handleViewProjectDetails = async (proj) => {
+    setOperationError('');
     try {
       // Fetch full project payload with estimate_data & schedule_rates from DB
       const res = await fetchProjectById(proj.id);
-      if (res.success && res.data) {
-        setViewingProject(res.data);
-      } else {
-        setViewingProject(proj);
-      }
+      if (!res?.success || !res.data) throw new Error('Could not load complete project details.');
+      setViewingProject(res.data);
     } catch (err) {
+      setOperationError(err.message || 'Could not load project details.');
       console.error('Error fetching project full details:', err);
-      setViewingProject(proj);
     }
   };
 
   const handleSelectProjectForQuotation = async (project) => {
+    setOperationError('');
     try {
       const result = await fetchProjectById(project.id);
-      const fullProject = result.success && result.data ? result.data : project;
+      const fullProject = result?.success && result.data ? result.data : null;
+      if (!fullProject) throw new Error('Could not load the full estimate for the quotation.');
       const rawEstimate = fullProject.estimate_data || fullProject.estimateData;
       const estimateData = typeof rawEstimate === 'string' ? JSON.parse(rawEstimate) : rawEstimate;
+      if (!estimateData || typeof estimateData !== 'object') throw new Error('This project has no valid saved estimate for a quotation.');
       onSelectProject?.({
         id: fullProject.id,
         title: fullProject.title,
@@ -481,6 +498,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
       });
       setActiveTab?.('quotation');
     } catch (err) {
+      setOperationError(err.message || 'Could not load this estimate for a quotation.');
       console.error('Could not load project for quotation:', err);
     }
   };
@@ -539,6 +557,12 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
           <span>New Project Estimate</span>
         </button>
       </div>
+
+      {operationError && (
+        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+          {operationError}
+        </div>
+      )}
 
       <div className="page-metrics-grid">
         <div className="page-metric-card"><span className="page-metric-icon"><FolderGit2 className="w-4 h-4" /></span><span className="page-metric-label">Saved projects</span><strong>{projects.length}</strong><small>Across all project types</small></div>
@@ -653,6 +677,15 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
                       ₹ {Math.round(rateSqft).toLocaleString('en-IN')} / sq.ft
                     </span>
                   </div>
+                </div>
+
+                <div className="project-value-viz" aria-label={`${Math.round((totalCost / (portfolioEstimateValue || 1)) * 100)} percent of saved estimate value`}>
+                  <div className="project-value-viz-head">
+                    <span>Estimate size</span>
+                    <strong>{portfolioEstimateValue > 0 ? `${((totalCost / portfolioEstimateValue) * 100).toFixed(1)}% of portfolio` : 'No value yet'}</strong>
+                  </div>
+                  <div className="project-value-track"><span style={{ width: `${Math.max(0, Math.min(100, (totalCost / maxProjectValue) * 100))}%` }} /></div>
+                  <div className="project-value-axis"><span>Saved estimate</span><span>Relative project value</span></div>
                 </div>
 
                 {/* Specs Matrix */}
@@ -791,6 +824,11 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
 
             {/* Modal Body with Scroll (Single-page full estimate) */}
             <div className="p-2.5 sm:p-6 overflow-y-auto overflow-x-hidden flex-1 space-y-4 sm:space-y-6 bg-[#f5f7f6]">
+              {operationError && (
+                <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+                  {operationError}
+                </div>
+              )}
               {/* Project Metadata & Client Linking */}
               <div className="p-5 rounded-2xl bg-white border border-[#e2e9e6] shadow-sm space-y-4">
                 <div className="p-4 rounded-2xl bg-blue-50/50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/60">

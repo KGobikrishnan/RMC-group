@@ -1,6 +1,15 @@
 import { useEffect } from 'react';
 
-const SELECTOR = '.app-shell main .rounded-2xl, .app-shell main .rounded-3xl, .app-shell main [data-reveal]';
+const SELECTOR = [
+  '.app-shell main [data-reveal]',
+  '.app-shell main .directory-hero',
+  '.app-shell main .page-metric-card',
+  '.app-shell main .project-card',
+  '.app-shell main .client-card',
+  '.app-shell main .quote-card',
+  '.app-shell main .material-card',
+  '.app-shell main .portfolio-insight',
+].join(', ');
 
 /**
  * Automatically reveals cards and sections smoothly as the user scrolls on any route.

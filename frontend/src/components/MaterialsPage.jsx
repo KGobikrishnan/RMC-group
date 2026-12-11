@@ -60,6 +60,20 @@ export function MaterialsPage({ materials = [], setMaterials }) {
     }
     return counts;
   }, [materials]);
+  const categoryDonut = useMemo(() => {
+    const colors = ['#087f72', '#4d84bd', '#d89738', '#8568b1', '#547e96'];
+    const distribution = MATERIAL_CATEGORIES.reduce((result, category, index) => {
+      const share = materials.length ? ((categoryCounts[category.id] || 0) / materials.length) * 100 : 0;
+      const stop = share > 0 ? `${colors[index % colors.length]} ${result.cursor}% ${result.cursor + share}%` : null;
+      return {
+        cursor: result.cursor + share,
+        stops: stop ? [...result.stops, stop] : result.stops,
+      };
+    }, { cursor: 0, stops: [] });
+    return distribution.stops.length
+      ? `conic-gradient(${distribution.stops.join(', ')})`
+      : 'conic-gradient(#e9efed 0% 100%)';
+  }, [categoryCounts, materials.length]);
 
   const openAdd = () => {
     setEditingId(null);
@@ -194,7 +208,14 @@ export function MaterialsPage({ materials = [], setMaterials }) {
         </div>
       </div>
 
-      <div className="material-category-visual" aria-label="Materials by category">
+      <div className="materials-insight-panel" aria-label="Materials category distribution">
+        <div className="materials-donut-wrap">
+          <div className="materials-donut" role="img" aria-label={`${materials.length} materials across ${MATERIAL_CATEGORIES.filter((category) => (categoryCounts[category.id] || 0) > 0).length} categories`} style={{ background: categoryDonut }}>
+            <div><strong>{materials.length}</strong><span>materials</span></div>
+          </div>
+          <div className="materials-donut-copy"><span>Materials mix</span><strong>Catalog overview</strong><small>Distribution across your saved categories</small></div>
+        </div>
+        <div className="material-category-visual">
         {MATERIAL_CATEGORIES.map((category, index) => {
           const count = categoryCounts[category.id] || 0;
           const share = materials.length ? (count / materials.length) * 100 : 0;
@@ -205,6 +226,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
             </div>
           );
         })}
+        </div>
       </div>
 
       {operationError && (

@@ -37,8 +37,8 @@ export function LoginPage({ onLoginSuccess }) {
       } else {
         setError(data.error || 'Invalid credentials. Please verify your login.');
       }
-    } catch {
-      setError('Unable to connect to RMC server. Check if backend is active.');
+    } catch (error) {
+      setError(error.message || 'Unable to connect to RMC server. Check if backend is active.');
     } finally {
       setLoading(false);
     }

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useLayoutEffect, useMemo } from 'react';
 import { useLocation, useNavigate, Routes, Route, Navigate } from 'react-router-dom';
 import { MaterialsPage } from './components/MaterialsPage';
 import { QuotationPage } from './components/QuotationPage';
@@ -18,6 +18,8 @@ import {
   Users,
   FolderGit2,
   LogOut,
+  Moon,
+  Sun,
 } from 'lucide-react';
 
 import rmcLogo from './assets/logo-rmc.png';
@@ -96,6 +98,10 @@ export default function App() {
   const navigate = useNavigate();
   useScrollReveal(location.pathname);
 
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
+
   // Authentication State (Session-only by default so refresh/new window lands on Login first)
   const [authToken, setAuthToken] = useState(() => {
     return sessionStorage.getItem('rmc_auth_token') || null;
@@ -120,7 +126,7 @@ export default function App() {
   }, []);
 
   // Theme State
-  const [darkMode] = useState(() => {
+  const [darkMode, setDarkMode] = useState(() => {
     return localStorage.getItem('rmc_dark') === 'true' || false;
   });
 
@@ -186,7 +192,7 @@ export default function App() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   // Sync dark mode class
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (darkMode) {
       document.documentElement.classList.add('dark');
     } else {
@@ -530,6 +536,18 @@ export default function App() {
           {/* Action Buttons */}
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setDarkMode((value) => !value)}
+                className="theme-toggle-btn inline-flex items-center justify-center gap-2 p-2.5 rounded-xl text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 shadow-sm transition-all"
+                aria-label={`Switch to ${darkMode ? 'light' : 'dark'} mode`}
+                aria-pressed={darkMode}
+                title={`Switch to ${darkMode ? 'light' : 'dark'} mode`}
+              >
+                {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                <span className="hidden xl:inline text-xs font-semibold">{darkMode ? 'Light' : 'Dark'}</span>
+              </button>
+
               <button
                 onClick={() => setIsRateModalOpen(true)}
                 className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 shadow-sm transition-all"

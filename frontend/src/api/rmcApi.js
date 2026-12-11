@@ -6,16 +6,16 @@ function getAuthHeaders(extra = {}) {
 }
 
 async function parseResponse(res) {
+  if (res.status === 401 && !res.url.includes('/auth/login') && typeof window !== 'undefined') {
+    sessionStorage.removeItem('rmc_auth_token');
+    sessionStorage.removeItem('rmc_user');
+    window.location.assign('/login');
+  }
   let payload;
   try {
     payload = await res.json();
   } catch {
     throw new Error(`Server returned an invalid response (${res.status}).`);
-  }
-  if (res.status === 401 && !res.url.includes('/auth/login') && typeof window !== 'undefined') {
-    sessionStorage.removeItem('rmc_auth_token');
-    sessionStorage.removeItem('rmc_user');
-    window.location.assign('/login');
   }
   if (!res.ok) throw new Error(payload?.error || `Request failed (${res.status}).`);
   return payload;

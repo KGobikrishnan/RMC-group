@@ -146,6 +146,23 @@ export async function saveProject(req, res) {
     if (id !== undefined && (typeof id !== 'string' || id.length > 100)) {
       return res.status(400).json({ success: false, error: 'Project id must be a string of up to 100 characters.' });
     }
+    for (const [field, value, maxLength] of [
+      ['projectCode', projectCode, 100],
+      ['projectType', projectType, 100],
+      ['siteAddress', siteAddress, 5000],
+      ['status', status, 50],
+      ['stage', stage, 100],
+      ['floors', floors, 100],
+      ['completionDate', completionDate, 100],
+    ]) {
+      if (value !== undefined && value !== null && (typeof value !== 'string' || value.length > maxLength)) {
+        return res.status(400).json({ success: false, error: `${field} must be text of up to ${maxLength} characters.` });
+      }
+    }
+    if (columnsCount !== undefined && columnsCount !== null &&
+        (!Number.isSafeInteger(columnsCount) || columnsCount < 0 || columnsCount > 2147483647)) {
+      return res.status(400).json({ success: false, error: 'columnsCount must be a non-negative whole number within the supported range.' });
+    }
     if (clientId !== undefined && clientId !== null && (typeof clientId !== 'string' || clientId.length > 100)) {
       return res.status(400).json({ success: false, error: 'Client id must be a string of up to 100 characters.' });
     }
