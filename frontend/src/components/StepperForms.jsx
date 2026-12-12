@@ -14,6 +14,12 @@ import {
   Paintbrush,
 } from 'lucide-react';
 
+function createNextLocalId(prefix, rows) {
+  let index = rows.length;
+  while (rows.some((row) => row.id === `${prefix}-${index}`)) index += 1;
+  return `${prefix}-${index}`;
+}
+
 function MaterialSelectDropdown({ label, category, value, onChange, materialsCatalog, defaultLabel }) {
   const list = (Array.isArray(materialsCatalog) && materialsCatalog.length > 0 ? materialsCatalog : DEFAULT_MATERIALS_CATALOG)
     .filter((m) => m.category === category);
@@ -1174,7 +1180,7 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate, material
 
   const addOpening = (type, width = 0, height = 0, thickness = 0.75) => {
     const newOp = {
-      id: `op${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      id: createNextLocalId('op-local', openings),
       type,
       nos: 0,
       width,
@@ -1481,7 +1487,7 @@ export function PlasteringModule({ plastering, brickwork, updatePlastering, esti
     }[groupKey] || { prefix: 'Room', match: () => true };
     const num = rooms.filter(groupConfig.match).length + 1;
     const newRoom = {
-      id: `r${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: createNextLocalId('room-local', rooms),
       name: `${groupConfig.prefix} ${num}`,
       length: 0,
       breadth: 0,
