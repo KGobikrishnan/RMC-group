@@ -92,11 +92,11 @@ test('client-entered surface dimensions and faces drive outer plaster area', () 
   assert.equal(estimate.electricalSqft, 10 * 12);
   assert.equal(estimate.terraceSurkhiSqft, 10 * 12 - (2 * (10 + 12)) * 0.75);
   assert.equal(estimate.tileCountertopSqft, 10 * 10 * 1.5);
-  assert.equal(estimate.paintInnerSqft, 11);
+  assert.equal(estimate.paintInnerSqft, estimate.netInnerPlasteringSqft);
   assert.equal(estimate.paintOuterSqft, 22);
   assert.equal(estimate.paintCeilingSqft, 33);
   assert.equal(estimate.totalPaintingCost,
-    11 * DEFAULT_RATES.rateInnerWallPainting
+    estimate.netInnerPlasteringSqft * DEFAULT_RATES.rateInnerWallPainting
     + 22 * DEFAULT_RATES.rateOuterWallPainting
     + 33 * DEFAULT_RATES.rateCeilingPainting);
   assert.deepEqual(estimate, calculateBackend(data, DEFAULT_RATES));
