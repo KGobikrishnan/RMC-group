@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { NumberInput } from './NumberInput';
 import {
   Layers,
   Plus,
@@ -500,7 +501,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
                 </div>
                 <div>
                   <label className="font-bold text-[#667772] block mb-1">Unit Rate (₹)</label>
-                  <input
+                  <NumberInput
                     type="number"
                     step="0.01"
                     placeholder="e.g. 28"
@@ -515,7 +516,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-2xl bg-[#eaf6f4]/60 border border-[#cce7e2]">
                   <div>
                     <label className="font-bold text-[#0f766e] block mb-1">Cement (Bags / m³)</label>
-                    <input
+                    <NumberInput
                       type="number"
                       step="0.001"
                       value={form.cementBagsPerM3}
@@ -525,7 +526,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
                   </div>
                   <div>
                     <label className="font-bold text-[#0f766e] block mb-1">Sand (CFT / m³)</label>
-                    <input
+                    <NumberInput
                       type="number"
                       step="0.001"
                       value={form.sandCftPerM3}
@@ -536,7 +537,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
                   {form.category === 'concrete_grade' && (
                     <div>
                       <label className="font-bold text-[#0f766e] block mb-1">Aggregate (CFT / m³)</label>
-                      <input
+                      <NumberInput
                         type="number"
                         step="0.001"
                         value={form.aggCftPerM3}
@@ -553,7 +554,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
                   <label className="font-bold text-[#0f766e] block mb-1">
                     Bricks / Blocks per CFT (e.g. 12 for 9" brick, 9 for Interlock)
                   </label>
-                  <input
+                  <NumberInput
                     type="number"
                     step="0.001"
                     value={form.nosPerCft}

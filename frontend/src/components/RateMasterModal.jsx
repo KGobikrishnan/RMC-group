@@ -1,4 +1,5 @@
 import { X, Sliders, RotateCcw, Check, Percent } from 'lucide-react';
+import { NumberInput } from './NumberInput';
 
 export default function RateMasterModal({ isOpen, onClose, rates, setRates, onResetRates }) {
   if (!isOpen) return null;
@@ -122,7 +123,7 @@ export default function RateMasterModal({ isOpen, onClose, rates, setRates, onRe
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <input
+              <NumberInput
                 type="number"
                 step="0.5"
                 min="0"
@@ -153,7 +154,7 @@ export default function RateMasterModal({ isOpen, onClose, rates, setRates, onRe
                     </div>
                     <div className="relative">
                       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400">₹</span>
-                      <input
+                      <NumberInput
                         type="number"
                         step={fld.step || '1'}
                         value={rates[fld.key] ?? ''}

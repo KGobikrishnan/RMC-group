@@ -51,6 +51,8 @@ export function QuotationPage({ materialsCatalog = [] }) {
   const [loadingProposal, setLoadingProposal] = useState(false);
   const [elevationImage, setElevationImage] = useState(null);
   const [proposalError, setProposalError] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const [uploadError, setUploadError] = useState('');
 
   useEffect(() => {
     fetchProjects()
@@ -59,7 +61,10 @@ export function QuotationPage({ materialsCatalog = [] }) {
           setProjects(res.data);
         }
       })
-      .catch((err) => console.error('Failed to load projects:', err))
+      .catch((err) => {
+        setLoadError(err.message || 'Could not load saved estimates.');
+        console.error('Failed to load projects:', err);
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -106,11 +111,24 @@ export function QuotationPage({ materialsCatalog = [] }) {
   const handleElevationUpload = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setUploadError('');
+    if (!file.type.startsWith('image/')) {
+      setUploadError('Choose an image file for the proposal elevation.');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setUploadError('The elevation image must be 8 MB or smaller.');
+      e.target.value = '';
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       setElevationImage(reader.result);
     };
+    reader.onerror = () => setUploadError('Could not read this image. Please choose another file.');
     reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
   // Proposal View
@@ -183,6 +201,8 @@ export function QuotationPage({ materialsCatalog = [] }) {
             </button>
           </div>
         </div>
+
+        {uploadError && <div role="alert" className="no-print rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">{uploadError}</div>}
 
         {/* Printable Proposal Document */}
         <div className="space-y-6 max-w-4xl mx-auto">
@@ -492,6 +512,8 @@ export function QuotationPage({ materialsCatalog = [] }) {
         <div className="page-metric-card"><span className="page-metric-icon is-blue"><Building2 className="w-4 h-4" /></span><span className="page-metric-label">Proposal value</span><strong>{quotationValue >= 10000000 ? `₹${(quotationValue / 10000000).toFixed(2)} Cr` : `₹${(quotationValue / 100000).toFixed(2)} L`}</strong><small>Combined estimate value</small></div>
         <div className="page-metric-card"><span className="page-metric-icon is-violet"><ArrowLeft className="w-4 h-4 rotate-180" /></span><span className="page-metric-label">Average quote rate</span><strong>₹{Math.round(quoteAverageRate).toLocaleString('en-IN')}</strong><small>Per built-up square foot</small></div>
       </div>
+
+      {loadError && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">{loadError}</div>}
 
       {loading ? (
         <div className="p-10 text-center text-xs font-bold text-[#667772] bg-white rounded-3xl border border-[#e2e9e6]">

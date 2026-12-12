@@ -296,9 +296,9 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     const h = Number(op.height) || 0;
     // Compute dynamic volume nos * w * thk * h
     const computedVol = nos * w * thk * h;
-    const deduction = op.deductionCft !== undefined && op.deductionCft !== null && !isNaN(op.deductionCft)
-      ? Number(op.deductionCft)
-      : computedVol;
+    // Excel computes every opening deduction from the active dimensions and count.
+    // Stored deduction snapshots can be stale after imports or API updates.
+    const deduction = computedVol;
     totalDeductionsVolumeCft += deduction;
     return { ...op, nos, width: w, thickness: thk, height: h, deductionCft: deduction };
   });
@@ -325,6 +325,12 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
   // 6. PLASTERING (WALLS INNER & OUTER & CEILINGS)
   // -------------------------------------------------------------
   // From DATA SHEET Section 6 & Sheet 4.PLASTERING
+  const currentSillLintel = sillAndLintel || data?.sillLintel || {};
+  const rawSlabs = Array.isArray(currentSillLintel?.slabs) ? currentSillLintel.slabs : [];
+  const ceilingSlabAreaSqft = rawSlabs.reduce((sum, slab) =>
+    /counter|loft/i.test(String(slab.name || ''))
+      ? sum + (Number(slab.length) || 0) * (Number(slab.breadth) || 0)
+      : sum, 0);
   const rawRooms = plastering?.rooms || [];
   let totalCeilingSqft = 0;
   let totalInnerWallGrossSqft = 0;
@@ -339,26 +345,66 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     totalInnerWallGrossSqft += wallArea;
     return { ...r, length: l, breadth: b, height: h, ceilingArea, wallArea };
   });
+  totalCeilingSqft += ceilingSlabAreaSqft;
 
-  const singleSidePlasterDeductionSqft = (Number(plastering?.innerDeductionsSqft) || 0) / 2;
+  const openingAreaSqft = itemizedOpenings.reduce((sum, opening) =>
+    sum + (Number(opening.width) || 0) * (Number(opening.height) || 0) * (Number(opening.nos) || 0), 0);
+  // Derive plaster deductions from the current opening schedule. A persisted
+  // innerDeductionsSqft snapshot can become stale when opening inputs change.
+  const innerPlasterDeductionsSqft = openingAreaSqft * 2;
 
-  // Inner Wall Plaster Area (1:6) = Gross Inner Wall - Half of 2-sided deductions
-  const netInnerPlasteringSqft = Math.max(0, totalInnerWallGrossSqft - singleSidePlasterDeductionSqft);
+  // Split the opening deduction total equally between inner and outer plaster areas.
+  const netInnerPlasteringSqft = Math.max(0, totalInnerWallGrossSqft - (innerPlasterDeductionsSqft / 2));
 
   // Outer Plastering Surfaces (Building outer 122*13.5 + Parapet 132*4 + Sunshade 22.5*2.25*2) = 2276.25 sq.ft
   const rawOuter = plastering?.outerSurfaces || [];
-  let grossOuterPlasteringSqft = 0;
-
+  const linkedWindowRun = itemizedOpenings
+    .filter((opening) => /window/i.test(String(opening.type)) && !/vent/i.test(String(opening.type)))
+    .reduce((sum, opening) => sum + (Number(opening.width) || 0) * (Number(opening.nos) || 0), 0);
+  const parapetInput = brickwork?.parapet || {};
+  const computedParapetLength = parapetInput.isLengthManual
+    ? (Number(parapetInput.length) || 0)
+    : computedGfPerimeter + 10;
+  const linkedOuterSurfaceLength = (surface) => {
+    if (surface.isLengthManual) return Number(surface.length) || 0;
+    if ((Number(surface.length) || 0) > 0) return Number(surface.length);
+    if (surface.id === 'o1') return computedGfPerimeter;
+    if (surface.id === 'o2') return computedParapetLength;
+    if (surface.id === 'o3') return linkedWindowRun * 1.5;
+    return Number(surface.length) || 0;
+  };
+  const linkedOuterSurfaceHeight = (surface) => {
+    if (surface.isHeightManual) return Number(surface.height) || 0;
+    if ((Number(surface.height) || 0) > 0) return Number(surface.height);
+    if (surface.id === 'o1') return 13.5;
+    if (surface.id === 'o2') return (Number(parapetInput.height) || 0) + 1;
+    if (surface.id === 'o3') return 2.25;
+    return Number(surface.height) || 0;
+  };
   const itemizedOuterSurfaces = rawOuter.map((o) => {
-    const l = Number(o.length) || 0;
-    const h = Number(o.height) || 0;
-    const mult = Number(o.multiplier) || 0;
+    const l = linkedOuterSurfaceLength(o);
+    const h = linkedOuterSurfaceHeight(o);
+    const mult = o.multiplier !== undefined && o.multiplier !== null
+      ? (Number(o.multiplier) || 0)
+      : (o.id === 'o3' ? 2 : 1);
     const area = l * h * mult;
-    grossOuterPlasteringSqft += area;
     return { ...o, length: l, height: h, multiplier: mult, area };
   });
 
-  const totalOuterPlasteringSqft = Math.max(0, grossOuterPlasteringSqft - singleSidePlasterDeductionSqft);
+  const linkedSunshadeSurface = itemizedOuterSurfaces.find((surface) => surface.id === 'o3');
+  const sunshadeSlabs = rawSlabs.filter((slab) => slab.id === 's3' || /window sunshade/i.test(String(slab.name || '')));
+  const windowSunshadeAreaSqft = sunshadeSlabs.reduce((sum, slab) => {
+    const length = !slab.isLengthManual
+      ? (Number(linkedSunshadeSurface?.length ?? slab.length) || 0)
+      : (Number(slab.length) || 0);
+    const breadth = !slab.isBreadthManual
+      ? (Number(linkedSunshadeSurface?.height ?? slab.breadth) || 0)
+      : (Number(slab.breadth) || 0);
+    return sum + length * breadth;
+  }, 0);
+  const grossOuterPlasteringSqft = itemizedOuterSurfaces.reduce((sum, surface) => sum + surface.area, 0);
+
+  const totalOuterPlasteringSqft = Math.max(0, grossOuterPlasteringSqft - (innerPlasterDeductionsSqft / 2));
 
   // Plastering Materials from BOQ Rows 14, 15, 16:
   // Ceiling Plaster (1:3 Mortar): Cement = ((808 * 0.05)/35.314) * 11.08 = 12.676 bags, P-Sand = Cement * 4.0 = 50.703 CFT
@@ -385,8 +431,6 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
   // Brickwork wall length sum for lintel default (DATA SHEET D116 = +C51+C52+C53+C54 = 245 rft)
   const totalBrickworkWallLength = (brickwork?.walls || []).reduce((acc, w) => acc + (Number(w.length) || 0), 0);
 
-  const currentSillLintel = sillAndLintel || data?.sillLintel || {};
-
   // Sill length defaults to computed ground floor perimeter (2*(L+B) = 122 RFT) unless isSillManual is true
   const sillLen = (currentSillLintel?.isSillManual && currentSillLintel?.sillLength !== undefined && currentSillLintel?.sillLength !== '')
     ? Number(currentSillLintel.sillLength)
@@ -394,6 +438,13 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
   const sillWidth = Number(currentSillLintel?.sillB) || 0;
   const sillThk = Number(currentSillLintel?.sillD) || 0;
   const sillVolCft = sillLen * sillWidth * sillThk;
+
+  const basementBeltLen = currentSillLintel?.isBasementBeltManual
+    ? (Number(currentSillLintel.basementBeltLength) || 0)
+    : (bsmPerimeter || Number(currentSillLintel?.basementBeltLength) || 0);
+  const basementBeltWidth = Number(currentSillLintel?.basementBeltB ?? 0.75) || 0;
+  const basementBeltDepth = Number(currentSillLintel?.basementBeltD ?? 0.5) || 0;
+  const basementBeltVolCft = basementBeltLen * basementBeltWidth * basementBeltDepth;
 
   // Lintel length defaults to total superstructure wall runs length (245 RFT) unless isLintelManual is true
   const lintelLen = (currentSillLintel?.isLintelManual && currentSillLintel?.lintelLength !== undefined && currentSillLintel?.lintelLength !== '')
@@ -423,17 +474,35 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
   const lintelLabCost = lintelLen * rates.labourLintelBeamPerRft;
   const lintelTotalCost = lintelMatCost + lintelLabCost;
 
+  // Basement belt is priced as a separate M15 beam using the lintel reinforcement and labour basis.
+  const basementBeltMix = calcConcreteMix(basementBeltVolCft, matSel.sillLintelGradeId, 6.336, 10.0 / 3.0, 4.0);
+  const basementBeltCementBags = basementBeltMix.cementBags;
+  const basementBeltSteelKg = basementBeltVolCft * 3.8;
+  const basementBeltSandCft = basementBeltMix.sandCft;
+  const basementBeltAggCft = basementBeltMix.aggCft;
+  const basementBeltMatCost = (basementBeltCementBags * rates.cement) + (basementBeltSteelKg * rates.steel) + (basementBeltSandCft * rates.msand) + (basementBeltAggCft * rates.aggregate);
+  const basementBeltLabCost = basementBeltLen * rates.labourLintelBeamPerRft;
+  const basementBeltTotalCost = basementBeltMatCost + basementBeltLabCost;
+  const totalBeamConcreteCft = sillVolCft + lintelVolCft + basementBeltVolCft;
+
   // Lofts, Sunshades & Counter Slabs RCC
-  const rawSlabs = Array.isArray(currentSillLintel?.slabs) ? currentSillLintel.slabs : [];
   let totalLoftsVolumeCft = 0;
+  let totalSlabSurfaceAreaSqft = 0;
 
   const itemizedSlabs = rawSlabs.map((s) => {
-    const l = Number(s.length) || 0;
-    const b = Number(s.breadth) || 0;
+    const isSunshadeSlab = s.id === 's3' || /window sunshade/i.test(String(s.name || ''));
+    const l = isSunshadeSlab && !s.isLengthManual
+      ? (Number(linkedSunshadeSurface?.length ?? s.length) || 0)
+      : (Number(s.length) || 0);
+    const b = isSunshadeSlab && !s.isBreadthManual
+      ? (Number(linkedSunshadeSurface?.height ?? s.breadth) || 0)
+      : (Number(s.breadth) || 0);
     const d = Number(s.depth) || 0;
+    const areaSqft = l * b;
     const vol = l * b * d;
+    totalSlabSurfaceAreaSqft += areaSqft;
     totalLoftsVolumeCft += vol;
-    return { ...s, length: l, breadth: b, depth: d, volumeCft: vol };
+    return { ...s, length: l, breadth: b, depth: d, areaSqft, volumeCft: vol };
   });
 
   // Lofts Concrete Material (M20: 8.064 bags/m3, 3.2 kg/cft steel)
@@ -465,18 +534,73 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
 
   const dynFlooringSqft = sumArea(hallRooms) + sumArea(bedRooms) + sumArea(poojaRooms) + sumArea(kitchenRooms);
   const flooringRooms = [...hallRooms, ...bedRooms, ...poojaRooms, ...kitchenRooms];
-  const flooringPerimeterSum = flooringRooms.reduce((acc, r) => acc + (2 * ((Number(r.length) || 0) + (Number(r.breadth) || 0))), 0);
+  const skirtingRooms = [...flooringRooms, ...porticoRooms];
+  const skirtingPerimeterSum = skirtingRooms.reduce((acc, r) => acc + (2 * ((Number(r.length) || 0) + (Number(r.breadth) || 0))), 0);
   const dynBathroomFloorSqft = sumArea(toiletRooms);
   const dynParkingSqft = sumArea(porticoRooms);
-  const dynKitchenWallSqft = counterRooms.length > 0
-    ? counterRooms.reduce((acc, r) => acc + ((Number(r.length) || 0) * 4), 0)
-    : kitchenRooms.reduce((acc, r) => acc + ((Number(r.length) || 0) * 4), 0);
-  const dynBathroomWallSqft = toiletRooms.reduce((acc, r) => {
-    const h = r.height !== undefined && r.height !== null && r.height !== '' ? (Number(r.height) || 0) : 0;
-    return acc + (2 * ((Number(r.length) || 0) + (Number(r.breadth) || 0)) * h);
-  }, 0);
-  const dynSkirtingRft = flooringPerimeterSum > 0 ? ((flooringPerimeterSum / 4) * 1.33) : 0;
-  const dynCountertopSqft = counterRooms.length > 0 ? (sumArea(counterRooms) * 1.5) : (sumArea(kitchenRooms) > 0 ? 60 : 0);
+  const bathroomTileWallHeight = Number(tilesInput?.bathroomWallHeight) > 0 ? Number(tilesInput.bathroomWallHeight) : 10;
+  const kitchenWallSources = (counterRooms.length ? counterRooms : kitchenRooms).map((room, idx) => ({
+    sourceKey: `kitchen:${room.id || idx}`,
+    kind: 'kitchen',
+    name: 'Kitchen Wall Cladding',
+    length: Number(room.length) || 0,
+    height: 4,
+  }));
+  const bathroomWallSources = toiletRooms.map((room, idx) => ({
+    sourceKey: `bathroom:${room.id || idx}`,
+    kind: 'bathroom',
+    name: `${room.name || `Bathroom ${idx + 1}`} Wall Dado`,
+    length: 2 * ((Number(room.length) || 0) + (Number(room.breadth) || 0)),
+    height: Number(room.height) > 0 ? Number(room.height) : bathroomTileWallHeight,
+  }));
+  const defaultCladdingRows = [...kitchenWallSources, ...bathroomWallSources].map((row) => ({
+    ...row,
+    id: `auto-${row.sourceKey}`,
+    isLengthManual: false,
+    isHeightManual: false,
+  }));
+  // Preserve saved manual wall-area overrides from estimates created before the wall schedule existed.
+  if (!Array.isArray(tilesInput.wallCladdingItems) || tilesInput.wallCladdingItems.length === 0) {
+    if (tilesInput.isKitchenWallManual && tilesInput.kitchenWallArea !== undefined && tilesInput.kitchenWallArea !== '') {
+      defaultCladdingRows.splice(0, kitchenWallSources.length, {
+        id: 'legacy-kitchen-wall-area', kind: 'kitchen', name: 'Kitchen Wall Cladding',
+        length: Number(tilesInput.kitchenWallArea) || 0, height: 1, isLengthManual: true, isHeightManual: true,
+      });
+    }
+    if (tilesInput.isBathroomWallManual && tilesInput.bathroomWallArea !== undefined && tilesInput.bathroomWallArea !== '') {
+      const bathroomStart = defaultCladdingRows.findIndex((row) => row.kind === 'bathroom');
+      if (bathroomStart >= 0) defaultCladdingRows.splice(bathroomStart, bathroomWallSources.length, {
+        id: 'legacy-bathroom-wall-area', kind: 'bathroom', name: 'Bathroom Wall Dado',
+        length: Number(tilesInput.bathroomWallArea) || 0, height: 1, isLengthManual: true, isHeightManual: true,
+      });
+      else defaultCladdingRows.push({
+        id: 'legacy-bathroom-wall-area', kind: 'bathroom', name: 'Bathroom Wall Dado',
+        length: Number(tilesInput.bathroomWallArea) || 0, height: 1, isLengthManual: true, isHeightManual: true,
+      });
+    }
+  }
+  const storedCladdingRows = Array.isArray(tilesInput.wallCladdingItems) ? tilesInput.wallCladdingItems : null;
+  // Keep manual rows, but always refresh linked rows from the current room inputs.
+  // Older saved projects can contain an empty or stale wallCladdingItems array;
+  // using it as the whole schedule silently zeroes the bathroom/kitchen BOQ items.
+  const linkedSourceKeys = new Set((storedCladdingRows || []).filter((row) => row.sourceKey).map((row) => row.sourceKey));
+  const savedManualRows = (storedCladdingRows || []).filter((row) => !row.sourceKey);
+  const savedLinkedRows = (storedCladdingRows || []).filter((row) => row.sourceKey)
+    .filter((row) => defaultCladdingRows.some((source) => source.sourceKey === row.sourceKey));
+  const tileCladdingRows = storedCladdingRows?.length
+    ? [...savedLinkedRows, ...defaultCladdingRows.filter((row) => !linkedSourceKeys.has(row.sourceKey)), ...savedManualRows]
+    : defaultCladdingRows;
+  const tileCladdingItems = tileCladdingRows.map((row) => {
+    const linked = row.sourceKey ? defaultCladdingRows.find((source) => source.sourceKey === row.sourceKey) : null;
+    const length = row.isLengthManual ? (Number(row.length) || 0) : (Number(linked?.length ?? row.length) || 0);
+    const height = row.isHeightManual ? (Number(row.height) || 0) : (Number(linked?.height ?? row.height) || 0);
+    return { ...row, length, height, area: length * height };
+  });
+  const dynSkirtingRft = skirtingPerimeterSum > 0 ? ((skirtingPerimeterSum / 4) * 1.33) : 0;
+  const countertopBreadth = Number(tilesInput?.countertopBreadth) > 0 ? Number(tilesInput.countertopBreadth) : 2.5;
+  const dynCountertopSqft = counterRooms.length > 0
+    ? (counterRooms.reduce((acc, r) => acc + ((Number(r.length) || 0) * countertopBreadth), 0) * 1.5)
+    : (sumArea(kitchenRooms) * 1.5);
 
   const tileFlooringSqft = (tilesInput?.isFlooringManual && tilesInput.flooringArea !== undefined && tilesInput.flooringArea !== '') 
     ? Number(tilesInput.flooringArea) 
@@ -490,13 +614,8 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     ? Number(tilesInput.parkingArea) 
     : (dynParkingSqft > 0 ? dynParkingSqft : (Number(tilesInput?.parkingArea) || 0));
 
-  const tileKitchenWallSqft = (tilesInput?.isKitchenWallManual && tilesInput.kitchenWallArea !== undefined && tilesInput.kitchenWallArea !== '') 
-    ? Number(tilesInput.kitchenWallArea) 
-    : (dynKitchenWallSqft > 0 ? dynKitchenWallSqft : (Number(tilesInput?.kitchenWallArea) || 0));
-
-  const tileBathroomWallSqft = (tilesInput?.isBathroomWallManual && tilesInput.bathroomWallArea !== undefined && tilesInput.bathroomWallArea !== '') 
-    ? Number(tilesInput.bathroomWallArea) 
-    : (dynBathroomWallSqft > 0 ? dynBathroomWallSqft : (Number(tilesInput?.bathroomWallArea) || 0));
+  const tileKitchenWallSqft = tileCladdingItems.filter((row) => row.kind !== 'bathroom').reduce((sum, row) => sum + row.area, 0);
+  const tileBathroomWallSqft = tileCladdingItems.filter((row) => row.kind === 'bathroom').reduce((sum, row) => sum + row.area, 0);
 
   const tileSkirtingRft = (tilesInput?.isSkirtingManual && tilesInput.skirtingLength !== undefined && tilesInput.skirtingLength !== '') 
     ? Number(tilesInput.skirtingLength) 
@@ -540,10 +659,13 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     : (((scWidth * scTread) + (scWidth * scRiser)) * scStepsCount + scLandingArea);
   const scGraniteCost = scStepGraniteArea * (rates.rateStaircaseGranite ?? 160);
 
-  // Araldite & Tile Paste (Paste for wall tiles, skirting, countertop & steps granite)
-  const tilePasteAreaSqft = (tileKitchenWallSqft + tileBathroomWallSqft + tileCountertopSqft + tileSkirtingRft + scStepGraniteArea > 0)
-    ? (tileKitchenWallSqft + tileBathroomWallSqft + tileCountertopSqft + tileSkirtingRft + scStepGraniteArea)
-    : 0;
+  // BOQ Araldite & Tile Paste quantity is the sum of the Kitchen Wall,
+  // Bathroom Wall and Skirting BOQ quantities.
+  const tilePasteAreaSqft = [
+    tileKitchenWallSqft,
+    tileBathroomWallSqft,
+    tileSkirtingRft,
+  ].reduce((total, area) => total + (Number(area) || 0), 0);
   const tilePasteCost = tilePasteAreaSqft * (rates.rateTilePasteAraldite ?? 0);
 
   // Tile Underbed Mortar (2.5" thick mortar bed = 0.21 ft; 7.5 bags/m³ cement & 20/3 cft/bag M-Sand)
@@ -632,9 +754,8 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
   // -------------------------------------------------------------
   const paintingInput = data?.painting || {};
   // Dynamically linked to plastering unless isManual
-  const paintInnerSqft = (paintingInput?.isInnerManual && paintingInput.innerWallArea !== undefined && paintingInput.innerWallArea !== '')
-    ? Number(paintingInput.innerWallArea)
-    : (netInnerPlasteringSqft > 0 ? netInnerPlasteringSqft : (Number(paintingInput?.innerWallArea) || 0));
+  // Keep inner-wall painting BOQ quantity aligned with the calculated inner plaster output.
+  const paintInnerSqft = netInnerPlasteringSqft;
 
   const paintOuterSqft = (paintingInput?.isOuterManual && paintingInput.outerWallArea !== undefined && paintingInput.outerWallArea !== '')
     ? Number(paintingInput.outerWallArea)
@@ -649,13 +770,14 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
   const paintCeilingCost = paintCeilingSqft * (rates.rateCeilingPainting ?? 0);
   const areaWisePaintingCost = paintInnerCost + paintOuterCost + paintCeilingCost;
   const paintFlatDirectCost = totalBuiltupArea * (Number(rates.paintMaterialRate ?? 50) + Number(rates.paintLabourRate ?? 80));
-  const totalPaintingCost = paintFlatDirectCost;
+  const totalPaintingCost = areaWisePaintingCost;
 
   // -------------------------------------------------------------
   // 13. STAIRCASE WORKS (Sheet 10.STAIRCASE & BOQ Items 21, 23)
   // -------------------------------------------------------------
-  // Brick Steps (triangular cross-section): 0.5 * Width * Tread * Riser * No. of steps
-  const scBrickworkVolumeCft = 0.5 * scWidth * scTread * scRiser * scStepsCount;
+  // Triangular brickwork volume per step = ½ × tread × riser × step width.
+  const scBrickworkVolumePerStep = 0.5 * scTread * scRiser * scWidth;
+  const scBrickworkVolumeCft = scStepsCount * scBrickworkVolumePerStep;
   const scBrickworkCost = scBrickworkVolumeCft * (rates.rateStaircaseBrickSteps ?? 0);
 
   // Handrail
@@ -681,19 +803,20 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
   // 14. OTHERS: ELECTRICAL, PLUMBING & TERRACE SURKHI (DATA SHEET Row 167)
   // -------------------------------------------------------------
   const othersInput = data?.others || {};
-  // Electrical dynamically linked to totalBuiltupArea
+  // Excel DATA SHEET D169 links Electrical & Plumbing area to ground-floor area A5.
   const electricalSqft = (othersInput?.isElectricalManual && othersInput.electricalArea !== undefined && othersInput.electricalArea !== '')
     ? Number(othersInput.electricalArea)
-    : (totalBuiltupArea || gfArea || 0);
+    : gfArea;
 
-  // Terrace Surkhi dynamically linked to roofSlabArea minus outer perimeter parapet
-  const dynamicSurkhiArea = Math.max(0, (roofSlabArea || gfArea) - (bsmPerimeter * 0.75));
+  // Excel DATA SHEET D170 = ground-floor area A5 - outer perimeter G42 * 0.75.
+  const dynamicSurkhiArea = Math.max(0, gfArea - (computedGfPerimeter * 0.75));
   const terraceSurkhiSqft = (othersInput?.isSurkhiManual && othersInput.terraceSurkhiArea !== undefined && othersInput.terraceSurkhiArea !== '')
     ? Number(othersInput.terraceSurkhiArea)
     : (dynamicSurkhiArea > 0 ? dynamicSurkhiArea : 0);
 
   const electricalTotalCost = electricalSqft * (rates.rateElectricalPlumbing ?? 0);
-  const terraceSurkhiVolumeCft = terraceSurkhiSqft * 0.25; // 3 inches chips concrete bed
+  const surkhiThicknessFt = Number(othersInput?.surkhiThickness) > 0 ? Number(othersInput.surkhiThickness) : 0.25;
+  const terraceSurkhiVolumeCft = terraceSurkhiSqft * surkhiThicknessFt;
   const terraceLimeBags = (terraceSurkhiSqft / 100) * 3;
   const terraceSurkhiTotalCost = (terraceSurkhiVolumeCft * (rates.rateTerraceBrickbatPerCft ?? 0)) + (terraceLimeBags * (rates.rateTerraceLimePerBag ?? 0));
 
@@ -729,6 +852,7 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     wallPlasterCementBags +
     sillCementBags +
     lintelCementBags +
+    basementBeltCementBags +
     loftsCementBags +
     roofCementBags +
     scCementBags +
@@ -740,6 +864,7 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     plinthSteelKg +
     sillSteelKg +
     lintelSteelKg +
+    basementBeltSteelKg +
     loftsSteelKg +
     roofSteelKg +
     scSteelKg;
@@ -757,6 +882,7 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     chamberSandCft +
     sillSandCft +
     lintelSandCft +
+    basementBeltSandCft +
     loftsSandCft;
 
   const totalPsandCft = 
@@ -772,6 +898,7 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     flooringPccAggCft +
     sillAggCft +
     lintelAggCft +
+    basementBeltAggCft +
     loftsAggCft;
 
   const totalGravelCft = basementGravelCft;
@@ -800,6 +927,7 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     wallPlasterMatCost +
     sillMatCost +
     lintelMatCost +
+    basementBeltMatCost +
     roofBomMatCost +
     scBomMatCost +
     terraceSurkhiTotalCost;
@@ -827,6 +955,7 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     outerPlasterLabCost +
     sillLabCost +
     lintelLabCost +
+    basementBeltLabCost +
     loftsTotalCost;
 
   const buildingDirectCost =
@@ -834,7 +963,7 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     totalTilesCost +
     totalJoineryCost +
     electricalTotalCost +
-    paintFlatDirectCost;
+    totalPaintingCost;
 
   const totalDirectCost = buildingDirectCost + totalAdditionalCost;
   const marginPct = Number(rates.contractorMarginPct ?? 0);
@@ -1062,6 +1191,18 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
       spec: 'Continuous lintel beam (L × B × D) throughout building with 10mm rebar'
     },
     {
+      sno: 18.5,
+      category: 'rcc',
+      section: 'Superstructure Brickwork, Plastering & RCC',
+      item: 'Basement Belt Beam (M15)',
+      unit: 'CFT',
+      qty: Math.round(basementBeltVolCft * 100) / 100,
+      materialCost: basementBeltMatCost,
+      labourCost: basementBeltLabCost,
+      totalCost: basementBeltTotalCost,
+      spec: 'Basement belt RCC concrete with lintel beam rate basis'
+    },
+    {
       sno: 19,
       category: 'rcc',
       item: 'Lofts, Sunshades & RCC Slabs (M20)',
@@ -1244,7 +1385,7 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
       materialCost: tilePasteCost,
       labourCost: 0,
       totalCost: tilePasteCost,
-      spec: 'Adhesive paste & epoxy for wall tiles, skirting, countertop & steps'
+      spec: 'Araldite & tile paste for kitchen wall tiles, bathroom wall tiles & skirting'
     },
     {
       category: 'staircase_tiles',
@@ -1530,6 +1671,21 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
       totalPrice: lintelMatCost,
     },
     {
+      sno: 14.5,
+      section: 'RCC Frame & Slab',
+      description: 'Basement Belt Beam M15',
+      unit: 'CFT',
+      qty: basementBeltVolCft,
+      cementBags: basementBeltCementBags,
+      steelKg: basementBeltSteelKg,
+      brickNos: 0,
+      msandCft: basementBeltSandCft,
+      psandCft: 0,
+      aggregateCft: basementBeltAggCft,
+      limeBags: 0,
+      totalPrice: basementBeltMatCost,
+    },
+    {
       sno: 15,
       section: 'RCC Frame & Slab',
       description: 'Loft, Sunshade & Counter Slab (M20)',
@@ -1668,27 +1824,42 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     // 6. Plastering
     itemizedRooms,
     itemizedOuterSurfaces,
+    linkedParapetLength: computedParapetLength,
+    linkedSunshadeLength: linkedWindowRun * 1.5,
     totalCeilingSqft,
     totalInnerWallGrossSqft,
+    grossOuterPlasteringSqft,
+    ceilingSlabAreaSqft,
+    windowSunshadeAreaSqft,
+    totalSlabSurfaceAreaSqft,
     netInnerPlasteringSqft,
+    innerPlasterDeductionsSqft,
     totalOuterPlasteringSqft,
     ceilingPlasterTotalCost,
     wallPlasterTotalCost,
     // 7. Sill, Lintel & Lofts
     sillLen,
     lintelLen,
+    basementBeltLen,
+    basementBeltWidth,
+    basementBeltDepth,
+    basementBeltVolCft,
+    totalBeamConcreteCft,
     itemizedSlabs,
     totalLoftsVolumeCft,
     sillSteelKg,
     lintelSteelKg,
+    basementBeltSteelKg,
     loftsSteelKg,
     sillTotalCost,
     lintelTotalCost,
+    basementBeltTotalCost,
     loftsTotalCost,
     // 8. Tiles & Granite Work
     tileFlooringSqft,
     tileBathroomFloorSqft,
     tileParkingSqft,
+    tileCladdingItems,
     tileKitchenWallSqft,
     tileBathroomWallSqft,
     tileSkirtingRft,

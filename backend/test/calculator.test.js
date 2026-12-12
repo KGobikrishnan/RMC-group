@@ -15,7 +15,7 @@ function makeOpeningData() {
   setCount('op1', 1);
   setCount('op2', 2);
   setCount('op3', 1);
-  setCount('op4', 2);
+  setCount('op_win_4x4', 2);
   setCount('op6', 1);
   return data;
 }
@@ -25,11 +25,11 @@ test('joinery rows recalculate from the opening schedule', () => {
   assert.deepEqual(
     estimate.itemizedJoinery.map(({ area, nos }) => ({ area, nos })),
     [
-      { area: 22.75, nos: 1 },
+      { area: 28, nos: 1 },
       { area: 42, nos: 2 },
       { area: 0, nos: 0 },
       { area: 17.5, nos: 1 },
-      { area: 27, nos: 3 },
+      { area: 35, nos: 3 },
     ],
   );
 });
@@ -53,6 +53,53 @@ test('built-up area sums every floor from its dimensions', () => {
   const estimate = calculateFrontend(data, DEFAULT_RATES);
   assert.equal(estimate.totalBuiltupArea, 28 * 36.75 + 20 * 30 + 10 * 20);
   assert.equal(estimate.gfArea, 28 * 36.75);
+});
+
+test('client-entered surface dimensions and faces drive outer plaster area', () => {
+  const data = structuredClone(BLANK_PROJECT_DATA);
+  data.builtup.floors = [
+    { id: 'gf', name: 'Ground Floor', length: 10, breadth: 12 },
+    { id: 'ff', name: 'First Floor', length: 20, breadth: 30 },
+  ];
+  data.plastering.outerSurfaces = [
+    { id: 'o1', name: 'Outer', length: 13, height: 8, multiplier: 3, openings: {} },
+  ];
+  data.brickwork.openings[0] = {
+    ...data.brickwork.openings[0], nos: 2, width: 4, thickness: 0.75, height: 7, deductionCft: 0,
+  };
+  data.others.isElectricalManual = false;
+  data.others.isSurkhiManual = false;
+  data.roofSlab.slabArea = 999;
+  data.roofSlab.isSlabManual = true;
+  data.painting = {
+    innerWallArea: 11,
+    outerWallArea: 22,
+    ceilingArea: 33,
+    isInnerManual: true,
+    isOuterManual: true,
+    isCeilingManual: true,
+  };
+  data.plastering.rooms = [
+    { id: 'kitchen', name: 'Kitchen', length: 10, breadth: 10, height: 10 },
+  ];
+
+  const estimate = calculateFrontend(data, DEFAULT_RATES);
+  assert.equal(estimate.totalOuterPlasteringSqft,
+    13 * 8 * 3 - estimate.innerPlasterDeductionsSqft / 2);
+  assert.equal(estimate.totalDeductionsVolumeCft, 2 * 4 * 0.75 * 7);
+  assert.equal(estimate.netInnerPlasteringSqft,
+    estimate.totalInnerWallGrossSqft - estimate.innerPlasterDeductionsSqft / 2);
+  assert.equal(estimate.electricalSqft, 10 * 12);
+  assert.equal(estimate.terraceSurkhiSqft, 10 * 12 - (2 * (10 + 12)) * 0.75);
+  assert.equal(estimate.tileCountertopSqft, 10 * 10 * 1.5);
+  assert.equal(estimate.paintInnerSqft, 11);
+  assert.equal(estimate.paintOuterSqft, 22);
+  assert.equal(estimate.paintCeilingSqft, 33);
+  assert.equal(estimate.totalPaintingCost,
+    11 * DEFAULT_RATES.rateInnerWallPainting
+    + 22 * DEFAULT_RATES.rateOuterWallPainting
+    + 33 * DEFAULT_RATES.rateCeilingPainting);
+  assert.deepEqual(estimate, calculateBackend(data, DEFAULT_RATES));
 });
 
 test('pagination validates input, caps page size, and reports totals', () => {

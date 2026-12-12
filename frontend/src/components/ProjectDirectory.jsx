@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { groupBoqBySection } from '../utils/boqSections';
 import { 
   FolderGit2, 
@@ -772,11 +773,11 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
       )}
 
       {/* Add New Project Modal - Complete 15 Modules Estimation Engine Pop-Up */}
-      {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-0 sm:p-4 md:p-6 overflow-hidden">
-          <div className="w-full max-w-[100vw] sm:max-w-[95vw] xl:max-w-[1440px] h-[100dvh] sm:h-auto sm:max-h-[92vh] bg-white border border-[#e2e9e6] rounded-none sm:rounded-3xl shadow-2xl flex flex-col text-left animate-in fade-in zoom-in-95">
+      {showAddModal && createPortal(
+        <div className="workspace-modal-overlay bg-slate-900/60 backdrop-blur-sm">
+          <div className="workspace-modal-panel bg-white border border-[#e2e9e6] shadow-2xl flex flex-col text-left">
             {/* Modal Header */}
-            <div className="px-3.5 sm:px-6 py-3 sm:py-4 border-b border-[#e2e9e6] flex items-center justify-between gap-2 bg-[#f8faf9] rounded-none sm:rounded-t-3xl shrink-0">
+            <div className="px-3.5 sm:px-6 py-3 sm:py-4 border-b border-[#e2e9e6] flex items-center justify-between gap-2 bg-[#f8faf9] shrink-0">
               <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                 <span className="p-2 sm:p-2.5 bg-[#0f766e] text-white rounded-xl sm:rounded-2xl shadow-sm shrink-0">
                   <FolderGit2 className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -823,7 +824,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
             </div>
 
             {/* Modal Body with Scroll (Single-page full estimate) */}
-            <div className="p-2.5 sm:p-6 overflow-y-auto overflow-x-hidden flex-1 space-y-4 sm:space-y-6 bg-[#f5f7f6]">
+            <div className="p-2.5 sm:p-6 overflow-y-auto overflow-x-hidden flex-1 min-h-0 space-y-4 sm:space-y-6 bg-[#f5f7f6]">
               {operationError && (
                 <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
                   {operationError}
@@ -956,28 +957,28 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
                 </div>
               </div>
 
-              <TotalAreaModule 
+              <div className="estimate-section" data-section="1"><TotalAreaModule
                 builtup={newProject.estimateData.builtup} 
                 updateBuiltup={updateBuiltup} 
                 estimate={liveEstimate} 
-              />
-              <FootingModule 
+              /></div>
+              <div className="estimate-section" data-section="2"><FootingModule
                 footings={newProject.estimateData.footings} 
                 updateFootings={updateFootings} 
                 estimate={liveEstimate}
                 materialsCatalog={materialsCatalog}
                 materialSelections={newProject.estimateData.materialSelections}
                 updateMaterialSelection={updateMaterialSelection}
-              />
-              <PlinthBeamModule 
+              /></div>
+              <div className="estimate-section" data-section="3"><PlinthBeamModule
                 plinthBeams={newProject.estimateData.plinthBeams || [newProject.estimateData.plinthBeam]} 
                 updatePlinthBeams={updatePlinthBeams} 
                 estimate={liveEstimate}
                 materialsCatalog={materialsCatalog}
                 materialSelections={newProject.estimateData.materialSelections}
                 updateMaterialSelection={updateMaterialSelection}
-              />
-              <BasementModule 
+              /></div>
+              <div className="estimate-section" data-section="4"><BasementModule
                 basement={newProject.estimateData.basement} 
                 updateBasement={updateBasement} 
                 estimate={liveEstimate} 
@@ -985,21 +986,23 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
                 materialsCatalog={materialsCatalog}
                 materialSelections={newProject.estimateData.materialSelections}
                 updateMaterialSelection={updateMaterialSelection}
-              />
-              <BrickworkModule 
+              /></div>
+              <div className="estimate-section" data-section="5"><BrickworkModule
                 brickwork={newProject.estimateData.brickwork} 
                 updateBrickwork={updateBrickwork} 
                 estimate={liveEstimate}
                 materialsCatalog={materialsCatalog}
                 materialSelections={newProject.estimateData.materialSelections}
                 updateMaterialSelection={updateMaterialSelection}
-              />
-              <PlasteringModule 
+              /></div>
+              <div className="estimate-section" data-section="6"><PlasteringModule
                 plastering={newProject.estimateData.plastering} 
                 updatePlastering={updatePlastering} 
                 estimate={liveEstimate} 
-              />
-              <SillLintelModule 
+                tiles={newProject.estimateData.tiles}
+                updateTiles={updateTiles}
+              /></div>
+              <div className="estimate-section" data-section="7"><SillLintelModule
                 sillLintel={newProject.estimateData.sillAndLintel || newProject.estimateData.sillLintel} 
                 sillAndLintel={newProject.estimateData.sillAndLintel || newProject.estimateData.sillLintel} 
                 updateSillLintel={updateSillLintel} 
@@ -1009,18 +1012,20 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
                 materialsCatalog={materialsCatalog}
                 materialSelections={newProject.estimateData.materialSelections}
                 updateMaterialSelection={updateMaterialSelection}
-              />
-              <TilesModule 
-                tiles={newProject.estimateData.tiles} 
-                updateTiles={updateTiles} 
-                estimate={liveEstimate} 
-              />
-              <JoineryModule 
+              /></div>
+              <div id="sec8" className="estimate-section" data-section="8">
+                <TilesModule
+                  tiles={newProject.estimateData.tiles}
+                  updateTiles={updateTiles}
+                  estimate={liveEstimate}
+                />
+              </div>
+              <div className="estimate-section" data-section="9"><JoineryModule
                 joinery={newProject.estimateData.joinery} 
                 updateJoinery={updateJoinery} 
                 estimate={liveEstimate} 
-              />
-              <RoofSlabModule 
+              /></div>
+              <div className="estimate-section" data-section="10"><RoofSlabModule
                 roofSlab={newProject.estimateData.roofSlab} 
                 updateRoofSlab={updateRoofSlab} 
                 estimate={liveEstimate} 
@@ -1029,34 +1034,34 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
                 materialsCatalog={materialsCatalog}
                 materialSelections={newProject.estimateData.materialSelections}
                 updateMaterialSelection={updateMaterialSelection}
-              />
-              <PaintingModule 
+              /></div>
+              <div className="estimate-section" data-section="11"><PaintingModule
                 painting={newProject.estimateData.painting} 
                 updatePainting={updatePainting} 
                 estimate={liveEstimate} 
-              />
-              <StaircaseModule 
+              /></div>
+              <div className="estimate-section" data-section="12"><StaircaseModule
                 staircase={newProject.estimateData.staircase} 
                 updateStaircase={updateStaircase} 
                 estimate={liveEstimate}
                 materialsCatalog={materialsCatalog}
                 materialSelections={newProject.estimateData.materialSelections}
                 updateMaterialSelection={updateMaterialSelection}
-              />
-              <OthersModule 
+              /></div>
+              <div className="estimate-section" data-section="13"><OthersModule
                 others={newProject.estimateData.others} 
                 updateOthers={updateOthers} 
                 estimate={liveEstimate} 
-              />
-              <AdditionalWorksModule 
+              /></div>
+              <div className="estimate-section" data-section="14"><AdditionalWorksModule
                 additionalWorks={newProject.estimateData.additionalWorks} 
                 updateAdditionalWorks={updateAdditionalWorks} 
                 estimate={liveEstimate} 
-              />
+              /></div>
             </div>
 
             {/* Modal Sticky Footer with Live Cost & Submit */}
-            <div className="px-6 py-4 border-t border-[#e2e9e6] bg-[#f8faf9] flex flex-col sm:flex-row items-center justify-between gap-3 rounded-b-3xl shrink-0">
+            <div className="px-6 py-4 border-t border-[#e2e9e6] bg-[#f8faf9] flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-5 text-xs">
                 <div>
                   <span className="text-[#667772] block font-semibold text-[11px]">Built-Up Area:</span>
@@ -1100,7 +1105,8 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Itemized BOQ Popup Window (Excel 11.BOQ) */}
@@ -1109,11 +1115,11 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
         const marginPct = Number(br?.contractorMarginPct ?? 0);
         const marginMult = 1 + marginPct / 100;
         const boqItems = bc?.boqSchedule || [];
-        return (
-          <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-0 sm:p-4 md:p-6 overflow-hidden">
-            <div className="w-full max-w-[100vw] sm:max-w-[95vw] xl:max-w-[1280px] h-[100dvh] sm:h-auto sm:max-h-[90vh] bg-white border border-[#e2e9e6] rounded-none sm:rounded-3xl shadow-2xl flex flex-col text-left">
+        return createPortal(
+          <div className="workspace-modal-overlay bg-slate-900/60 backdrop-blur-sm">
+            <div className="workspace-modal-panel bg-white border border-[#e2e9e6] shadow-2xl flex flex-col text-left">
               {/* Header */}
-              <div className="px-6 py-4 border-b border-[#e2e9e6] flex items-center justify-between bg-[#f8faf9] rounded-t-3xl shrink-0">
+              <div className="px-6 py-4 border-b border-[#e2e9e6] flex items-center justify-between bg-[#f8faf9] shrink-0">
                 <div className="flex items-center gap-3">
                   <span className="p-2.5 bg-[#0f766e] text-white rounded-2xl shadow-sm">
                     <FileText className="w-5 h-5" />
@@ -1143,7 +1149,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
               </div>
 
               {/* BOQ Table Body */}
-              <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+              <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6">
                 <div className="overflow-x-auto rounded-2xl border border-slate-200">
                   <table className="w-full text-left text-xs">
                     <thead>
@@ -1240,7 +1246,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
               </div>
 
               {/* Footer */}
-              <div className="px-6 py-3.5 border-t border-[#e2e9e6] bg-[#f8faf9] rounded-b-3xl flex flex-wrap items-center justify-between gap-3 shrink-0 text-xs">
+              <div className="px-6 py-3.5 border-t border-[#e2e9e6] bg-[#f8faf9] flex flex-wrap items-center justify-between gap-3 shrink-0 text-xs">
                 <div className="flex flex-wrap items-center gap-4">
                   <span>
                     <span className="text-slate-500">Direct Cost: </span>
@@ -1268,7 +1274,8 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
                 </button>
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         );
       })()}
     </div>

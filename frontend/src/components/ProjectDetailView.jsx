@@ -183,9 +183,9 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
       no: '07',
       title: 'Sill Beam, Lintel Beam & Lofts',
       category: 'RCC Elements',
-      cost: Math.round((estimate.sillTotalCost || 0) + (estimate.lintelTotalCost || 0) + (estimate.loftsTotalCost || 0)),
+      cost: Math.round((estimate.sillTotalCost || 0) + (estimate.lintelTotalCost || 0) + (estimate.basementBeltTotalCost || 0) + (estimate.loftsTotalCost || 0)),
       summary: `${estimate.lintelLen || 0} RFT Lintel + ${estimate.sillLen || 0} RFT Sill`,
-      highlight: `${((estimate.sillSteelKg || 0) + (estimate.lintelSteelKg || 0) + (estimate.loftsSteelKg || 0)).toFixed(0)} kg Steel`,
+      highlight: `${((estimate.sillSteelKg || 0) + (estimate.lintelSteelKg || 0) + (estimate.basementBeltSteelKg || 0) + (estimate.loftsSteelKg || 0)).toFixed(0)} kg Steel`,
       desc: 'Continuous sill band, full perimeter lintel beam and kitchen/room lofts'
     },
     {
@@ -892,7 +892,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
           {/* SECTIONS 6 to 15 (Streamlined Collapsible Accordions) */}
           {[
             { id: 'sec-6', no: '06', title: '6. Plastering Work (Ceiling & Walls)', cost: Math.round((estimate.ceilingPlasterTotalCost || 0) + (estimate.wallPlasterTotalCost || 0)), desc: `Ceiling ${(estimate.totalCeilingSqft || 0).toFixed(0)} Sq.ft + Inner/Outer Walls` },
-            { id: 'sec-7', no: '07', title: '7. Sill Beam, Lintel Beam & Lofts RCC', cost: Math.round((estimate.sillTotalCost || 0) + (estimate.lintelTotalCost || 0) + (estimate.loftsTotalCost || 0)), desc: `Lintel ${estimate.lintelLen || 0} RFT • Sill ${estimate.sillLen || 0} RFT` },
+            { id: 'sec-7', no: '07', title: '7. Sill Beam, Lintel, Basement Belt & Lofts RCC', cost: Math.round((estimate.sillTotalCost || 0) + (estimate.lintelTotalCost || 0) + (estimate.basementBeltTotalCost || 0) + (estimate.loftsTotalCost || 0)), desc: `Lintel ${estimate.lintelLen || 0} RFT • Sill ${estimate.sillLen || 0} RFT • Basement belt ${estimate.basementBeltLen || 0} RFT` },
             { id: 'sec-8', no: '08', title: '8. Tiles & Granite Work', cost: Math.round(estimate.totalTilesCost || 0), desc: `Living/Bed ${Math.round(estimate.tileFlooringSqft || 0)} Sq.ft, Dadoing & Kitchen Counter` },
             { id: 'sec-9', no: '09', title: '9. Doors & Windows Joinery', cost: Math.round(estimate.totalJoineryCost || 0), desc: `${estimate.itemizedJoinery?.length || 5} Fixture types (Main Teak, Room, UPVC)` },
             { id: 'sec-10', no: '10', title: '10. Roof Slab & Roof Beams Concrete (M20)', cost: Math.round(estimate.totalRoofConcreteCost || 0), desc: `5" Slab ${estimate.roofSlabArea || 0} Sq.ft • Concrete ${(estimate.totalRoofConcreteVolumeCft || 0).toFixed(1)} CFT` },

@@ -1,7 +1,5 @@
-import { useState, useEffect, useLayoutEffect, useMemo } from 'react';
+import { useState, useEffect, useLayoutEffect, useMemo, lazy, Suspense } from 'react';
 import { useLocation, useNavigate, Routes, Route, Navigate } from 'react-router-dom';
-import { MaterialsPage } from './components/MaterialsPage';
-import { QuotationPage } from './components/QuotationPage';
 import { useScrollReveal } from './utils/scrollReveal';
 import { loadMaterialsCatalog, saveMaterialsCatalog } from './data/materialsData';
 import { 
@@ -20,6 +18,7 @@ import {
   LogOut,
   Moon,
   Sun,
+  Loader2,
 } from 'lucide-react';
 
 import rmcLogo from './assets/logo-rmc.png';
@@ -29,33 +28,35 @@ import { BLANK_PROJECT_DATA } from './data/blankProjectData';
 import { calculateCivilEstimateComplete } from './utils/calculator';
 import RateMasterModal from './components/RateMasterModal';
 import { LoginPage } from './components/LoginPage';
-import { 
-  TotalAreaModule, 
-  FootingModule, 
-  PlinthBeamModule, 
-  BasementModule,
-  BrickworkModule,
-  PlasteringModule,
-  SillLintelModule,
-  TilesModule,
-  JoineryModule,
-  RoofSlabModule,
-  PaintingModule,
-  StaircaseModule,
-  OthersModule,
-  AdditionalWorksModule
-} from './components/StepperForms';
-import {
-  FoundationDashboard,
-  FoundationBOQView,
-  FoundationBOMView,
-  FoundationQuotationView,
-  ProfitBreakupDashboard
-} from './components/DeliverablesViews';
-import { ProjectMainDashboard } from './components/MainDashboard';
-import { ClientDirectoryPage } from './components/ClientDirectory';
-import { ProjectDirectoryPage } from './components/ProjectDirectory';
 import { saveProjectToBackend, checkBackendHealth, fetchMaterials, fetchCurrentUser } from './api/rmcApi';
+
+const lazyNamed = (loadModule, exportName) => lazy(() => loadModule().then((module) => ({ default: module[exportName] })));
+const loadStepperForms = () => import('./components/StepperForms');
+const loadDeliverables = () => import('./components/DeliverablesViews');
+const MaterialsPage = lazyNamed(() => import('./components/MaterialsPage'), 'MaterialsPage');
+const QuotationPage = lazyNamed(() => import('./components/QuotationPage'), 'QuotationPage');
+const TotalAreaModule = lazyNamed(loadStepperForms, 'TotalAreaModule');
+const FootingModule = lazyNamed(loadStepperForms, 'FootingModule');
+const PlinthBeamModule = lazyNamed(loadStepperForms, 'PlinthBeamModule');
+const BasementModule = lazyNamed(loadStepperForms, 'BasementModule');
+const BrickworkModule = lazyNamed(loadStepperForms, 'BrickworkModule');
+const PlasteringModule = lazyNamed(loadStepperForms, 'PlasteringModule');
+const SillLintelModule = lazyNamed(loadStepperForms, 'SillLintelModule');
+const TilesModule = lazyNamed(loadStepperForms, 'TilesModule');
+const JoineryModule = lazyNamed(loadStepperForms, 'JoineryModule');
+const RoofSlabModule = lazyNamed(loadStepperForms, 'RoofSlabModule');
+const PaintingModule = lazyNamed(loadStepperForms, 'PaintingModule');
+const StaircaseModule = lazyNamed(loadStepperForms, 'StaircaseModule');
+const OthersModule = lazyNamed(loadStepperForms, 'OthersModule');
+const AdditionalWorksModule = lazyNamed(loadStepperForms, 'AdditionalWorksModule');
+const FoundationDashboard = lazyNamed(loadDeliverables, 'FoundationDashboard');
+const FoundationBOQView = lazyNamed(loadDeliverables, 'FoundationBOQView');
+const FoundationBOMView = lazyNamed(loadDeliverables, 'FoundationBOMView');
+const FoundationQuotationView = lazyNamed(loadDeliverables, 'FoundationQuotationView');
+const ProfitBreakupDashboard = lazyNamed(loadDeliverables, 'ProfitBreakupDashboard');
+const ProjectMainDashboard = lazyNamed(() => import('./components/MainDashboard'), 'ProjectMainDashboard');
+const ClientDirectoryPage = lazyNamed(() => import('./components/ClientDirectory'), 'ClientDirectoryPage');
+const ProjectDirectoryPage = lazyNamed(() => import('./components/ProjectDirectory'), 'ProjectDirectoryPage');
 
 const STORAGE_KEY_DATA = 'rmc_substructure_audit_v8';
 const STORAGE_KEY_RATES = 'rmc_substructure_rates_v8';
@@ -189,6 +190,9 @@ export default function App() {
   const [activeProject, setActiveProject] = useState(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  useLayoutEffect(() => {
+    document.body.style.setProperty('--sidebar-width', sidebarCollapsed ? '80px' : '260px');
+  }, [sidebarCollapsed]);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   // Sync dark mode class
@@ -580,6 +584,7 @@ export default function App() {
 
         {/* Dynamic Route Content Area */}
         <main className="app-content max-w-[1600px] mx-auto px-4 sm:px-6 xl:px-10 py-7 flex-1 w-full">
+          <Suspense fallback={<div role="status" className="route-loading-state"><Loader2 className="h-5 w-5 animate-spin" /><span>Loading workspace…</span></div>}>
           <Routes>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             
@@ -757,17 +762,17 @@ export default function App() {
                 </div>
 
                 {/* MODULE 1: Total Built-Up Area */}
-                <div id="sec1">
+                <div id="sec1" className="estimate-section" data-section="1">
                   <TotalAreaModule builtup={data.builtup} updateBuiltup={updateBuiltup} estimate={estimate} />
                 </div>
 
                 {/* MODULE 2: Footing & Column Schedule */}
-                <div id="sec2">
+                <div id="sec2" className="estimate-section" data-section="2">
                   <FootingModule footings={data.footings} updateFootings={updateFootings} estimate={estimate} />
                 </div>
 
                 {/* MODULE 3: Plinth Beam Calculation */}
-                <div id="sec3">
+                <div id="sec3" className="estimate-section" data-section="3">
                   <PlinthBeamModule
                     plinthBeams={data.plinthBeams || [data.plinthBeam]}
                     updatePlinthBeams={updatePlinthBeams}
@@ -776,7 +781,7 @@ export default function App() {
                 </div>
 
                 {/* MODULE 4: Basement Flyash Brickwork Details */}
-                <div id="sec4">
+                <div id="sec4" className="estimate-section" data-section="4">
                   <BasementModule
                     basement={data.basement}
                     updateBasement={updateBasement}
@@ -786,7 +791,7 @@ export default function App() {
                 </div>
 
                 {/* MODULE 5: Superstructure Brickwork (9" & 4.5" Walls) */}
-                <div id="sec5">
+                <div id="sec5" className="estimate-section" data-section="5">
                   <BrickworkModule
                     brickwork={data.brickwork}
                     updateBrickwork={updateBrickwork}
@@ -795,16 +800,19 @@ export default function App() {
                 </div>
 
                 {/* MODULE 6: Plastering */}
-                <div id="sec6">
+                <div id="sec6" className="estimate-section" data-section="6">
                   <PlasteringModule
                     plastering={data.plastering}
+                    brickwork={data.brickwork}
                     updatePlastering={updatePlastering}
                     estimate={estimate}
+                    tiles={data.tiles}
+                    updateTiles={updateTiles}
                   />
                 </div>
 
                 {/* MODULE 7: Sill, Lintel & Lofts */}
-                <div id="sec7">
+                <div id="sec7" className="estimate-section" data-section="7">
                   <SillLintelModule 
                     sillLintel={data.sillAndLintel || data.sillLintel} 
                     sillAndLintel={data.sillAndLintel || data.sillLintel}
@@ -816,7 +824,7 @@ export default function App() {
                 </div>
 
                 {/* MODULE 8: Tiles & Granite Work */}
-                <div id="sec8">
+                <div id="sec8" className="estimate-section" data-section="8">
                   <TilesModule
                     tiles={data.tiles}
                     updateTiles={updateTiles}
@@ -825,7 +833,7 @@ export default function App() {
                 </div>
 
                 {/* MODULE 10: Doors & Windows Joinery */}
-                <div id="sec10">
+                <div id="sec10" className="estimate-section" data-section="9">
                   <JoineryModule
                     joinery={data.joinery}
                     updateJoinery={updateJoinery}
@@ -834,7 +842,7 @@ export default function App() {
                 </div>
 
                 {/* MODULE 11: Roof Slab & Beams Concrete */}
-                <div id="sec11">
+                <div id="sec11" className="estimate-section" data-section="10">
                   <RoofSlabModule
                     roofSlab={data.roofSlab}
                     updateRoofSlab={updateRoofSlab}
@@ -843,16 +851,17 @@ export default function App() {
                 </div>
 
                 {/* MODULE 12: Painting Work */}
-                <div id="sec12">
+                <div id="sec12" className="estimate-section" data-section="11">
                   <PaintingModule
                     painting={data.painting}
                     updatePainting={updatePainting}
                     estimate={estimate}
+                    rates={rates}
                   />
                 </div>
 
                 {/* MODULE 13: Staircase Works */}
-                <div id="sec13">
+                <div id="sec13" className="estimate-section" data-section="12">
                   <StaircaseModule
                     staircase={data.staircase}
                     updateStaircase={updateStaircase}
@@ -861,7 +870,7 @@ export default function App() {
                 </div>
 
                 {/* MODULE 14: MEP & Terrace Surkhi */}
-                <div id="sec14">
+                <div id="sec14" className="estimate-section" data-section="13">
                   <OthersModule
                     others={data.others}
                     updateOthers={updateOthers}
@@ -870,7 +879,7 @@ export default function App() {
                 </div>
 
                 {/* MODULE 15: Additional Works & Compound Wall */}
-                <div id="sec15">
+                <div id="sec15" className="estimate-section" data-section="14">
                   <AdditionalWorksModule
                     additionalWorks={data.additionalWorks}
                     updateAdditionalWorks={updateAdditionalWorks}
@@ -931,6 +940,7 @@ export default function App() {
             {/* Catch-all redirect to /dashboard */}
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
+          </Suspense>
         </main>
 
         {/* Footer */}

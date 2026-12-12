@@ -10,6 +10,7 @@ import {
   Plus,
   Users,
   FolderGit2,
+  AlertTriangle,
 } from 'lucide-react';
 import { fetchProjects, fetchClients } from '../api/rmcApi';
 
@@ -20,16 +21,20 @@ export function ProjectMainDashboard({ data, estimate, rates, activeProject, set
   const [contactNumber, setContactNumber] = useState(data.projectInfo?.contactNumber || '');
   const [dbProjects, setDbProjects] = useState([]);
   const [dbClients, setDbClients] = useState([]);
+  const [portfolioLoadError, setPortfolioLoadError] = useState('');
 
   useEffect(() => {
     let mounted = true;
     Promise.all([fetchProjects(), fetchClients()])
       .then(([projRes, clientRes]) => {
         if (!mounted) return;
+        setPortfolioLoadError('');
         if (projRes?.success && Array.isArray(projRes.data)) setDbProjects(projRes.data);
         if (clientRes?.success && Array.isArray(clientRes.data)) setDbClients(clientRes.data);
       })
-      .catch(() => { /* keep empty on offline */ });
+      .catch((error) => {
+        if (mounted) setPortfolioLoadError(error.message || 'Portfolio data could not be loaded.');
+      });
     return () => { mounted = false; };
   }, []);
 
@@ -98,7 +103,7 @@ export function ProjectMainDashboard({ data, estimate, rates, activeProject, set
     { label: 'Fdn', cost: (estimate?.footingTotalCost || 0) + (estimate?.colTotalCost || 0) + (estimate?.pccTotalCost || 0) + (estimate?.excavationLabCost || 0) + (estimate?.backfillingLabCost || 0) },
     { label: 'Plinth', cost: (estimate?.plinthConcreteTotalCost || 0) + (estimate?.plinthExcavationLabCost || 0) + (estimate?.basementTotalCost || 0) },
     { label: 'Walls', cost: (estimate?.chamberBrickworkTotalCost || 0) + (estimate?.ceilingPlasterTotalCost || 0) + (estimate?.wallPlasterTotalCost || 0) },
-    { label: 'Roof', cost: (estimate?.totalRoofConcreteCost || 0) + (estimate?.sillTotalCost || 0) + (estimate?.lintelTotalCost || 0) + (estimate?.loftsTotalCost || 0) },
+    { label: 'Roof', cost: (estimate?.totalRoofConcreteCost || 0) + (estimate?.sillTotalCost || 0) + (estimate?.lintelTotalCost || 0) + (estimate?.basementBeltTotalCost || 0) + (estimate?.loftsTotalCost || 0) },
     { label: 'Tiles', cost: (estimate?.totalTilesCost || 0) + (estimate?.totalJoineryCost || 0) },
     { label: 'Paint', cost: estimate?.totalPaintingCost || 0 },
     { label: 'Extra', cost: (estimate?.totalStaircaseCost || 0) + (estimate?.totalOthersCost || 0) + (estimate?.totalAdditionalCost || 0) },
@@ -237,6 +242,13 @@ export function ProjectMainDashboard({ data, estimate, rates, activeProject, set
           </div>
         )}
       </div>
+
+      {portfolioLoadError && (
+        <div role="alert" className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>Live portfolio data is unavailable. The figures below may be incomplete. {portfolioLoadError}</span>
+        </div>
+      )}
 
       {/* Row 1: 4-Card Business KPI Strip (Live from PostgreSQL) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

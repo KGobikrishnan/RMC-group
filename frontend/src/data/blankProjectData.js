@@ -65,11 +65,13 @@ export const BLANK_PROJECT_DATA = {
       height: 3.0,
     },
     openings: [
-      { id: 'op1', type: 'Main Door Open', nos: 0, width: 3.25, thickness: 0.75, height: 7, deductionCft: 0 },
+      { id: 'op1', type: 'Main Door Open', nos: 0, width: 4.0, thickness: 0.75, height: 7, deductionCft: 0 },
       { id: 'op2', type: 'Room Doors Open', nos: 0, width: 3.0, thickness: 0.75, height: 7, deductionCft: 0 },
       { id: 'op3', type: 'Toilet PVC Doors Open', nos: 0, width: 2.5, thickness: 0.375, height: 7, deductionCft: 0 },
-      { id: 'op4', type: 'UPVC Windows Open', nos: 0, width: 3.0, thickness: 0.75, height: 4.0, deductionCft: 0 },
-      { id: 'op5', type: 'Wall Opening Arch', nos: 0, width: 4.0, thickness: 0.75, height: 9.0, deductionCft: 0 },
+      { id: 'op_win_4x4', type: 'UPVC Window 4 × 4', nos: 0, width: 4.0, thickness: 0.75, height: 4.0, deductionCft: 0 },
+      { id: 'op_win_3x3', type: 'UPVC Window 3 × 3', nos: 0, width: 3.0, thickness: 0.75, height: 3.0, deductionCft: 0 },
+      { id: 'op_win_3x4', type: 'UPVC Window 3 × 4', nos: 0, width: 3.0, thickness: 0.75, height: 4.0, deductionCft: 0 },
+      { id: 'op5', type: 'Wall Opening Arch', nos: 0, width: 3.0, thickness: 0.75, height: 7.0, deductionCft: 0 },
       { id: 'op6', type: 'Ventilators Open', nos: 0, width: 2.0, thickness: 0.75, height: 1.5, deductionCft: 0 },
       { id: 'op7', type: 'Pooja Door Open', nos: 0, width: 3.0, thickness: 0.75, height: 7.0, deductionCft: 0 },
     ]
@@ -83,8 +85,9 @@ export const BLANK_PROJECT_DATA = {
     ],
     innerDeductionsSqft: 0,
     outerSurfaces: [
-      { id: 'o1', name: 'Building Outer Area', length: 0, height: 13.5, multiplier: 1 },
-      { id: 'o2', name: 'Parapet Wall Inner & Top', length: 0, height: 4.0, multiplier: 1 },
+      { id: 'o1', name: 'Building Outer Area', length: 0, height: 13.5, multiplier: 1, openings: { door: { length: 4, height: 7 }, window: { length: 4, height: 4 }, wall: { length: 3, height: 7 }, ventilator: { length: 2, height: 1.5 } } },
+      { id: 'o2', name: 'Parapet Wall Inner & Top', length: 0, height: 4.0, multiplier: 1, openings: { door: { length: 3, height: 7 }, window: { length: 3, height: 3 }, wall: { length: 0, height: 0 }, ventilator: { length: 0, height: 0 } } },
+      { id: 'o3', name: 'Sunshade', length: 0, height: 2.25, multiplier: 2, openings: { door: { length: 2.5, height: 7 }, window: { length: 3, height: 4 }, wall: { length: 0, height: 0 }, ventilator: { length: 0, height: 0 } } },
     ]
   },
   // 7. Sill Beam, Lintel Beam & Lofts/Sunshades RCC
@@ -95,6 +98,10 @@ export const BLANK_PROJECT_DATA = {
     sillLength: 0,
     sillB: 0.75,
     sillD: 0.25,
+    basementBeltLength: 0,
+    basementBeltB: 0.75,
+    basementBeltD: 0.5,
+    isBasementBeltManual: false,
     slabs: [
       { id: 's1', name: 'Kitchen Counter Slab', length: 0, breadth: 3.0, depth: 0.25 },
       { id: 's2', name: 'Bedrooms & Kitchen Lofts', length: 0, breadth: 1.75, depth: 0.25 },
@@ -108,6 +115,10 @@ export const BLANK_PROJECT_DATA = {
     sillLength: 0,
     sillB: 0.75,
     sillD: 0.25,
+    basementBeltLength: 0,
+    basementBeltB: 0.75,
+    basementBeltD: 0.5,
+    isBasementBeltManual: false,
     slabs: [
       { id: 's1', name: 'Kitchen Counter Slab', length: 0, breadth: 3.0, depth: 0.25 },
       { id: 's2', name: 'Bedrooms & Kitchen Lofts', length: 0, breadth: 1.75, depth: 0.25 },
@@ -131,7 +142,7 @@ export const BLANK_PROJECT_DATA = {
       { id: 'j2', name: 'Room & Outer Doors', length: 3.0, height: 7, nos: 0, rate: 428, spec: 'Sal / Mahogany frame with flush door', sourceOpeningIds: ['op2'], isManual: false },
       { id: 'j3', name: 'Pooja Door (Teak Wood)', length: 3.0, height: 7, nos: 0, rate: 500, spec: 'Teak frame & CNC pooja design shutter', sourceOpeningIds: ['op7'], isManual: false },
       { id: 'j4', name: 'Bathroom PVC Doors', length: 2.5, height: 7, nos: 0, rate: 142, spec: 'FRP / PVC water-resistant door', sourceOpeningIds: ['op3'], isManual: false },
-      { id: 'j5', name: 'UPVC Windows with Safety MS Grill', length: 3.0, height: 4.2, nos: 0, rate: 600, spec: '3-track UPVC sliding with mosquito mesh & grill', sourceOpeningIds: ['op4', 'op6'], isManual: false },
+      { id: 'j5', name: 'UPVC Windows with Safety MS Grill', length: 3.0, height: 4.2, nos: 0, rate: 600, spec: '3-track UPVC sliding with mosquito mesh & grill', sourceOpeningIds: ['op_win_4x4', 'op_win_3x3', 'op_win_3x4', 'op6'], isManual: false },
     ]
   },
   // 11. Roof Slab & Roof Beams Concrete
