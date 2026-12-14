@@ -7,7 +7,7 @@
     "dev:backend": "cd backend && npm run dev",
     "dev:frontend": "cd frontend && npm run dev -- --host --port 5173",
     "start": "concurrently -n \"BACKEND,FRONTEND\" -c \"cyan.bold,magenta.bold\" \"cd backend && npm start\" \"cd frontend && npm run preview\"",
-    "build": "cd frontend && npm run build"
+    "build": "npm --prefix frontend ci && npm --prefix frontend run build"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"
