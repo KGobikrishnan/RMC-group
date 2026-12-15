@@ -410,7 +410,7 @@ export function QuotationPage({ materialsCatalog = [] }) {
                       <td className="py-1.5 px-2 border border-slate-400 text-center font-bold">{sno}</td>
                       <td className="py-1.5 px-3 border border-slate-400 font-bold text-slate-900">{work}</td>
                       <td className="py-1.5 px-3 border border-slate-400 text-slate-700">{desc}</td>
-                      <td className="py-1.5 px-3 border border-slate-400 text-right font-mono font-semibold">{price}</td>
+                      <td className="py-1.5 px-3 border border-slate-400 text-right font-nums font-semibold">{price}</td>
                     </tr>
                   ))}
                   {additionalItems.map((item, idx) => (
@@ -420,7 +420,7 @@ export function QuotationPage({ materialsCatalog = [] }) {
                       <td className="py-1.5 px-3 border border-slate-400 text-slate-700">
                         {item.qty > 0 ? `${item.qty} ${item.unit || ''} (Additional work)` : 'Additional external work'}
                       </td>
-                      <td className="py-1.5 px-3 border border-slate-400 text-right font-mono font-bold">
+                      <td className="py-1.5 px-3 border border-slate-400 text-right font-nums font-bold">
                         ₹ {Math.round(item.cost || 0).toLocaleString('en-IN')}
                       </td>
                     </tr>
@@ -455,20 +455,20 @@ export function QuotationPage({ materialsCatalog = [] }) {
                 <tbody>
                   <tr>
                     <td className="py-2 px-3 border border-slate-400 font-semibold">Works mentioned in above specification (incl. {rates.contractorMarginPct || 0}% margin)</td>
-                    <td className="py-2 px-3 border border-slate-400 text-right font-mono font-bold">₹ {buildingAmount.toLocaleString('en-IN')}</td>
-                    <td className="py-2 px-3 border border-slate-400 text-right font-mono">₹ {buildingRateSqft.toLocaleString('en-IN')} /Sq.ft</td>
+                    <td className="py-2 px-3 border border-slate-400 text-right font-nums font-bold">₹ {buildingAmount.toLocaleString('en-IN')}</td>
+                    <td className="py-2 px-3 border border-slate-400 text-right font-nums">₹ {buildingRateSqft.toLocaleString('en-IN')} /Sq.ft</td>
                   </tr>
                   <tr>
                     <td className="py-2 px-3 border border-slate-400 font-semibold">Additional external works</td>
-                    <td className="py-2 px-3 border border-slate-400 text-right font-mono font-bold">₹ {additionalAmount.toLocaleString('en-IN')}</td>
-                    <td className="py-2 px-3 border border-slate-400 text-right font-mono">
+                    <td className="py-2 px-3 border border-slate-400 text-right font-nums font-bold">₹ {additionalAmount.toLocaleString('en-IN')}</td>
+                    <td className="py-2 px-3 border border-slate-400 text-right font-nums">
                       ₹ {builtupSqft > 0 ? Math.round(additionalAmount / builtupSqft).toLocaleString('en-IN') : 0} /Sq.ft
                     </td>
                   </tr>
                   <tr className="bg-yellow-300 font-black text-slate-900">
                     <td className="py-2.5 px-3 border border-slate-400">Grand Total</td>
-                    <td className="py-2.5 px-3 border border-slate-400 text-right font-mono text-sm">₹ {grandTotal.toLocaleString('en-IN')}</td>
-                    <td className="py-2.5 px-3 border border-slate-400 text-right font-mono">₹ {grandRateSqft.toLocaleString('en-IN')} /Sq.ft</td>
+                    <td className="py-2.5 px-3 border border-slate-400 text-right font-nums text-sm">₹ {grandTotal.toLocaleString('en-IN')}</td>
+                    <td className="py-2.5 px-3 border border-slate-400 text-right font-nums">₹ {grandRateSqft.toLocaleString('en-IN')} /Sq.ft</td>
                   </tr>
                 </tbody>
               </table>
@@ -537,7 +537,7 @@ export function QuotationPage({ materialsCatalog = [] }) {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-[#f5edf9] text-[#7e578d]">
+                    <span className="text-[10px] font-nums font-bold px-2 py-0.5 rounded-md bg-[#f5edf9] text-[#7e578d]">
                       {p.project_code || 'RMC-EST'}
                     </span>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -549,7 +549,7 @@ export function QuotationPage({ materialsCatalog = [] }) {
                 </div>
                 <div className="text-right shrink-0">
                   <span className="text-[10px] font-bold text-[#7e578d] uppercase block">Total Quote</span>
-                    <span className="text-lg font-black font-mono text-[#49225B]">
+                    <span className="text-lg font-black font-nums text-[#49225B]">
                       ₹ {Math.round(projectQuote).toLocaleString('en-IN')}
                   </span>
                 </div>

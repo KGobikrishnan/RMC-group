@@ -477,7 +477,7 @@ export default function App() {
                         <span className="truncate">{item.label}</span>
                         {item.badge && (
                           <span
-                            className={`text-[10px] font-mono px-2 py-0.5 rounded-md font-semibold ml-1.5 ${
+                            className={`text-[10px] font-nums px-2 py-0.5 rounded-md font-semibold ml-1.5 ${
                               isActive
                                 ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30'
                                 : 'bg-slate-800/80 text-slate-400'
@@ -697,7 +697,7 @@ export default function App() {
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-blue-400">Active Estimate</span>
-                        <span className="text-xs font-mono font-bold text-amber-300">
+                        <span className="text-xs font-nums font-bold text-amber-300">
                           {activeProject?.project_code || activeProject?.projectCode || data.builtup?.projectCode || 'Not saved'}
                         </span>
                       </div>

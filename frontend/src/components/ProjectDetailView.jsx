@@ -365,16 +365,16 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
             <span>Total Estimated Budget</span>
             <DollarSign className="w-4 h-4 text-emerald-300 shrink-0" />
           </div>
-          <div className="text-lg sm:text-3xl font-black font-mono tracking-tight text-white">
+          <div className="text-lg sm:text-3xl font-black font-nums tracking-tight text-white">
             ₹ {Math.round(totalCost).toLocaleString('en-IN')}
           </div>
           <div className="pt-2 border-t border-white/20 flex items-center justify-between text-xs text-white/90">
             <span>Direct Works Cost:</span>
-            <span className="font-mono font-bold">₹ {Math.round(directCost).toLocaleString('en-IN')}</span>
+            <span className="font-nums font-bold">₹ {Math.round(directCost).toLocaleString('en-IN')}</span>
           </div>
           <div className="flex items-center justify-between text-xs text-white/90">
             <span>Contractor Margin:</span>
-            <span className="font-mono font-bold text-amber-200">+{marginPct}% (₹ {Math.round(marginAmount).toLocaleString('en-IN')})</span>
+            <span className="font-nums font-bold text-amber-200">+{marginPct}% (₹ {Math.round(marginAmount).toLocaleString('en-IN')})</span>
           </div>
         </div>
 
@@ -384,16 +384,16 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
             <span>Built-Up Area & Rate</span>
             <Maximize2 className="w-4 h-4 text-[#49225B]" />
           </div>
-          <div className="text-2xl font-black text-[#2c1837] font-mono">
+          <div className="text-2xl font-black text-[#2c1837] font-nums">
             {Math.round(builtupSqft).toLocaleString('en-IN')} <span className="text-sm font-semibold text-[#7e578d]">Sq.ft</span>
           </div>
           <div className="pt-2 border-t border-[#e9dfee] flex items-center justify-between text-xs text-[#7e578d]">
             <span>Average Rate:</span>
-            <b className="text-[#49225B] font-mono">₹ {Math.round(ratePerSqft).toLocaleString('en-IN')} / sq.ft</b>
+            <b className="text-[#49225B] font-nums">₹ {Math.round(ratePerSqft).toLocaleString('en-IN')} / sq.ft</b>
           </div>
           <div className="flex items-center justify-between text-xs text-[#7e578d]">
             <span>Ground Floor:</span>
-            <span className="font-mono font-bold text-[#3c214a]">{Math.round(gfArea).toLocaleString('en-IN')} Sq.ft plinth</span>
+            <span className="font-nums font-bold text-[#3c214a]">{Math.round(gfArea).toLocaleString('en-IN')} Sq.ft plinth</span>
           </div>
         </div>
 
@@ -403,16 +403,16 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
             <span>Major Structural Materials</span>
             <Box className="w-4 h-4 text-[#49225B]" />
           </div>
-          <div className="text-2xl font-black text-[#49225B] font-mono">
+          <div className="text-2xl font-black text-[#49225B] font-nums">
             {(estimate.totalSteelTons || 0).toFixed(2)} <span className="text-sm font-semibold text-[#7e578d]">Tons Steel</span>
           </div>
           <div className="pt-2 border-t border-[#e9dfee] flex items-center justify-between text-xs text-[#7e578d]">
             <span>Cement Bags:</span>
-            <b className="text-[#2c1837] font-mono">{Math.round(estimate.totalCementBags || 0).toLocaleString('en-IN')} Bags</b>
+            <b className="text-[#2c1837] font-nums">{Math.round(estimate.totalCementBags || 0).toLocaleString('en-IN')} Bags</b>
           </div>
           <div className="flex items-center justify-between text-xs text-[#7e578d]">
             <span>Chamber Bricks:</span>
-            <b className="text-[#2c1837] font-mono">{(estimate.totalChamberBricksNos || 0).toLocaleString('en-IN')} Nos</b>
+            <b className="text-[#2c1837] font-nums">{(estimate.totalChamberBricksNos || 0).toLocaleString('en-IN')} Nos</b>
           </div>
         </div>
 
@@ -422,7 +422,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
             <span>Structure & Schedule</span>
             <Building2 className="w-4 h-4 text-[#49225B]" />
           </div>
-          <div className="text-2xl font-black text-[#2c1837] font-mono">
+          <div className="text-2xl font-black text-[#2c1837] font-nums">
             {estimate.totalColumnsCount ?? 0} <span className="text-sm font-semibold text-[#7e578d]">Columns</span>
           </div>
           <div className="pt-2 border-t border-[#e9dfee] flex items-center justify-between text-xs text-[#7e578d]">
@@ -431,7 +431,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
           </div>
           <div className="flex items-center justify-between text-xs text-[#7e578d]">
             <span>Plinth Ring Beam:</span>
-            <b className="text-[#49225B] font-mono">{estimate.totalPbLength || 0} RFT</b>
+            <b className="text-[#49225B] font-nums">{estimate.totalPbLength || 0} RFT</b>
           </div>
         </div>
 
@@ -555,7 +555,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                 className="p-5 rounded-3xl bg-white border border-[#e9dfee] shadow-sm hover:shadow-md hover:border-[#49225B]/40 transition-all cursor-pointer space-y-3 group"
               >
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-mono text-xs font-black px-2 py-0.5 rounded-lg bg-[#f5edf9] text-[#49225B] group-hover:bg-[#49225B] group-hover:text-white transition-colors">
+                  <span className="font-nums text-xs font-black px-2 py-0.5 rounded-lg bg-[#f5edf9] text-[#49225B] group-hover:bg-[#49225B] group-hover:text-white transition-colors">
                     Stage #{m.no}
                   </span>
                   <span className="text-[11px] font-semibold text-[#7e578d]">
@@ -575,17 +575,17 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                 <div className="p-3 rounded-2xl bg-[#faf6fc] border border-[#e9dfee] flex items-center justify-between text-xs">
                   <div>
                     <span className="text-[10px] text-[#7e578d] uppercase block font-bold">Quantity</span>
-                    <span className="font-mono font-bold text-[#2c1837]">{m.summary}</span>
+                    <span className="font-nums font-bold text-[#2c1837]">{m.summary}</span>
                   </div>
                   <div className="text-right">
                     <span className="text-[10px] text-[#7e578d] uppercase block font-bold">Key Spec</span>
-                    <span className="font-mono font-bold text-[#49225B]">{m.highlight}</span>
+                    <span className="font-nums font-bold text-[#49225B]">{m.highlight}</span>
                   </div>
                 </div>
 
                 <div className="pt-2 border-t border-[#f5edf9] flex items-center justify-between text-xs">
                   <span className="text-xs text-[#7e578d]">Stage Cost:</span>
-                  <span className="font-mono font-black text-sm text-[#2c1837]">
+                  <span className="font-nums font-black text-sm text-[#2c1837]">
                     {m.cost !== null ? `₹ ${m.cost.toLocaleString('en-IN')}` : 'Base Reference'}
                   </span>
                 </div>
@@ -621,7 +621,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                 </div>
               </div>
               <div className="flex items-center gap-4">
-                <span className="font-mono font-bold text-sm text-[#49225B]">
+                <span className="font-nums font-bold text-sm text-[#49225B]">
                   {Math.round(builtupSqft).toLocaleString('en-IN')} Sq.ft
                 </span>
                 {openSections['sec-1'] ? <ChevronUp className="w-5 h-5 text-[#7e578d]" /> : <ChevronDown className="w-5 h-5 text-[#7e578d]" />}
@@ -644,9 +644,9 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                     {(estimateData.builtup?.floors || []).map((f, i) => (
                       <tr key={i} className="hover:bg-white">
                         <td className="py-2 px-3 font-bold text-[#2c1837]">{f.name || `Floor ${i+1}`}</td>
-                        <td className="py-2 px-3 text-right font-mono">{f.length} ft</td>
-                        <td className="py-2 px-3 text-right font-mono">{f.breadth} ft</td>
-                        <td className="py-2 px-3 text-right font-mono font-bold text-[#49225B]">
+                        <td className="py-2 px-3 text-right font-nums">{f.length} ft</td>
+                        <td className="py-2 px-3 text-right font-nums">{f.breadth} ft</td>
+                        <td className="py-2 px-3 text-right font-nums font-bold text-[#49225B]">
                           {Math.round((Number(f.length) || 0) * (Number(f.breadth) || 0)).toLocaleString('en-IN')} Sq.ft
                         </td>
                         <td className="py-2 px-3 text-[#7e578d] text-[11px]">
@@ -680,7 +680,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                 </div>
               </div>
               <div className="flex items-center gap-4">
-                <span className="font-mono font-bold text-sm text-[#49225B]">
+                <span className="font-nums font-bold text-sm text-[#49225B]">
                   ₹ {Math.round((estimate.footingTotalCost || 0) + (estimate.colTotalCost || 0) + (estimate.pccTotalCost || 0) + (estimate.excavationLabCost || 0) + (estimate.backfillingLabCost || 0)).toLocaleString('en-IN')}
                 </span>
                 {openSections['sec-2'] ? <ChevronUp className="w-5 h-5 text-[#7e578d]" /> : <ChevronDown className="w-5 h-5 text-[#7e578d]" />}
@@ -709,13 +709,13 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                           <td className="py-2 px-3 font-bold text-[#2c1837]">
                             {row.type || `F${i+1}`} / {row.colType || `C${i+1}`}
                           </td>
-                          <td className="py-2 px-3 text-center font-mono font-bold">{row.nos}</td>
-                          <td className="py-2 px-3 text-center font-mono text-[#7e578d]">{row.colL}' × {row.colB}' × {row.colD}'</td>
-                          <td className="py-2 px-3 text-center font-mono text-[#7e578d]">{row.footingL}' × {row.footingB}' × {row.footingD}'</td>
-                          <td className="py-2 px-3 text-right font-mono font-bold text-[#2c1837]">{(row.excavationCft || 0).toFixed(1)} CFT</td>
-                          <td className="py-2 px-3 text-right font-mono text-[#7e578d]">{(row.pccCft || 0).toFixed(1)} CFT</td>
-                          <td className="py-2 px-3 text-right font-mono font-bold text-[#49225B]">{(row.footingConcreteCft || 0).toFixed(1)} CFT</td>
-                          <td className="py-2 px-3 text-right font-mono text-[#7e578d]">{(row.backfillingCft || 0).toFixed(1)} CFT</td>
+                          <td className="py-2 px-3 text-center font-nums font-bold">{row.nos}</td>
+                          <td className="py-2 px-3 text-center font-nums text-[#7e578d]">{row.colL}' × {row.colB}' × {row.colD}'</td>
+                          <td className="py-2 px-3 text-center font-nums text-[#7e578d]">{row.footingL}' × {row.footingB}' × {row.footingD}'</td>
+                          <td className="py-2 px-3 text-right font-nums font-bold text-[#2c1837]">{(row.excavationCft || 0).toFixed(1)} CFT</td>
+                          <td className="py-2 px-3 text-right font-nums text-[#7e578d]">{(row.pccCft || 0).toFixed(1)} CFT</td>
+                          <td className="py-2 px-3 text-right font-nums font-bold text-[#49225B]">{(row.footingConcreteCft || 0).toFixed(1)} CFT</td>
+                          <td className="py-2 px-3 text-right font-nums text-[#7e578d]">{(row.backfillingCft || 0).toFixed(1)} CFT</td>
                         </tr>
                       ))}
                     </tbody>
@@ -725,19 +725,19 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-2xl bg-white border border-[#e9dfee]">
                   <div>
                     <span className="text-[10px] text-[#7e578d] uppercase block font-bold">Total Excavation</span>
-                    <span className="font-mono font-bold text-[#2c1837]">{(estimate.totalExcavationCft || 0).toFixed(1)} CFT</span>
+                    <span className="font-nums font-bold text-[#2c1837]">{(estimate.totalExcavationCft || 0).toFixed(1)} CFT</span>
                   </div>
                   <div>
                     <span className="text-[10px] text-[#7e578d] uppercase block font-bold">Footing Concrete</span>
-                    <span className="font-mono font-bold text-[#49225B]">{(estimate.totalFootingConcreteCft || 0).toFixed(1)} CFT</span>
+                    <span className="font-nums font-bold text-[#49225B]">{(estimate.totalFootingConcreteCft || 0).toFixed(1)} CFT</span>
                   </div>
                   <div>
                     <span className="text-[10px] text-[#7e578d] uppercase block font-bold">Footing Steel</span>
-                    <span className="font-mono font-bold text-[#2c1837]">{(estimate.footingRebarKg || 0).toFixed(0)} kg Rebar</span>
+                    <span className="font-nums font-bold text-[#2c1837]">{(estimate.footingRebarKg || 0).toFixed(0)} kg Rebar</span>
                   </div>
                   <div>
                     <span className="text-[10px] text-[#7e578d] uppercase block font-bold">Column Stubs</span>
-                    <span className="font-mono font-bold text-[#49225B]">{(estimate.totalColumnConcreteCft || 0).toFixed(1)} CFT M20</span>
+                    <span className="font-nums font-bold text-[#49225B]">{(estimate.totalColumnConcreteCft || 0).toFixed(1)} CFT M20</span>
                   </div>
                 </div>
               </div>
@@ -764,7 +764,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                 </div>
               </div>
               <div className="flex items-center gap-4">
-                <span className="font-mono font-bold text-sm text-[#49225B]">
+                <span className="font-nums font-bold text-sm text-[#49225B]">
                   ₹ {Math.round((estimate.plinthConcreteTotalCost || 0) + (estimate.plinthExcavationLabCost || 0)).toLocaleString('en-IN')}
                 </span>
                 {openSections['sec-3'] ? <ChevronUp className="w-5 h-5 text-[#7e578d]" /> : <ChevronDown className="w-5 h-5 text-[#7e578d]" />}
@@ -791,11 +791,11 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                           {pb.name || `PB${i+1}`}
                           {pb.name === 'PB1' && <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-[#f3e9f8] text-[#49225B] font-normal">Auto Linked</span>}
                         </td>
-                        <td className="py-2 px-3 text-right font-mono font-bold text-[#2c1837]">{pb.length} RFT</td>
-                        <td className="py-2 px-3 text-right font-mono">{pb.breadth} ft</td>
-                        <td className="py-2 px-3 text-right font-mono">{pb.depth} ft</td>
-                        <td className="py-2 px-3 text-right font-mono font-bold text-[#49225B]">{(pb.concreteCft || 0).toFixed(2)} CFT</td>
-                        <td className="py-2 px-3 text-right font-mono text-[#2c1837]">{(pb.steelKg || 0).toFixed(1)} kg</td>
+                        <td className="py-2 px-3 text-right font-nums font-bold text-[#2c1837]">{pb.length} RFT</td>
+                        <td className="py-2 px-3 text-right font-nums">{pb.breadth} ft</td>
+                        <td className="py-2 px-3 text-right font-nums">{pb.depth} ft</td>
+                        <td className="py-2 px-3 text-right font-nums font-bold text-[#49225B]">{(pb.concreteCft || 0).toFixed(2)} CFT</td>
+                        <td className="py-2 px-3 text-right font-nums text-[#2c1837]">{(pb.steelKg || 0).toFixed(1)} kg</td>
                       </tr>
                     ))}
                   </tbody>
@@ -824,7 +824,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                 </div>
               </div>
               <div className="flex items-center gap-4">
-                <span className="font-mono font-bold text-sm text-[#49225B]">
+                <span className="font-nums font-bold text-sm text-[#49225B]">
                   ₹ {Math.round((estimate.basementBrickworkTotalCost || 0) + (estimate.basementPlasterTotalCost || 0) + (estimate.basementGravelTotalCost || 0) + (estimate.basementMsandMatCost || 0) + (estimate.flooringPccTotalCost || 0)).toLocaleString('en-IN')}
                 </span>
                 {openSections['sec-4'] ? <ChevronUp className="w-5 h-5 text-[#7e578d]" /> : <ChevronDown className="w-5 h-5 text-[#7e578d]" />}
@@ -836,22 +836,22 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div className="p-3.5 rounded-2xl bg-white border border-[#e9dfee] space-y-1">
                     <span className="text-[10px] text-[#7e578d] uppercase font-bold block">Flyash Bricks</span>
-                    <span className="text-base font-black font-mono text-[#49225B]">{(estimate.basementFlyashBricksNos || 0).toLocaleString('en-IN')} Nos</span>
+                    <span className="text-base font-black font-nums text-[#49225B]">{(estimate.basementFlyashBricksNos || 0).toLocaleString('en-IN')} Nos</span>
                     <span className="text-[11px] text-[#7e578d] block">Vol: {(estimate.basementBrickworkCft || 0).toFixed(1)} CFT</span>
                   </div>
                   <div className="p-3.5 rounded-2xl bg-white border border-[#e9dfee] space-y-1">
                     <span className="text-[10px] text-[#7e578d] uppercase font-bold block">Basement Plastering</span>
-                    <span className="text-base font-black font-mono text-[#2c1837]">{(estimate.basementPlasteringSqft || 0).toFixed(1)} Sq.ft</span>
+                    <span className="text-base font-black font-nums text-[#2c1837]">{(estimate.basementPlasteringSqft || 0).toFixed(1)} Sq.ft</span>
                     <span className="text-[11px] text-[#7e578d] block">Both Sides in CM 1:6</span>
                   </div>
                   <div className="p-3.5 rounded-2xl bg-white border border-[#e9dfee] space-y-1">
                     <span className="text-[10px] text-[#7e578d] uppercase font-bold block">Gravel Filling</span>
-                    <span className="text-base font-black font-mono text-[#49225B]">{(estimate.basementGravelCft || 0).toFixed(1)} CFT</span>
+                    <span className="text-base font-black font-nums text-[#49225B]">{(estimate.basementGravelCft || 0).toFixed(1)} CFT</span>
                     <span className="text-[11px] text-[#7e578d] block">Net Area: {Math.round(estimate.netBasementArea || 0)} Sq.ft</span>
                   </div>
                   <div className="p-3.5 rounded-2xl bg-white border border-[#e9dfee] space-y-1">
                     <span className="text-[10px] text-[#7e578d] uppercase font-bold block">Flooring PCC (1:4:8)</span>
-                    <span className="text-base font-black font-mono text-[#2c1837]">{(estimate.flooringPccSqft || 0).toFixed(1)} Sq.ft</span>
+                    <span className="text-base font-black font-nums text-[#2c1837]">{(estimate.flooringPccSqft || 0).toFixed(1)} Sq.ft</span>
                     <span className="text-[11px] text-[#7e578d] block">Underbed for Tiles</span>
                   </div>
                 </div>
@@ -879,7 +879,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                 </div>
               </div>
               <div className="flex items-center gap-4">
-                <span className="font-mono font-bold text-sm text-[#49225B]">
+                <span className="font-nums font-bold text-sm text-[#49225B]">
                   ₹ {Math.round(estimate.chamberBrickworkTotalCost || 0).toLocaleString('en-IN')}
                 </span>
                 {openSections['sec-5'] ? <ChevronUp className="w-5 h-5 text-[#7e578d]" /> : <ChevronDown className="w-5 h-5 text-[#7e578d]" />}
@@ -891,19 +891,19 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-2xl bg-white border border-[#e9dfee]">
                   <div>
                     <span className="text-[10px] text-[#7e578d] uppercase block font-bold">Gross Wall Vol</span>
-                    <span className="font-mono font-bold text-[#2c1837]">{(estimate.grossWallVolumeCft || 0).toFixed(1)} CFT</span>
+                    <span className="font-nums font-bold text-[#2c1837]">{(estimate.grossWallVolumeCft || 0).toFixed(1)} CFT</span>
                   </div>
                   <div>
                     <span className="text-[10px] text-[#7e578d] uppercase block font-bold">Openings Deduction</span>
-                    <span className="font-mono font-bold text-red-600">-{(estimate.totalDeductionsVolumeCft || 0).toFixed(1)} CFT</span>
+                    <span className="font-nums font-bold text-red-600">-{(estimate.totalDeductionsVolumeCft || 0).toFixed(1)} CFT</span>
                   </div>
                   <div>
                     <span className="text-[10px] text-[#7e578d] uppercase block font-bold">Net Masonry Vol</span>
-                    <span className="font-mono font-bold text-[#49225B]">{(estimate.netBrickworkCft || 0).toFixed(1)} CFT</span>
+                    <span className="font-nums font-bold text-[#49225B]">{(estimate.netBrickworkCft || 0).toFixed(1)} CFT</span>
                   </div>
                   <div>
                     <span className="text-[10px] text-[#7e578d] uppercase block font-bold">Total Red Bricks</span>
-                    <span className="font-mono font-bold text-[#2c1837]">{(estimate.chamberBricksNos || 0).toLocaleString('en-IN')} Nos</span>
+                    <span className="font-nums font-bold text-[#2c1837]">{(estimate.chamberBricksNos || 0).toLocaleString('en-IN')} Nos</span>
                   </div>
                 </div>
               </div>
@@ -942,7 +942,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                   </div>
                 </div>
                 <div className="flex items-center gap-4">
-                  <span className="font-mono font-bold text-sm text-[#49225B]">
+                  <span className="font-nums font-bold text-sm text-[#49225B]">
                     ₹ {sec.cost.toLocaleString('en-IN')}
                   </span>
                   {openSections[sec.id] ? <ChevronUp className="w-5 h-5 text-[#7e578d]" /> : <ChevronDown className="w-5 h-5 text-[#7e578d]" />}
@@ -956,7 +956,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                       <span className="font-bold text-[#2c1837] block text-sm">{sec.title}</span>
                       <span className="text-[#7e578d]">{sec.desc}</span>
                     </div>
-                    <div className="text-right font-mono font-bold text-base text-[#49225B]">
+                    <div className="text-right font-nums font-bold text-base text-[#49225B]">
                       ₹ {sec.cost.toLocaleString('en-IN')}
                     </div>
                   </div>
@@ -998,7 +998,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                   }`}
                 >
                   <div className="text-[#7e578d] font-bold">{pct}% Margin {isCurrent ? '(Active)' : ''}</div>
-                  <div className="text-sm font-black text-[#2c1837] font-mono mt-0.5">
+                  <div className="text-sm font-black text-[#2c1837] font-nums mt-0.5">
                     ₹ {Math.round(simTotal).toLocaleString('en-IN')}
                   </div>
                   <div className="text-[10px] text-[#49225B] font-semibold mt-0.5">
@@ -1038,25 +1038,25 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                           </span>
                         </div>
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono text-xs font-black text-[#49225B]">
+                      <td className="py-2.5 px-3 text-right font-nums text-xs font-black text-[#49225B]">
                         ₹ {Math.round(section.subtotalTotal).toLocaleString('en-IN')}
                       </td>
                     </tr>
                     {section.items.map((item, idx) => (
                       <tr key={`${section.sectionIndex}-${item.sno || idx}`} className="hover:bg-[#faf6fc]">
-                        <td className="py-2.5 px-3 font-mono font-bold text-[#7e578d]">{item.sno || idx + 1}</td>
+                        <td className="py-2.5 px-3 font-nums font-bold text-[#7e578d]">{item.sno || idx + 1}</td>
                         <td className="py-2.5 px-3 font-bold text-[#2c1837]">
                           {item.item}
                           {item.spec && <span className="block text-[11px] font-normal text-[#7e578d]">{item.spec}</span>}
                         </td>
                         <td className="py-2.5 px-3 text-center uppercase font-bold text-[#7e578d]">{item.unit}</td>
-                        <td className="py-2.5 px-3 text-right font-mono font-bold text-[#2c1837]">
+                        <td className="py-2.5 px-3 text-right font-nums font-bold text-[#2c1837]">
                           {typeof item.qty === 'number' ? item.qty.toLocaleString('en-IN', { maximumFractionDigits: 2 }) : item.qty}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-mono text-[#7e578d]">
+                        <td className="py-2.5 px-3 text-right font-nums text-[#7e578d]">
                           ₹ {item.qty > 0 ? Math.round(item.totalCost / item.qty).toLocaleString('en-IN') : '-'}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-mono font-black text-[#49225B]">
+                        <td className="py-2.5 px-3 text-right font-nums font-black text-[#49225B]">
                           ₹ {Math.round(item.totalCost || 0).toLocaleString('en-IN')}
                         </td>
                       </tr>
@@ -1067,19 +1067,19 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
               <tfoot>
                 <tr className="border-t-2 border-[#e9dfee] bg-[#faf6fc] font-bold">
                   <td colSpan="5" className="py-3 px-3 text-right text-[#7e578d]">Total Direct Works Cost:</td>
-                  <td className="py-3 px-3 text-right font-mono text-base font-black text-[#2c1837]">
+                  <td className="py-3 px-3 text-right font-nums text-base font-black text-[#2c1837]">
                     ₹ {Math.round(estimate.totalDirectCost || 0).toLocaleString('en-IN')}
                   </td>
                 </tr>
                 <tr className="bg-[#faf6fc] font-bold">
                   <td colSpan="5" className="py-2 px-3 text-right text-[#49225B]">Contractor Margin ({marginPct}%):</td>
-                  <td className="py-2 px-3 text-right font-mono text-sm font-black text-[#49225B]">
+                  <td className="py-2 px-3 text-right font-nums text-sm font-black text-[#49225B]">
                     ₹ {Math.round(estimate.contractorMarkup || 0).toLocaleString('en-IN')}
                   </td>
                 </tr>
                 <tr className="border-t border-[#e9dfee] bg-[#f3e9f8] font-black">
                   <td colSpan="5" className="py-3 px-3 text-right text-[#49225B] uppercase tracking-wider">Grand Project BOQ Total:</td>
-                  <td className="py-3 px-3 text-right font-mono text-lg font-black text-[#49225B]">
+                  <td className="py-3 px-3 text-right font-nums text-lg font-black text-[#49225B]">
                     ₹ {Math.round(totalCost).toLocaleString('en-IN')}
                   </td>
                 </tr>
@@ -1145,13 +1145,13 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                       {item.subNote && <span className="block text-[11px] font-normal text-[#49225B]">{item.subNote}</span>}
                     </td>
                     <td className="py-2.5 px-3 text-center uppercase font-bold text-[#7e578d]">{item.unit}</td>
-                    <td className="py-2.5 px-3 text-right font-mono font-bold text-[#2c1837]">
+                    <td className="py-2.5 px-3 text-right font-nums font-bold text-[#2c1837]">
                       {typeof item.qty === 'number' ? item.qty.toLocaleString('en-IN', { maximumFractionDigits: 1 }) : item.qty}
                     </td>
-                    <td className="py-2.5 px-3 text-right font-mono text-[#7e578d]">
+                    <td className="py-2.5 px-3 text-right font-nums text-[#7e578d]">
                       ₹ {item.rate}
                     </td>
-                    <td className="py-2.5 px-3 text-right font-mono font-black text-[#49225B]">
+                    <td className="py-2.5 px-3 text-right font-nums font-black text-[#49225B]">
                       ₹ {Math.round(item.amount || 0).toLocaleString('en-IN')}
                     </td>
                   </tr>

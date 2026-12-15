@@ -215,7 +215,7 @@ export function ProfitBreakupDashboard({ estimate, rates, updateRates }) {
               Pre-calculated contract scenarios at 12%, 10%, 8%, and 5% contractor profit levels
             </p>
           </div>
-          <span className="text-xs font-mono font-bold text-slate-400">
+          <span className="text-xs font-nums font-bold text-slate-400">
             GF Plinth Reference: {gfArea} Sq.ft
           </span>
         </div>
@@ -977,10 +977,10 @@ export function FoundationQuotationView({ estimate, projectInfo = {}, rates = {}
                         </div>
                         <div className="text-[11px] text-slate-500 leading-snug">{stage.desc}</div>
                       </td>
-                      <td className="py-2 px-3 text-right font-mono font-semibold text-slate-700">
+                      <td className="py-2 px-3 text-right font-nums font-semibold text-slate-700">
                         ₹ {Math.round(stage.directCost).toLocaleString('en-IN')}
                       </td>
-                      <td className="py-2 px-3 text-right font-mono font-bold text-blue-700">
+                      <td className="py-2 px-3 text-right font-nums font-bold text-blue-700">
                         ₹ {Math.round(stageQuoted).toLocaleString('en-IN')}
                       </td>
                     </tr>
@@ -992,10 +992,10 @@ export function FoundationQuotationView({ estimate, projectInfo = {}, rates = {}
                   <td colSpan="2" className="py-2.5 px-3 text-right uppercase tracking-wider">
                     Total Contract Valuation:
                   </td>
-                  <td className="py-2.5 px-3 text-right font-mono text-slate-700">
+                  <td className="py-2.5 px-3 text-right font-nums text-slate-700">
                     ₹ {Math.round(totalDirectCost).toLocaleString('en-IN')}
                   </td>
-                  <td className="py-2.5 px-3 text-right font-mono text-blue-700 text-sm">
+                  <td className="py-2.5 px-3 text-right font-nums text-blue-700 text-sm">
                     ₹ {Math.round(grandTotalAmount).toLocaleString('en-IN')}
                   </td>
                 </tr>
@@ -1045,28 +1045,28 @@ export function FoundationQuotationView({ estimate, projectInfo = {}, rates = {}
             <div className="p-2.5 rounded-lg border border-slate-200 bg-slate-50">
               <span className="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">Stage 1: Advance</span>
               <span className="font-black text-slate-900 block text-sm">10% on Agreement</span>
-              <span className="text-[11px] font-mono font-bold text-indigo-700 block mt-0.5">
+              <span className="text-[11px] font-nums font-bold text-indigo-700 block mt-0.5">
                 ₹ {Math.round(grandTotalAmount * 0.10).toLocaleString('en-IN')}
               </span>
             </div>
             <div className="p-2.5 rounded-lg border border-slate-200 bg-slate-50">
               <span className="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">Stage 2: Plinth</span>
               <span className="font-black text-slate-900 block text-sm">20% on Plinth Level</span>
-              <span className="text-[11px] font-mono font-bold text-indigo-700 block mt-0.5">
+              <span className="text-[11px] font-nums font-bold text-indigo-700 block mt-0.5">
                 ₹ {Math.round(grandTotalAmount * 0.20).toLocaleString('en-IN')}
               </span>
             </div>
             <div className="p-2.5 rounded-lg border border-slate-200 bg-slate-50">
               <span className="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">Stage 3: Roof Slab</span>
               <span className="font-black text-slate-900 block text-sm">30% on Slab Casting</span>
-              <span className="text-[11px] font-mono font-bold text-indigo-700 block mt-0.5">
+              <span className="text-[11px] font-nums font-bold text-indigo-700 block mt-0.5">
                 ₹ {Math.round(grandTotalAmount * 0.30).toLocaleString('en-IN')}
               </span>
             </div>
             <div className="p-2.5 rounded-lg border border-slate-200 bg-slate-50">
               <span className="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">Stage 4: Finishing</span>
               <span className="font-black text-slate-900 block text-sm">40% on Handover</span>
-              <span className="text-[11px] font-mono font-bold text-indigo-700 block mt-0.5">
+              <span className="text-[11px] font-nums font-bold text-indigo-700 block mt-0.5">
                 ₹ {Math.round(grandTotalAmount * 0.40).toLocaleString('en-IN')}
               </span>
             </div>

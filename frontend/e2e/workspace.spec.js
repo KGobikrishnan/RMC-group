@@ -18,6 +18,8 @@ test('login and open project and client directories', async ({ page }) => {
     return route.fulfill({ status: 200, headers, json: body });
   });
   await page.goto('/login');
+  await expect(page.locator('body')).toHaveCSS('font-family', /Inter Variable/);
+  await expect(page.locator('h2').first()).toHaveCSS('font-family', /Manrope Variable/);
   await page.locator('input[type="text"]').fill('tester');
   await page.locator('input[type="password"]').fill('test-password');
   await page.locator('button[type="submit"]').click();

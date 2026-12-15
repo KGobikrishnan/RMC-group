@@ -317,32 +317,32 @@ export function MaterialsPage({ materials = [], setMaterials }) {
               </div>
               <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#f5edf9] text-[11px]">
                 {item.mixRatio && (
-                  <span className="px-2 py-0.5 rounded bg-[#faf6fc] border border-[#e9dfee] font-mono font-bold text-[#3c214a]">
+                  <span className="px-2 py-0.5 rounded bg-[#faf6fc] border border-[#e9dfee] font-nums font-bold text-[#3c214a]">
                     {item.mixRatio}
                   </span>
                 )}
                 {item.cementBagsPerM3 > 0 && (
-                  <span className="px-2 py-0.5 rounded bg-[#faf6fc] border border-[#e9dfee] font-mono">
+                  <span className="px-2 py-0.5 rounded bg-[#faf6fc] border border-[#e9dfee] font-nums">
                     Cement: <b>{item.cementBagsPerM3.toFixed(2)}</b> Bags/m³
                   </span>
                 )}
                 {item.sandCftPerM3 > 0 && (
-                  <span className="px-2 py-0.5 rounded bg-[#faf6fc] border border-[#e9dfee] font-mono">
+                  <span className="px-2 py-0.5 rounded bg-[#faf6fc] border border-[#e9dfee] font-nums">
                     Sand: <b>{item.sandCftPerM3.toFixed(2)}</b> CFT/m³
                   </span>
                 )}
                 {item.aggCftPerM3 > 0 && (
-                  <span className="px-2 py-0.5 rounded bg-[#faf6fc] border border-[#e9dfee] font-mono">
+                  <span className="px-2 py-0.5 rounded bg-[#faf6fc] border border-[#e9dfee] font-nums">
                     Agg: <b>{item.aggCftPerM3.toFixed(2)}</b> CFT/m³
                   </span>
                 )}
                 {item.nosPerCft > 0 && (
-                  <span className="px-2 py-0.5 rounded bg-[#f3e9f8] text-[#49225B] font-mono font-bold">
+                  <span className="px-2 py-0.5 rounded bg-[#f3e9f8] text-[#49225B] font-nums font-bold">
                     {item.nosPerCft} Nos/CFT
                   </span>
                 )}
                 {item.rate > 0 && (
-                  <span className="ml-auto font-mono font-black text-[#2c1837]">
+                  <span className="ml-auto font-nums font-black text-[#2c1837]">
                     ₹ {item.rate.toLocaleString('en-IN')} / {item.unit}
                   </span>
                 )}
@@ -388,22 +388,22 @@ export function MaterialsPage({ materials = [], setMaterials }) {
                       <div className="font-bold text-[#2c1837]">{item.name}</div>
                       {item.spec && <div className="text-[11px] text-[#7e578d]">{item.spec}</div>}
                     </td>
-                    <td className="py-3 px-3 text-center font-mono font-bold text-[#3c214a]">
+                    <td className="py-3 px-3 text-center font-nums font-bold text-[#3c214a]">
                       {item.mixRatio || '-'}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono text-[#3c214a]">
+                    <td className="py-3 px-3 text-right font-nums text-[#3c214a]">
                       {item.cementBagsPerM3 > 0 ? item.cementBagsPerM3.toFixed(2) : '-'}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono text-[#3c214a]">
+                    <td className="py-3 px-3 text-right font-nums text-[#3c214a]">
                       {item.sandCftPerM3 > 0 ? item.sandCftPerM3.toFixed(2) : '-'}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono text-[#3c214a]">
+                    <td className="py-3 px-3 text-right font-nums text-[#3c214a]">
                       {item.aggCftPerM3 > 0 ? item.aggCftPerM3.toFixed(2) : '-'}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono font-bold text-[#49225B]">
+                    <td className="py-3 px-3 text-right font-nums font-bold text-[#49225B]">
                       {item.nosPerCft > 0 ? item.nosPerCft : '-'}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono font-black text-[#2c1837]">
+                    <td className="py-3 px-3 text-right font-nums font-black text-[#2c1837]">
                       {item.rate > 0 ? `₹ ${item.rate.toLocaleString('en-IN')} / ${item.unit}` : '-'}
                     </td>
                     <td className="py-3 px-4">
@@ -486,7 +486,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
                     placeholder="e.g. 1:1.5:3 or 8×6×4"
                     value={form.mixRatio}
                     onChange={(e) => setForm({ ...form, mixRatio: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-[#faf6fc] border border-[#e9dfee] font-mono"
+                    className="w-full px-3 py-2 rounded-xl bg-[#faf6fc] border border-[#e9dfee] font-nums"
                   />
                 </div>
                 <div>
@@ -507,7 +507,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
                     placeholder="e.g. 28"
                     value={form.rate}
                     onChange={(e) => setForm({ ...form, rate: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-[#faf6fc] border border-[#e9dfee] font-mono font-bold"
+                    className="w-full px-3 py-2 rounded-xl bg-[#faf6fc] border border-[#e9dfee] font-nums font-bold"
                   />
                 </div>
               </div>
@@ -521,7 +521,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
                       step="0.001"
                       value={form.cementBagsPerM3}
                       onChange={(e) => setForm({ ...form, cementBagsPerM3: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#dfcee9] font-mono font-bold"
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#dfcee9] font-nums font-bold"
                     />
                   </div>
                   <div>
@@ -531,7 +531,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
                       step="0.001"
                       value={form.sandCftPerM3}
                       onChange={(e) => setForm({ ...form, sandCftPerM3: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#dfcee9] font-mono font-bold"
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#dfcee9] font-nums font-bold"
                     />
                   </div>
                   {form.category === 'concrete_grade' && (
@@ -542,7 +542,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
                         step="0.001"
                         value={form.aggCftPerM3}
                         onChange={(e) => setForm({ ...form, aggCftPerM3: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl bg-white border border-[#dfcee9] font-mono font-bold"
+                        className="w-full px-3 py-2 rounded-xl bg-white border border-[#dfcee9] font-nums font-bold"
                       />
                     </div>
                   )}
@@ -559,7 +559,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
                     step="0.001"
                     value={form.nosPerCft}
                     onChange={(e) => setForm({ ...form, nosPerCft: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#dfcee9] font-mono font-bold"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#dfcee9] font-nums font-bold"
                   />
                 </div>
               )}

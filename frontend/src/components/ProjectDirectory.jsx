@@ -759,7 +759,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
 
                 <div className="hidden sm:block text-right px-3 py-1.5 bg-[#f3e9f8] border border-[#decbe8] rounded-2xl">
                   <span className="text-[10px] font-bold text-[#7e578d] block uppercase">Estimate Total</span>
-                  <span className="text-sm font-black text-[#49225B] font-mono">
+                  <span className="text-sm font-black text-[#49225B] font-nums">
                     ₹ {Math.round(liveEstimate.grandTotalCost || 0).toLocaleString('en-IN')}
                   </span>
                 </div>
@@ -1021,21 +1021,21 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
               <div className="flex items-center gap-5 text-xs">
                 <div>
                   <span className="text-[#7e578d] block font-semibold text-[11px]">Built-Up Area:</span>
-                  <span className="font-extrabold text-[#2c1837] font-mono">
+                  <span className="font-extrabold text-[#2c1837] font-nums">
                     {Math.round(liveEstimate.totalBuiltupArea || 0).toLocaleString('en-IN')} Sq.ft
                   </span>
                 </div>
                 <div className="h-6 w-px bg-[#e9dfee]" />
                 <div>
                   <span className="text-[#7e578d] block font-semibold text-[11px]">Total Steel:</span>
-                  <span className="font-extrabold text-[#49225B] font-mono">
+                  <span className="font-extrabold text-[#49225B] font-nums">
                     {(liveEstimate.totalSteelTons || 0).toFixed(2)} MT
                   </span>
                 </div>
                 <div className="h-6 w-px bg-[#e9dfee]" />
                 <div>
                   <span className="text-[#7e578d] block font-semibold text-[11px]">Grand Estimate Total:</span>
-                  <span className="text-base font-black text-[#49225B] font-mono">
+                  <span className="text-base font-black text-[#49225B] font-nums">
                     ₹ {Math.round(liveEstimate.grandTotalCost || 0).toLocaleString('en-IN')}
                   </span>
                 </div>
