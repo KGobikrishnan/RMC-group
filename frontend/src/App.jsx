@@ -29,6 +29,7 @@ import { calculateCivilEstimateComplete } from './utils/calculator';
 import RateMasterModal from './components/RateMasterModal';
 import { WorkspaceSearch } from './components/WorkspaceSearch';
 import { LoginPage } from './components/LoginPage';
+import { queryClient } from './api/queryClient';
 import { saveProjectToBackend, checkBackendHealth, fetchMaterials, fetchCurrentUser } from './api/rmcApi';
 
 const lazyNamed = (loadModule, exportName) => lazy(() => loadModule().then((module) => ({ default: module[exportName] })));
@@ -328,6 +329,7 @@ export default function App() {
 
   // Logout handler
   const handleLogout = () => {
+    queryClient.clear();
     sessionStorage.removeItem('rmc_auth_token');
     sessionStorage.removeItem('rmc_user');
     localStorage.removeItem('rmc_auth_token');

@@ -4,6 +4,7 @@ import { calculateCivilEstimateComplete } from '../utils/calculator.js';
 import { fetchMaterialsCatalogFromDb } from './materialController.js';
 import { sendInternalError } from '../utils/httpErrors.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
+import { estimatePayloadSchema } from '../utils/estimateSchemas.js';
 
 function findInvalidNumberPath(obj, path = '', depth = 0, budget = { count: 0 }) {
   budget.count += 1;
@@ -121,6 +122,11 @@ export async function getProjectById(req, res) {
 // CREATE or UPDATE a project
 export async function saveProject(req, res) {
   try {
+    const parsed = estimatePayloadSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      return res.status(400).json({ success: false, error: `Invalid ${issue.path.join('.') || 'project'}: ${issue.message}` });
+    }
     const {
       id,
       clientId,

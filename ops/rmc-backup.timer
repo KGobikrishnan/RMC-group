@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily RMC PostgreSQL backup
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+Persistent=true
+Unit=rmc-backup.service
+
+[Install]
+WantedBy=timers.target

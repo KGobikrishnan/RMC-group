@@ -1,3 +1,5 @@
+import { cachedRequest, invalidateResource, queryClient } from './queryClient';
+
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 function getAuthHeaders(extra = {}) {
@@ -7,6 +9,7 @@ function getAuthHeaders(extra = {}) {
 
 async function parseResponse(res) {
   if (res.status === 401 && !res.url.includes('/auth/login') && typeof window !== 'undefined') {
+    queryClient.clear();
     sessionStorage.removeItem('rmc_auth_token');
     sessionStorage.removeItem('rmc_user');
     window.location.assign('/login');
@@ -52,7 +55,7 @@ export async function checkBackendHealth() {
 
 // Project API Calls
 export async function fetchProjects() {
-  return fetchAllPages('/projects');
+  return cachedRequest(['projects'], () => fetchAllPages('/projects'));
 }
 
 async function fetchAllPages(path) {
@@ -77,10 +80,10 @@ async function fetchAllPages(path) {
 }
 
 export async function fetchProjectById(id) {
-  const res = await fetch(`${API_BASE_URL}/projects/${id}`, {
-    headers: getAuthHeaders(),
+  return cachedRequest(['projects', String(id)], async () => {
+    const res = await fetch(`${API_BASE_URL}/projects/${encodeURIComponent(id)}`, { headers: getAuthHeaders() });
+    return parseResponse(res);
   });
-  return parseResponse(res);
 }
 
 export async function saveProjectToBackend(projectPayload) {
@@ -89,7 +92,9 @@ export async function saveProjectToBackend(projectPayload) {
     headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(projectPayload),
   });
-  return parseResponse(res);
+  const result = await parseResponse(res);
+  invalidateResource('projects');
+  return result;
 }
 
 export async function deleteProjectFromBackend(id) {
@@ -97,19 +102,21 @@ export async function deleteProjectFromBackend(id) {
     method: 'DELETE',
     headers: getAuthHeaders(),
   });
-  return parseResponse(res);
+  const result = await parseResponse(res);
+  invalidateResource('projects');
+  return result;
 }
 
 // Client API Calls
 export async function fetchClients() {
-  return fetchAllPages('/clients');
+  return cachedRequest(['clients'], () => fetchAllPages('/clients'));
 }
 
 export async function fetchClientById(id) {
-  const res = await fetch(`${API_BASE_URL}/clients/${encodeURIComponent(id)}`, {
-    headers: getAuthHeaders(),
+  return cachedRequest(['clients', String(id)], async () => {
+    const res = await fetch(`${API_BASE_URL}/clients/${encodeURIComponent(id)}`, { headers: getAuthHeaders() });
+    return parseResponse(res);
   });
-  return parseResponse(res);
 }
 
 export async function saveClientToBackend(clientPayload) {
@@ -118,7 +125,9 @@ export async function saveClientToBackend(clientPayload) {
     headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(clientPayload),
   });
-  return parseResponse(res);
+  const result = await parseResponse(res);
+  invalidateResource('clients');
+  return result;
 }
 
 export async function deleteClientFromBackend(id) {
@@ -126,15 +135,17 @@ export async function deleteClientFromBackend(id) {
     method: 'DELETE',
     headers: getAuthHeaders(),
   });
-  return parseResponse(res);
+  const result = await parseResponse(res);
+  invalidateResource('clients');
+  return result;
 }
 
 // Materials Catalog API Calls (PostgreSQL)
 export async function fetchMaterials() {
-  const res = await fetch(`${API_BASE_URL}/materials`, {
-    headers: getAuthHeaders(),
+  return cachedRequest(['materials'], async () => {
+    const res = await fetch(`${API_BASE_URL}/materials`, { headers: getAuthHeaders() });
+    return parseResponse(res);
   });
-  return parseResponse(res);
 }
 
 export async function saveMaterialToBackend(materialPayload) {
@@ -143,7 +154,9 @@ export async function saveMaterialToBackend(materialPayload) {
     headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(materialPayload),
   });
-  return parseResponse(res);
+  const result = await parseResponse(res);
+  invalidateResource('materials');
+  return result;
 }
 
 export async function deleteMaterialFromBackend(id) {
@@ -151,7 +164,9 @@ export async function deleteMaterialFromBackend(id) {
     method: 'DELETE',
     headers: getAuthHeaders(),
   });
-  return parseResponse(res);
+  const result = await parseResponse(res);
+  invalidateResource('materials');
+  return result;
 }
 
 export async function resetMaterialsInBackend() {
@@ -159,6 +174,8 @@ export async function resetMaterialsInBackend() {
     method: 'POST',
     headers: getAuthHeaders(),
   });
-  return parseResponse(res);
+  const result = await parseResponse(res);
+  invalidateResource('materials');
+  return result;
 }
 

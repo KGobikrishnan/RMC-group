@@ -1,5 +1,9 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
+import pinoHttp from 'pino-http';
+import { rateLimit } from 'express-rate-limit';
+import { requestTelemetry, stopTelemetry } from './telemetry.js';
 import { ensurePostgresRunning } from './config/ensurePostgres.js';
 import { pool } from './config/db.js';
 import { initDatabase } from './config/schema.js';
@@ -25,7 +29,16 @@ if (isProduction) getJwtSecret();
 
 // Middleware
 app.disable('x-powered-by');
-if (isProduction) app.set('trust proxy', 1);
+app.use(requestTelemetry);
+app.use(helmet());
+app.use(pinoHttp({
+  serializers: {
+    req: (req) => ({ id: req.id, method: req.method, path: req.url?.split('?')[0] }),
+    res: (res) => ({ statusCode: res.statusCode }),
+  },
+  redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers.set-cookie'],
+}));
+
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
@@ -41,6 +54,15 @@ app.use(cors({
   },
   credentials: true,
 }));
+app.use('/api', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: Number(process.env.API_RATE_LIMIT) || 600,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  skip: (req) => req.path === '/health' || process.env.NODE_ENV === 'test',
+  message: { success: false, error: 'Too many requests. Try again later.' },
+}));
+if (isProduction) app.set('trust proxy', 1);
 app.use(express.json({ limit: '2mb', strict: true }));
 
 // Health check endpoint
@@ -89,8 +111,27 @@ async function startServer() {
     const onListen = () => {
       console.log(`🚀 RMC Backend Server running on http://localhost:${PORT}`);
     };
-    if (isProduction) app.listen(PORT, '127.0.0.1', onListen);
-    else app.listen(PORT, onListen);
+    const server = isProduction ? app.listen(PORT, '127.0.0.1', onListen) : app.listen(PORT, onListen);
+    let closing = false;
+    for (const signal of ['SIGTERM', 'SIGINT']) {
+      process.once(signal, () => {
+        if (closing) return;
+        closing = true;
+        const timeout = setTimeout(() => process.exit(1), 10000);
+        timeout.unref();
+        server.close(async () => {
+          try {
+            await pool.end();
+            await stopTelemetry();
+            clearTimeout(timeout);
+            process.exit(0);
+          } catch (error) {
+            console.error('Shutdown failed', error);
+            process.exit(1);
+          }
+        });
+      });
+    }
   } catch (err) {
     console.error('Failed to start server:', err);
     process.exit(1);

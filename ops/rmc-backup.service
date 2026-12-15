@@ -1,0 +1,11 @@
+[Unit]
+Description=RMC PostgreSQL backup
+
+[Service]
+Type=oneshot
+User=rmc-backup
+EnvironmentFile=/etc/rmc-backup.env
+Environment=RMC_VERIFY_BACKUP=true
+ExecStart=/var/www/rmc-group/scripts/backup-postgres.sh
+NoNewPrivileges=true
+PrivateTmp=true

@@ -330,3 +330,37 @@ test('BOM selections apply independent grades and raw rates across all material 
   near(reset.bomDetailed.find((r) => r.sno === 13).cementBags, row(13).qty / 35.314 * 6.336);
   near(reset.bomDetailed.find((r) => r.sno === 14).cementBags, row(14).cementBags);
 });
+
+test('steel factors retain fractional quantities across beams, slabs and BOM', () => {
+  const data = structuredClone(BLANK_PROJECT_DATA);
+  data.footings = [{ id: 'f', nos: 2, colL: 0.75, colB: 1.25, colD: 5.5, footingL: 3.25, footingB: 3.5, footingD: 1.25, depth: 4, pccDepth: 0.5 }];
+  data.plinthBeams = [{ id: 'pb', length: 23.75, concreteB: 0.75, concreteD: 1.25 }];
+  data.sillAndLintel = {
+    ...data.sillAndLintel, isSillManual: true, sillLength: 21.5,
+    isLintelManual: true, lintelLength: 34.25, isBasementBeltManual: true, basementBeltLength: 12.5,
+    slabs: [{ id: 's1', name: 'Counter', length: 10.5, breadth: 2.25, depth: 0.25 }],
+  };
+  data.roofSlab = { isBeamManual: true, beamLength: 20.5, beamBreadth: 0.75, beamDepth: 1.25,
+    isSlabManual: true, slabArea: 100.5, slabThickness: 0.4167,
+    extraFloors: [{ beamL: 10.25, beamB: 0.75, beamD: 1, slabArea: 50.25, slabD: 0.4 }] };
+  data.staircase = { ...data.staircase, waistSlabLength: 12.5, waistSlabBreadth: 3.5, waistSlabDepth: 0.5 };
+  const estimate = calculateFrontend(data, DEFAULT_RATES);
+  const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} != ${expected}`);
+  close(estimate.footingSteelKg, 2 * 3.25 * 3.5 * 1.25 * 0.98);
+  close(estimate.colSteelKg, 2 * 0.75 * 1.25 * 5.5 * 3.63);
+  close(estimate.plinthSteelKg, 23.75 * 0.75 * 1.25 * 5.15);
+  close(estimate.sillSteelKg, 21.5 * 0.75 * 0.5 * 3.9);
+  close(estimate.lintelSteelKg, 34.25 * 0.75 * 0.5 * 3.9);
+  close(estimate.basementBeltSteelKg, 12.5 * 0.75 * 0.5 * 3.9);
+  close(estimate.loftsSteelKg, 10.5 * 2.25 * 0.25 * 3.9);
+  close(estimate.roofBeamSteelKg, (20.5 * 0.75 * 1.25 + 10.25 * 0.75) * 7.85);
+  close(estimate.roofSlabSteelKg, (100.5 + 50.25) * 1.48);
+  close(estimate.bomDetailed.find((row) => row.sno === 18).steelKg, 12.5 * 3.5 * 0.5 * 1.9);
+  close(estimate.totalSteelKg, estimate.bomDetailed.reduce((sum, row) => sum + row.steelKg, 0));
+  assert.deepEqual(estimate, calculateBackend(data, DEFAULT_RATES));
+  data.sillAndLintel.steelTakeoff = { roof: 12.345, footings: 0 };
+  const overridden = calculateFrontend(data, DEFAULT_RATES);
+  close(overridden.roofSteelKg, 12.345);
+  close(overridden.footingSteelKg, 0);
+  assert.deepEqual(overridden, calculateBackend(data, DEFAULT_RATES));
+});

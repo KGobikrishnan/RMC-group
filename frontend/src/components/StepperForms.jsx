@@ -2010,7 +2010,7 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
               />
             </div>
           </div>
-          <div className="text-[11px] text-slate-400">Rebar schedule below · {format2Dec(estimate?.sillSteelKg || 0)} kg</div>
+          <div className="text-[11px] text-slate-500">Steel · {format2Dec(estimate?.sillSteelKg || 0)} kg · length × 0.75 × 0.5 × 3.9 by default</div>
         </div>
 
         <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
@@ -2054,7 +2054,7 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
               />
             </div>
           </div>
-          <div className="text-[11px] text-slate-400">Rebar schedule below · {format2Dec(estimate?.lintelSteelKg || 0)} kg</div>
+          <div className="text-[11px] text-slate-500">Steel · {format2Dec(estimate?.lintelSteelKg || 0)} kg · length × 0.75 × 0.5 × 3.9 by default</div>
         </div>
 
         <div className="p-4 rounded-xl border border-teal-200 bg-teal-50/40 space-y-2">
@@ -2096,7 +2096,7 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
 
       <details className="rounded-xl border border-slate-200 bg-slate-50 p-4">
         <summary className="cursor-pointer text-sm font-bold text-slate-700">Beam reinforcement schedule</summary>
-        <p className="my-2 text-xs text-slate-500">Enter the approved bar and stirrup details for each beam. Extra length is per longitudinal bar for laps and anchorage.</p>
+        <p className="my-2 text-xs text-slate-500">Entering stirrup diameter, spacing or count switches that beam to its bar schedule. Extra length is per longitudinal bar for laps and anchorage.</p>
         <div className="grid gap-4 lg:grid-cols-3">
           {[
             { prefix: 'sill', label: 'Sill beam', count: 2, diameter: 8 },
@@ -2125,7 +2125,7 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
 
       <details className="rounded-xl border border-slate-200 bg-slate-50 p-4">
         <summary className="cursor-pointer text-sm font-bold text-slate-700">Verified steel quantities</summary>
-        <p className="my-2 text-xs text-slate-500">Enter total kg from the bar bending schedule. Blank fields use the preliminary weight per CFT.</p>
+        <p className="my-2 text-xs text-slate-500">Enter approved total kg to override the estimate factors. Blank fields use the configured factors. Roof override covers beams and slab together.</p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {[
             ['footings', 'Footings'], ['columns', 'Columns'], ['plinth', 'Plinth beams'],
@@ -2933,6 +2933,9 @@ export function RoofSlabModule({ roofSlab, updateRoofSlab, estimate, builtup, pl
           <span className="font-extrabold text-purple-600">
             {format2Dec(estimate?.roofSteelKg)} kg
           </span>
+        </div>
+        <div className="text-[11px] text-slate-500">
+          Calculated basis · Beam {format2Dec(estimate?.roofBeamSteelKg)} kg (CFT × 7.85) · Slab {format2Dec(estimate?.roofSlabSteelKg)} kg (Sq.ft × 1.48)
         </div>
         <div className="flex items-center gap-1.5 font-bold">
           <span className="text-slate-500 uppercase text-[11px]">Total Roof Concrete Cost:</span>

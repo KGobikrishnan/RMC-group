@@ -76,7 +76,7 @@ pm2 delete rmc-frontend || true
 
 # Start backend
 cd "${PROJECT_DIR}/backend"
-pm2 start src/server.js --name "rmc-backend"
+pm2 start src/bootstrap.js --name "rmc-backend"
 
 # Serve frontend build on port 8070 (already open in UFW)
 cd "${PROJECT_DIR}/frontend"

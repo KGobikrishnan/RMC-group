@@ -1,17 +1,10 @@
 import pg from 'pg';
-import dotenv from 'dotenv';
+import './env.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
-// Load safe defaults, then optional developer-only overrides from the ignored .env.local.
-const backendEnvPath = path.resolve(__dirname, '../../.env');
-dotenv.config({ path: backendEnvPath });
-if (process.env.NODE_ENV !== 'production') {
-  dotenv.config({ path: path.resolve(__dirname, '../../.env.local'), override: true });
-}
 
 const { Pool } = pg;
 

@@ -147,7 +147,7 @@ export function BomDetailedTable({
                     </div>
                   </td>
                   <td className="py-2.5 px-2.5 text-right font-mono font-bold text-[#49225B]">{fmtNum(section.subtotals.cementBags)}</td>
-                  <td className="py-2.5 px-2.5 text-right font-mono font-bold text-[#49225B]">{fmtNum(section.subtotals.steelKg)}</td>
+                  <td className="py-2.5 px-2.5 text-right font-mono font-bold text-[#49225B]">{fmtNum(section.subtotals.steelKg, 4)}</td>
                   <td className="py-2.5 px-2.5 text-right font-mono font-bold text-[#49225B]">{fmtNum(section.subtotals.brickNos, 0)}</td>
                   <td className="py-2.5 px-2.5 text-right font-mono font-bold text-[#49225B]">{fmtNum(section.subtotals.msandCft)}</td>
                   <td className="py-2.5 px-2.5 text-right font-mono font-bold text-[#49225B]">{fmtNum(section.subtotals.psandCft)}</td>
@@ -203,7 +203,7 @@ export function BomDetailedTable({
                       <td className="py-2.5 px-2.5 text-center uppercase font-bold text-[#7e578d]">{row.unit}</td>
                       <td className="py-2.5 px-2.5 text-right font-mono font-bold text-[#2c1837]">{fmtNum(row.qty)}</td>
                       <td className="py-2.5 px-2.5 text-right font-mono text-[#3c214a]">{fmtNum(row.cementBags)}</td>
-                      <td className="py-2.5 px-2.5 text-right font-mono text-[#3c214a]">{fmtNum(row.steelKg)}</td>
+                      <td className="py-2.5 px-2.5 text-right font-mono text-[#3c214a]">{fmtNum(row.steelKg, 4)}</td>
                       <td className="py-2.5 px-2.5 text-right font-mono text-[#3c214a]">{fmtNum(row.brickNos, 0)}</td>
                       <td className="py-2.5 px-2.5 text-right font-mono text-[#3c214a]">{fmtNum(row.msandCft)}</td>
                       <td className="py-2.5 px-2.5 text-right font-mono text-[#3c214a]">{fmtNum(row.psandCft)}</td>
@@ -224,7 +224,7 @@ export function BomDetailedTable({
                 BOM Grand Total:
               </td>
               <td className="py-3 px-2.5 text-right font-mono text-[#2c1837]">{fmtNum(sumAll('cementBags'))}</td>
-              <td className="py-3 px-2.5 text-right font-mono text-[#2c1837]">{fmtNum(sumAll('steelKg'))}</td>
+              <td className="py-3 px-2.5 text-right font-mono text-[#2c1837]">{fmtNum(sumAll('steelKg'), 4)}</td>
               <td className="py-3 px-2.5 text-right font-mono text-[#2c1837]">{fmtNum(sumAll('brickNos'), 0)}</td>
               <td className="py-3 px-2.5 text-right font-mono text-[#2c1837]">{fmtNum(sumAll('msandCft'))}</td>
               <td className="py-3 px-2.5 text-right font-mono text-[#2c1837]">{fmtNum(sumAll('psandCft'))}</td>
