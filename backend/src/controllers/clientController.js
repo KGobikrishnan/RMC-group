@@ -30,6 +30,29 @@ export async function getAllClients(req, res) {
   }
 }
 
+// Client profile and its linked project summaries.
+export async function getClientById(req, res) {
+  try {
+    const clientResult = await pool.query(`
+      SELECT c.*, COUNT(p.id) AS project_count,
+        COALESCE(SUM(p.total_cost), 0) AS total_portfolio_value
+      FROM clients c LEFT JOIN projects p ON c.id = p.client_id
+      WHERE c.id = $1 GROUP BY c.id
+    `, [req.params.id]);
+    if (!clientResult.rows.length) {
+      return res.status(404).json({ success: false, error: 'Client not found' });
+    }
+    const projects = await pool.query(`
+      SELECT id, title, project_code, project_type, site_address, status,
+        total_builtup_sqft, total_cost, rate_per_sqft, updated_at
+      FROM projects WHERE client_id = $1 ORDER BY updated_at DESC, id DESC
+    `, [req.params.id]);
+    return res.json({ success: true, data: { ...clientResult.rows[0], projects: projects.rows } });
+  } catch (err) {
+    return sendInternalError(res, 'Error fetching client profile', err, 'Unable to load client details.');
+  }
+}
+
 // CREATE or UPDATE client
 export async function saveClient(req, res) {
   try {

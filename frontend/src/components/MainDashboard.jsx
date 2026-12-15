@@ -13,6 +13,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { fetchProjects, fetchClients } from '../api/rmcApi';
+import { MetricBars, PortfolioShowcase } from './PortfolioShowcase';
 
 export function ProjectMainDashboard({ data, estimate, rates, activeProject, setActiveTab, updateProjectInfo }) {
   const [isEditingInfo, setIsEditingInfo] = useState(false);
@@ -51,7 +52,7 @@ export function ProjectMainDashboard({ data, estimate, rates, activeProject, set
   useEffect(() => {
     const end = totalCost;
     if (end <= 0) return undefined;
-    const duration = 600;
+    const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 600;
     const startTime = performance.now();
     let rafId;
     const tick = (now) => {
@@ -77,7 +78,7 @@ export function ProjectMainDashboard({ data, estimate, rates, activeProject, set
     setIsEditingInfo(false);
   };
 
-  const statusColors = ['#087f72', '#4f86c6', '#ec9f46', '#9a83c7', '#c4ccd5'];
+  const statusColors = ['#6E3482', '#4f86c6', '#ec9f46', '#b484c8', '#c4ccd5'];
   const statusCounts = Object.entries(dbProjects.reduce((counts, project) => {
     const label = project.status || 'Unspecified';
     counts[label] = (counts[label] || 0) + 1;
@@ -271,6 +272,7 @@ export function ProjectMainDashboard({ data, estimate, rates, activeProject, set
             </span>
             <span>Across {dbProjects.length} Projects</span>
           </div>
+          <MetricBars values={dbProjects.map((p) => p.total_cost)} label="Saved project estimate values" />
         </div>
 
         <div
@@ -289,6 +291,7 @@ export function ProjectMainDashboard({ data, estimate, rates, activeProject, set
           <div className="text-[10px] sm:text-[11px] text-slate-500 mt-2">
             Total Area: <span className="font-bold text-slate-700 tabular-nums">{Math.round(portfolioTotalSqft).toLocaleString('en-IN')} Sq.ft</span>
           </div>
+          <MetricBars values={dbProjects.map((p) => p.total_builtup_sqft)} label="Built-up areas of saved projects" />
         </div>
 
         <div
@@ -305,8 +308,9 @@ export function ProjectMainDashboard({ data, estimate, rates, activeProject, set
             {dbClients.length} <span className="text-xs sm:text-base font-bold text-slate-500">Clients</span>
           </div>
           <div className="text-[10px] sm:text-[11px] text-slate-500 mt-2">
-            Active CRM Directory
+            Client portfolio values
           </div>
+          <MetricBars values={portfolioClients.map((c) => c.portfolioValue)} label="Top client portfolio values" />
         </div>
 
         <div
@@ -325,44 +329,12 @@ export function ProjectMainDashboard({ data, estimate, rates, activeProject, set
           <div className="text-[10px] sm:text-[11px] text-slate-500 mt-2">
             {totalBuiltup.toLocaleString('en-IN')} Sq.ft • {margin}% Margin
           </div>
+          <MetricBars values={rawPhaseCosts.map((phase) => phase.cost)} label="Active estimate phase costs" />
         </div>
       </div>
 
-      {/* Recent Projects Strip (Live from PostgreSQL) */}
-      {dbProjects.length > 0 && (
-        <div className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900">Recent Estimates (PostgreSQL)</h3>
-            <button
-              onClick={() => setActiveTab && setActiveTab('projects')}
-              className="text-xs font-bold text-emerald-700 hover:underline"
-            >
-              View All Projects →
-            </button>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {dbProjects.slice(0, 3).map((proj) => (
-              <div
-                key={proj.id}
-                onClick={() => setActiveTab && setActiveTab('projects')}
-                className="p-3.5 rounded-2xl bg-slate-50/80 hover:bg-emerald-50/50 border border-slate-200/80 hover:border-emerald-300 cursor-pointer transition-all flex items-center justify-between gap-3"
-              >
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-slate-900 truncate">{proj.title}</div>
-                  <div className="text-[11px] text-slate-500 truncate">{proj.client_name || 'Client'} • {Math.round(Number(proj.total_builtup_sqft) || 0)} Sq.ft</div>
-                </div>
-                <div className="text-right shrink-0">
-                  <div className="text-xs font-black text-emerald-700 tabular-nums">{formatCompactInr(Number(proj.total_cost) || 0)}</div>
-                  <div className="text-[10px] text-slate-400 tabular-nums">₹{Math.round(Number(proj.rate_per_sqft) || 0)}/sq.ft</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* Portfolio insights: cost profile, project status, and client concentration */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div className="dashboard-analytics grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Phase / Project Analytics Pill Chart */}
         <div className="lg:col-span-5 p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between mb-4">
@@ -471,10 +443,7 @@ export function ProjectMainDashboard({ data, estimate, rates, activeProject, set
             Open Client Directory
           </button>
         </div>
-      </div>
-
       {/* Actionable portfolio queue, current estimate snapshot, and margin scenario */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Project records that need follow-up */}
         <div className="portfolio-insight lg:col-span-5 p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm space-y-4">
           <div className="flex items-center justify-between">
@@ -535,7 +504,7 @@ export function ProjectMainDashboard({ data, estimate, rates, activeProject, set
         </div>
 
         {/* Dark Emerald Profit Margin Simulator (Donezo Time-Tracker inspired) */}
-        <div className="lg:col-span-4 p-5 rounded-3xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900 text-white shadow-md flex flex-col justify-between space-y-4">
+        <div className="margin-simulator lg:col-span-4 p-5 rounded-3xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900 text-white shadow-md flex flex-col justify-between space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-bold text-white">Profit Margin Simulator</h3>
@@ -574,6 +543,7 @@ export function ProjectMainDashboard({ data, estimate, rates, activeProject, set
           </div>
         </div>
       </div>
+      <PortfolioShowcase projects={dbProjects} />
     </div>
   );
 }

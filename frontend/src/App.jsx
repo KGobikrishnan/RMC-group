@@ -27,6 +27,7 @@ import { DEFAULT_RATES } from './data/initialData';
 import { BLANK_PROJECT_DATA } from './data/blankProjectData';
 import { calculateCivilEstimateComplete } from './utils/calculator';
 import RateMasterModal from './components/RateMasterModal';
+import { WorkspaceSearch } from './components/WorkspaceSearch';
 import { LoginPage } from './components/LoginPage';
 import { saveProjectToBackend, checkBackendHealth, fetchMaterials, fetchCurrentUser } from './api/rmcApi';
 
@@ -56,6 +57,7 @@ const FoundationQuotationView = lazyNamed(loadDeliverables, 'FoundationQuotation
 const ProfitBreakupDashboard = lazyNamed(loadDeliverables, 'ProfitBreakupDashboard');
 const ProjectMainDashboard = lazyNamed(() => import('./components/MainDashboard'), 'ProjectMainDashboard');
 const ClientDirectoryPage = lazyNamed(() => import('./components/ClientDirectory'), 'ClientDirectoryPage');
+const ClientDetailPage = lazyNamed(() => import('./components/ClientDetailPage'), 'ClientDetailPage');
 const ProjectDirectoryPage = lazyNamed(() => import('./components/ProjectDirectory'), 'ProjectDirectoryPage');
 
 const STORAGE_KEY_DATA = 'rmc_substructure_audit_v8';
@@ -363,6 +365,7 @@ export default function App() {
 
   const isNavPathActive = (path) => location.pathname === path
     || (path === '/projects' && location.pathname.startsWith('/projects/'))
+    || (path === '/clients' && location.pathname.startsWith('/clients/'))
     || (path === '/dashboard' && location.pathname === '/');
 
   // If user is not authenticated and is on /login
@@ -384,7 +387,7 @@ export default function App() {
     <div className="app-shell min-h-screen text-slate-800 font-sans flex antialiased selection:bg-teal-200 selection:text-teal-950">
       {/* SIDEBAR NAVIGATION */}
       <aside
-        className={`app-sidebar no-print fixed inset-y-0 left-0 z-50 flex flex-col bg-white border-r border-slate-200 transition-all duration-300 ease-in-out lg:sticky lg:top-0 lg:h-screen ${
+        className={`app-sidebar no-print fixed inset-y-0 left-0 z-50 flex flex-col bg-white border-r border-slate-200 transition-all duration-300 ease-in-out ${
           sidebarCollapsed ? 'w-20' : 'w-[260px]'
         } ${mobileSidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'}`}
       >
@@ -522,10 +525,10 @@ export default function App() {
       )}
 
       {/* MAIN VIEWPORT */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen overflow-x-hidden">
+      <div className="workspace-viewport flex-1 flex flex-col min-w-0 min-h-screen">
         {/* Top Sticky App Header (Apple Vibrancy Glass) */}
         <header className="app-header no-print sticky top-0 z-30 bg-white/80 backdrop-blur-2xl backdrop-saturate-150 border-b border-black/[0.06] h-[60px] sm:h-[72px] px-3.5 sm:px-8 pt-[env(safe-area-inset-top)] flex items-center justify-between gap-2">
-          <div className="flex items-center gap-3">
+          <div className="workspace-breadcrumb flex items-center gap-3">
             <button
               onClick={() => setMobileSidebarOpen(true)}
               className="lg:hidden p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
@@ -540,9 +543,10 @@ export default function App() {
               </span>
             </div>
           </div>
+          <WorkspaceSearch pages={navTabs} />
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-3">
+          <div className="workspace-header-actions flex items-center gap-3">
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -661,6 +665,7 @@ export default function App() {
             } />
 
             {/* /clients */}
+            <Route path="/clients/:clientId" element={<ClientDetailPage />} />
             <Route path="/clients" element={
               <ClientDirectoryPage
                 setActiveTab={(tab) => {
@@ -956,7 +961,7 @@ export default function App() {
                 href="https://navipromotions.in/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-bold text-[#0f766e] hover:underline"
+                className="font-bold text-[#49225B] hover:underline"
               >
                 Navi Promotions, Theni
               </a>
@@ -984,10 +989,10 @@ export default function App() {
                 onClick={() => navigate(item.path)}
                 aria-current={isActive ? 'page' : undefined}
                 className={`app-mobile-tab flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold tracking-tight transition-colors ${
-                  isActive ? 'text-[#0f766e]' : 'text-[#6e6e73] hover:text-[#1d1d1f]'
+                  isActive ? 'text-[#49225B]' : 'text-[#6e6e73] hover:text-[#1d1d1f]'
                 }`}
               >
-                <span className={`px-2.5 py-1 rounded-full transition-colors ${isActive ? 'bg-[#0f766e]/12' : ''}`}>
+                <span className={`px-2.5 py-1 rounded-full transition-colors ${isActive ? 'bg-[#49225B]/12' : ''}`}>
                   <Icon className="w-[18px] h-[18px]" strokeWidth={isActive ? 2.4 : 1.9} />
                 </span>
                 <span>{item.label}</span>

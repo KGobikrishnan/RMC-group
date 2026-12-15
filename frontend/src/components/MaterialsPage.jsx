@@ -62,7 +62,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
     return counts;
   }, [materials]);
   const categoryDonut = useMemo(() => {
-    const colors = ['#087f72', '#4d84bd', '#d89738', '#8568b1', '#547e96'];
+    const colors = ['#6E3482', '#4d84bd', '#d89738', '#a065b7', '#547e96'];
     const distribution = MATERIAL_CATEGORIES.reduce((result, category, index) => {
       const share = materials.length ? ((categoryCounts[category.id] || 0) / materials.length) * 100 : 0;
       const stop = share > 0 ? `${colors[index % colors.length]} ${result.cursor}% ${result.cursor + share}%` : null;
@@ -73,7 +73,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
     }, { cursor: 0, stops: [] });
     return distribution.stops.length
       ? `conic-gradient(${distribution.stops.join(', ')})`
-      : 'conic-gradient(#e9efed 0% 100%)';
+      : 'conic-gradient(#efe6f4 0% 100%)';
   }, [categoryCounts, materials.length]);
 
   const openAdd = () => {
@@ -173,16 +173,16 @@ export function MaterialsPage({ materials = [], setMaterials }) {
   return (
     <div className="directory-page materials-page space-y-6 text-left">
       {/* Header */}
-      <div className="directory-hero materials-hero p-6 rounded-3xl bg-white border border-[#e2e9e6] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="directory-hero materials-hero p-6 rounded-3xl bg-white border border-[#e9dfee] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="p-3 bg-[#0f766e] text-white rounded-2xl shadow-sm">
+          <div className="p-3 bg-[#49225B] text-white rounded-2xl shadow-sm">
             <Layers className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-xl font-black text-[#17211f]">
+            <h1 className="text-xl font-black text-[#2c1837]">
               Materials, Concrete Grades & Bricks Master
             </h1>
-            <p className="text-xs text-[#667772] mt-0.5">
+            <p className="text-xs text-[#7e578d] mt-0.5">
               Add, edit or delete Concrete Grades (M-25, M-20, M-15), Bricks / Interlock Blocks & Materials — selectable directly in Project Estimates
             </p>
           </div>
@@ -192,7 +192,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
           <button
             type="button"
             onClick={handleResetDefaults}
-            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#f1f5f3] hover:bg-[#e2e9e6] text-[#293936] text-xs font-bold transition-colors"
+            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#f5edf9] hover:bg-[#e9dfee] text-[#3c214a] text-xs font-bold transition-colors"
             title="Restore Excel default grades, bricks & materials"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -201,7 +201,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
           <button
             type="button"
             onClick={openAdd}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0f766e] hover:bg-[#115e59] text-white text-xs font-extrabold shadow-sm transition-all active:scale-95"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#49225B] hover:bg-[#6E3482] text-white text-xs font-extrabold shadow-sm transition-all active:scale-95"
           >
             <Plus className="w-4 h-4" />
             <span>Add Material / Grade</span>
@@ -244,8 +244,8 @@ export function MaterialsPage({ materials = [], setMaterials }) {
             onClick={() => setActiveCategory('all')}
             className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
               activeCategory === 'all'
-                ? 'bg-[#0f766e] text-white shadow-sm'
-                : 'bg-white border border-[#e2e9e6] text-[#667772] hover:text-[#17211f]'
+                ? 'bg-[#49225B] text-white shadow-sm'
+                : 'bg-white border border-[#e9dfee] text-[#7e578d] hover:text-[#2c1837]'
             }`}
           >
             All ({categoryCounts.all})
@@ -257,8 +257,8 @@ export function MaterialsPage({ materials = [], setMaterials }) {
               onClick={() => setActiveCategory(cat.id)}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
                 activeCategory === cat.id
-                  ? 'bg-[#0f766e] text-white shadow-sm'
-                  : 'bg-white border border-[#e2e9e6] text-[#667772] hover:text-[#17211f]'
+                  ? 'bg-[#49225B] text-white shadow-sm'
+                  : 'bg-white border border-[#e9dfee] text-[#7e578d] hover:text-[#2c1837]'
               }`}
             >
               {cat.label} ({categoryCounts[cat.id] || 0})
@@ -267,40 +267,40 @@ export function MaterialsPage({ materials = [], setMaterials }) {
         </div>
 
         <div className="relative w-full lg:w-72">
-          <Search className="w-4 h-4 text-[#667772] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#7e578d] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search grade, brick, interlock..."
             style={{ paddingLeft: '2.5rem' }}
-            className="w-full pr-3 py-2 rounded-xl bg-white border border-[#e2e9e6] text-xs font-semibold text-[#17211f] outline-none focus:ring-2 focus:ring-[#0f766e]/30"
+            className="w-full pr-3 py-2 rounded-xl bg-white border border-[#e9dfee] text-xs font-semibold text-[#2c1837] outline-none focus:ring-2 focus:ring-[#49225B]/30"
           />
         </div>
       </div>
 
       {/* Mobile Cards View */}
-      <div className="sm:hidden space-y-3">
+      <div className="materials-mobile-list sm:hidden">
         {filtered.length === 0 ? (
-          <div className="p-8 text-center text-xs font-semibold text-[#667772] bg-white rounded-2xl border border-[#e2e9e6]">
+          <div className="p-8 text-center text-xs font-semibold text-[#7e578d] bg-white rounded-2xl border border-[#e9dfee]">
             No materials found. Click "Add Material / Grade" to create one.
           </div>
         ) : (
           filtered.map((item) => (
-            <div key={item.id} className="material-card p-4 rounded-2xl bg-white border border-[#e2e9e6] shadow-sm space-y-2.5 text-xs">
+            <div key={item.id} className="material-card p-4 rounded-2xl bg-white border border-[#e9dfee] shadow-sm space-y-2.5 text-xs">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#eaf6f4] text-[#0f766e] border border-[#cce7e2] mb-1">
+                  <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#f3e9f8] text-[#49225B] border border-[#dfcee9] mb-1">
                     {getCategoryLabel(item.category)}
                   </span>
-                  <div className="font-bold text-sm text-[#17211f]">{item.name}</div>
-                  {item.spec && <div className="text-[11px] text-[#667772] mt-0.5">{item.spec}</div>}
+                  <div className="font-bold text-sm text-[#2c1837]">{item.name}</div>
+                  {item.spec && <div className="text-[11px] text-[#7e578d] mt-0.5">{item.spec}</div>}
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
                     onClick={() => openEdit(item)}
-                    className="p-1.5 rounded-lg text-[#0f766e] bg-[#eaf6f4]"
+                    className="p-1.5 rounded-lg text-[#49225B] bg-[#f3e9f8]"
                     title="Edit"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
@@ -315,34 +315,34 @@ export function MaterialsPage({ materials = [], setMaterials }) {
                   </button>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#f1f5f3] text-[11px]">
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#f5edf9] text-[11px]">
                 {item.mixRatio && (
-                  <span className="px-2 py-0.5 rounded bg-[#f8faf9] border border-[#e2e9e6] font-mono font-bold text-[#293936]">
+                  <span className="px-2 py-0.5 rounded bg-[#faf6fc] border border-[#e9dfee] font-mono font-bold text-[#3c214a]">
                     {item.mixRatio}
                   </span>
                 )}
                 {item.cementBagsPerM3 > 0 && (
-                  <span className="px-2 py-0.5 rounded bg-[#f8faf9] border border-[#e2e9e6] font-mono">
+                  <span className="px-2 py-0.5 rounded bg-[#faf6fc] border border-[#e9dfee] font-mono">
                     Cement: <b>{item.cementBagsPerM3.toFixed(2)}</b> Bags/m³
                   </span>
                 )}
                 {item.sandCftPerM3 > 0 && (
-                  <span className="px-2 py-0.5 rounded bg-[#f8faf9] border border-[#e2e9e6] font-mono">
+                  <span className="px-2 py-0.5 rounded bg-[#faf6fc] border border-[#e9dfee] font-mono">
                     Sand: <b>{item.sandCftPerM3.toFixed(2)}</b> CFT/m³
                   </span>
                 )}
                 {item.aggCftPerM3 > 0 && (
-                  <span className="px-2 py-0.5 rounded bg-[#f8faf9] border border-[#e2e9e6] font-mono">
+                  <span className="px-2 py-0.5 rounded bg-[#faf6fc] border border-[#e9dfee] font-mono">
                     Agg: <b>{item.aggCftPerM3.toFixed(2)}</b> CFT/m³
                   </span>
                 )}
                 {item.nosPerCft > 0 && (
-                  <span className="px-2 py-0.5 rounded bg-[#eaf6f4] text-[#0f766e] font-mono font-bold">
+                  <span className="px-2 py-0.5 rounded bg-[#f3e9f8] text-[#49225B] font-mono font-bold">
                     {item.nosPerCft} Nos/CFT
                   </span>
                 )}
                 {item.rate > 0 && (
-                  <span className="ml-auto font-mono font-black text-[#17211f]">
+                  <span className="ml-auto font-mono font-black text-[#2c1837]">
                     ₹ {item.rate.toLocaleString('en-IN')} / {item.unit}
                   </span>
                 )}
@@ -353,11 +353,11 @@ export function MaterialsPage({ materials = [], setMaterials }) {
       </div>
 
       {/* Materials Table (Desktop) */}
-      <div className="hidden sm:block bg-white rounded-3xl border border-[#e2e9e6] shadow-sm overflow-hidden">
+      <div className="hidden sm:block bg-white rounded-3xl border border-[#e9dfee] shadow-sm overflow-hidden">
         <div className="overflow-x-auto text-xs">
           <table className="w-full text-left">
             <thead>
-              <tr className="border-b border-[#e2e9e6] bg-[#f8faf9] text-[#667772] font-bold uppercase text-[11px]">
+              <tr className="border-b border-[#e9dfee] bg-[#faf6fc] text-[#7e578d] font-bold uppercase text-[11px]">
                 <th className="py-3.5 px-4">Category</th>
                 <th className="py-3.5 px-4">Material / Grade Name</th>
                 <th className="py-3.5 px-3 text-center">Ratio / Spec</th>
@@ -369,41 +369,41 @@ export function MaterialsPage({ materials = [], setMaterials }) {
                 <th className="py-3.5 px-4 text-center">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#e2e9e6]">
+            <tbody className="divide-y divide-[#e9dfee]">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan="9" className="py-10 text-center text-[#667772] font-semibold">
+                  <td colSpan="9" className="py-10 text-center text-[#7e578d] font-semibold">
                     No materials found. Click "Add Material / Grade" to create one.
                   </td>
                 </tr>
               ) : (
                 filtered.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#f8faf9] transition-colors">
+                  <tr key={item.id} className="hover:bg-[#faf6fc] transition-colors">
                     <td className="py-3 px-4">
-                      <span className="inline-block px-2.5 py-1 rounded-lg text-[10px] font-bold bg-[#eaf6f4] text-[#0f766e] border border-[#cce7e2] whitespace-nowrap">
+                      <span className="inline-block px-2.5 py-1 rounded-lg text-[10px] font-bold bg-[#f3e9f8] text-[#49225B] border border-[#dfcee9] whitespace-nowrap">
                         {getCategoryLabel(item.category)}
                       </span>
                     </td>
                     <td className="py-3 px-4">
-                      <div className="font-bold text-[#17211f]">{item.name}</div>
-                      {item.spec && <div className="text-[11px] text-[#667772]">{item.spec}</div>}
+                      <div className="font-bold text-[#2c1837]">{item.name}</div>
+                      {item.spec && <div className="text-[11px] text-[#7e578d]">{item.spec}</div>}
                     </td>
-                    <td className="py-3 px-3 text-center font-mono font-bold text-[#293936]">
+                    <td className="py-3 px-3 text-center font-mono font-bold text-[#3c214a]">
                       {item.mixRatio || '-'}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono text-[#293936]">
+                    <td className="py-3 px-3 text-right font-mono text-[#3c214a]">
                       {item.cementBagsPerM3 > 0 ? item.cementBagsPerM3.toFixed(2) : '-'}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono text-[#293936]">
+                    <td className="py-3 px-3 text-right font-mono text-[#3c214a]">
                       {item.sandCftPerM3 > 0 ? item.sandCftPerM3.toFixed(2) : '-'}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono text-[#293936]">
+                    <td className="py-3 px-3 text-right font-mono text-[#3c214a]">
                       {item.aggCftPerM3 > 0 ? item.aggCftPerM3.toFixed(2) : '-'}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono font-bold text-[#0f766e]">
+                    <td className="py-3 px-3 text-right font-mono font-bold text-[#49225B]">
                       {item.nosPerCft > 0 ? item.nosPerCft : '-'}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono font-black text-[#17211f]">
+                    <td className="py-3 px-3 text-right font-mono font-black text-[#2c1837]">
                       {item.rate > 0 ? `₹ ${item.rate.toLocaleString('en-IN')} / ${item.unit}` : '-'}
                     </td>
                     <td className="py-3 px-4">
@@ -411,7 +411,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
                         <button
                           type="button"
                           onClick={() => openEdit(item)}
-                          className="p-1.5 rounded-lg text-[#0f766e] hover:bg-[#eaf6f4] transition-colors"
+                          className="p-1.5 rounded-lg text-[#49225B] hover:bg-[#f3e9f8] transition-colors"
                           title="Edit"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
@@ -437,15 +437,15 @@ export function MaterialsPage({ materials = [], setMaterials }) {
       {/* Add / Edit Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
-          <div className="w-full max-w-xl max-h-[92vh] overflow-y-auto bg-white rounded-2xl sm:rounded-3xl border border-[#e2e9e6] shadow-2xl">
-            <div className="px-6 py-4 bg-[#f8faf9] border-b border-[#e2e9e6] flex items-center justify-between">
-              <h3 className="text-base font-black text-[#17211f]">
+          <div className="w-full max-w-xl max-h-[92vh] overflow-y-auto bg-white rounded-2xl sm:rounded-3xl border border-[#e9dfee] shadow-2xl">
+            <div className="px-6 py-4 bg-[#faf6fc] border-b border-[#e9dfee] flex items-center justify-between">
+              <h3 className="text-base font-black text-[#2c1837]">
                 {editingId ? 'Edit Material / Grade' : 'Add New Material / Grade'}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="p-1.5 rounded-lg text-[#667772] hover:bg-[#e2e9e6]"
+                className="p-1.5 rounded-lg text-[#7e578d] hover:bg-[#e9dfee]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -454,11 +454,11 @@ export function MaterialsPage({ materials = [], setMaterials }) {
             <form onSubmit={handleSave} className="p-6 space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="font-bold text-[#667772] block mb-1">Category *</label>
+                  <label className="font-bold text-[#7e578d] block mb-1">Category *</label>
                   <select
                     value={form.category}
                     onChange={(e) => setForm({ ...form, category: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#e2e9e6] font-bold text-[#17211f]"
+                    className="w-full px-3 py-2 rounded-xl bg-[#faf6fc] border border-[#e9dfee] font-bold text-[#2c1837]"
                   >
                     {MATERIAL_CATEGORIES.map((c) => (
                       <option key={c.id} value={c.id}>{c.label}</option>
@@ -466,83 +466,83 @@ export function MaterialsPage({ materials = [], setMaterials }) {
                   </select>
                 </div>
                 <div>
-                  <label className="font-bold text-[#667772] block mb-1">Material / Grade Name *</label>
+                  <label className="font-bold text-[#7e578d] block mb-1">Material / Grade Name *</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g. M-30, Interlock Brick, AAC Block"
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#e2e9e6] font-bold text-[#17211f]"
+                    className="w-full px-3 py-2 rounded-xl bg-[#faf6fc] border border-[#e9dfee] font-bold text-[#2c1837]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="font-bold text-[#667772] block mb-1">Mix Ratio / Size</label>
+                  <label className="font-bold text-[#7e578d] block mb-1">Mix Ratio / Size</label>
                   <input
                     type="text"
                     placeholder="e.g. 1:1.5:3 or 8×6×4"
                     value={form.mixRatio}
                     onChange={(e) => setForm({ ...form, mixRatio: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#e2e9e6] font-mono"
+                    className="w-full px-3 py-2 rounded-xl bg-[#faf6fc] border border-[#e9dfee] font-mono"
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-[#667772] block mb-1">Unit</label>
+                  <label className="font-bold text-[#7e578d] block mb-1">Unit</label>
                   <input
                     type="text"
                     placeholder="e.g. Nos, Bags, CFT, m³"
                     value={form.unit}
                     onChange={(e) => setForm({ ...form, unit: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#e2e9e6] font-bold"
+                    className="w-full px-3 py-2 rounded-xl bg-[#faf6fc] border border-[#e9dfee] font-bold"
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-[#667772] block mb-1">Unit Rate (₹)</label>
+                  <label className="font-bold text-[#7e578d] block mb-1">Unit Rate (₹)</label>
                   <NumberInput
                     type="number"
                     step="0.01"
                     placeholder="e.g. 28"
                     value={form.rate}
                     onChange={(e) => setForm({ ...form, rate: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#e2e9e6] font-mono font-bold"
+                    className="w-full px-3 py-2 rounded-xl bg-[#faf6fc] border border-[#e9dfee] font-mono font-bold"
                   />
                 </div>
               </div>
 
               {(form.category === 'concrete_grade' || form.category === 'mortar_mix') && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-2xl bg-[#eaf6f4]/60 border border-[#cce7e2]">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-2xl bg-[#f3e9f8]/60 border border-[#dfcee9]">
                   <div>
-                    <label className="font-bold text-[#0f766e] block mb-1">Cement (Bags / m³)</label>
+                    <label className="font-bold text-[#49225B] block mb-1">Cement (Bags / m³)</label>
                     <NumberInput
                       type="number"
                       step="0.001"
                       value={form.cementBagsPerM3}
                       onChange={(e) => setForm({ ...form, cementBagsPerM3: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#cce7e2] font-mono font-bold"
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#dfcee9] font-mono font-bold"
                     />
                   </div>
                   <div>
-                    <label className="font-bold text-[#0f766e] block mb-1">Sand (CFT / m³)</label>
+                    <label className="font-bold text-[#49225B] block mb-1">Sand (CFT / m³)</label>
                     <NumberInput
                       type="number"
                       step="0.001"
                       value={form.sandCftPerM3}
                       onChange={(e) => setForm({ ...form, sandCftPerM3: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#cce7e2] font-mono font-bold"
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#dfcee9] font-mono font-bold"
                     />
                   </div>
                   {form.category === 'concrete_grade' && (
                     <div>
-                      <label className="font-bold text-[#0f766e] block mb-1">Aggregate (CFT / m³)</label>
+                      <label className="font-bold text-[#49225B] block mb-1">Aggregate (CFT / m³)</label>
                       <NumberInput
                         type="number"
                         step="0.001"
                         value={form.aggCftPerM3}
                         onChange={(e) => setForm({ ...form, aggCftPerM3: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl bg-white border border-[#cce7e2] font-mono font-bold"
+                        className="w-full px-3 py-2 rounded-xl bg-white border border-[#dfcee9] font-mono font-bold"
                       />
                     </div>
                   )}
@@ -550,8 +550,8 @@ export function MaterialsPage({ materials = [], setMaterials }) {
               )}
 
               {form.category === 'brick_type' && (
-                <div className="p-3.5 rounded-2xl bg-[#eaf6f4]/60 border border-[#cce7e2]">
-                  <label className="font-bold text-[#0f766e] block mb-1">
+                <div className="p-3.5 rounded-2xl bg-[#f3e9f8]/60 border border-[#dfcee9]">
+                  <label className="font-bold text-[#49225B] block mb-1">
                     Bricks / Blocks per CFT (e.g. 12 for 9" brick, 9 for Interlock)
                   </label>
                   <NumberInput
@@ -559,33 +559,33 @@ export function MaterialsPage({ materials = [], setMaterials }) {
                     step="0.001"
                     value={form.nosPerCft}
                     onChange={(e) => setForm({ ...form, nosPerCft: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#cce7e2] font-mono font-bold"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#dfcee9] font-mono font-bold"
                   />
                 </div>
               )}
 
               <div>
-                <label className="font-bold text-[#667772] block mb-1">Specification / Notes</label>
+                <label className="font-bold text-[#7e578d] block mb-1">Specification / Notes</label>
                 <input
                   type="text"
                   placeholder="Optional technical specification..."
                   value={form.spec}
                   onChange={(e) => setForm({ ...form, spec: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#e2e9e6]"
+                  className="w-full px-3 py-2 rounded-xl bg-[#faf6fc] border border-[#e9dfee]"
                 />
               </div>
 
-              <div className="pt-3 flex justify-end gap-2.5 border-t border-[#e2e9e6]">
+              <div className="pt-3 flex justify-end gap-2.5 border-t border-[#e9dfee]">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded-xl bg-[#f1f5f3] text-[#667772] font-bold"
+                  className="px-4 py-2 rounded-xl bg-[#f5edf9] text-[#7e578d] font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#0f766e] hover:bg-[#115e59] text-white font-extrabold shadow-sm"
+                  className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#49225B] hover:bg-[#6E3482] text-white font-extrabold shadow-sm"
                 >
                   <Check className="w-4 h-4" />
                   <span>{editingId ? 'Save Changes' : 'Add Material'}</span>

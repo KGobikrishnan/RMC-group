@@ -105,6 +105,13 @@ export async function fetchClients() {
   return fetchAllPages('/clients');
 }
 
+export async function fetchClientById(id) {
+  const res = await fetch(`${API_BASE_URL}/clients/${encodeURIComponent(id)}`, {
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
 export async function saveClientToBackend(clientPayload) {
   const res = await fetch(`${API_BASE_URL}/clients/save`, {
     method: 'POST',

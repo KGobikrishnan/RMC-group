@@ -1,3 +1,4 @@
+import { MetricBars } from './PortfolioShowcase';
 import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -515,9 +516,9 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
       )}
 
       <div className="page-metrics-grid">
-        <div className="page-metric-card"><span className="page-metric-icon"><FolderGit2 className="w-4 h-4" /></span><span className="page-metric-label">Saved projects</span><strong>{projects.length}</strong><small>Across all project types</small></div>
-        <div className="page-metric-card"><span className="page-metric-icon is-blue"><ArrowUpRight className="w-4 h-4" /></span><span className="page-metric-label">Portfolio estimate</span><strong>{portfolioEstimateValue >= 10000000 ? `₹${(portfolioEstimateValue / 10000000).toFixed(2)} Cr` : `₹${(portfolioEstimateValue / 100000).toFixed(2)} L`}</strong><small>Combined saved estimate value</small></div>
-        <div className="page-metric-card"><span className="page-metric-icon is-violet"><MapPin className="w-4 h-4" /></span><span className="page-metric-label">Average rate</span><strong>₹{Math.round(averagePortfolioRate).toLocaleString('en-IN')}</strong><small>Per built-up square foot</small></div>
+        <div className="page-metric-card"><span className="page-metric-icon"><FolderGit2 className="w-4 h-4" /></span><span className="page-metric-label">Saved projects</span><strong>{projects.length}</strong><small>Across all project types</small><MetricBars values={projects.map((p) => p.total_builtup_sqft)} label="Saved project metric distribution" /></div>
+        <div className="page-metric-card"><span className="page-metric-icon is-blue"><ArrowUpRight className="w-4 h-4" /></span><span className="page-metric-label">Portfolio estimate</span><strong>{portfolioEstimateValue >= 10000000 ? `₹${(portfolioEstimateValue / 10000000).toFixed(2)} Cr` : `₹${(portfolioEstimateValue / 100000).toFixed(2)} L`}</strong><small>Combined saved estimate value</small><MetricBars values={projects.map((p) => p.total_cost)} label="Saved project metric distribution" /></div>
+        <div className="page-metric-card"><span className="page-metric-icon is-violet"><MapPin className="w-4 h-4" /></span><span className="page-metric-label">Average rate</span><strong>₹{Math.round(averagePortfolioRate).toLocaleString('en-IN')}</strong><small>Per built-up square foot</small><MetricBars values={projects.map((p) => p.rate_per_sqft)} label="Saved project metric distribution" /></div>
       </div>
 
       {/* Search & Category Filter */}
@@ -723,48 +724,48 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
       {/* Add New Project Modal - Complete 15 Modules Estimation Engine Pop-Up */}
       {showAddModal && ((!projectId && !editingProjectId) || (section === 'edit' && routeResult?.project)) && createPortal(
         <div className="workspace-modal-overlay bg-slate-900/60 backdrop-blur-sm">
-          <div className="workspace-modal-panel bg-white border border-[#e2e9e6] shadow-2xl flex flex-col text-left">
+          <div className="workspace-modal-panel bg-white border border-[#e9dfee] shadow-2xl flex flex-col text-left">
             {/* Modal Header */}
-            <div className="px-3.5 sm:px-6 py-3 sm:py-4 border-b border-[#e2e9e6] flex items-center justify-between gap-2 bg-[#f8faf9] shrink-0">
+            <div className="px-3.5 sm:px-6 py-3 sm:py-4 border-b border-[#e9dfee] flex items-center justify-between gap-2 bg-[#faf6fc] shrink-0">
               <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                <span className="p-2 sm:p-2.5 bg-[#0f766e] text-white rounded-xl sm:rounded-2xl shadow-sm shrink-0">
+                <span className="p-2 sm:p-2.5 bg-[#49225B] text-white rounded-xl sm:rounded-2xl shadow-sm shrink-0">
                   <FolderGit2 className="w-4 h-4 sm:w-5 sm:h-5" />
                 </span>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-sm sm:text-lg font-black text-[#17211f] truncate">
+                    <h3 className="text-sm sm:text-lg font-black text-[#2c1837] truncate">
                       {editingProjectId ? 'Edit Project Estimate' : 'Create Project Estimate'}
                     </h3>
                     <span className="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                       PostgreSQL: RMC
                     </span>
                   </div>
-                  <p className="text-[11px] sm:text-xs text-[#667772] truncate">Enter measurements in order. Totals update automatically.</p>
+                  <p className="text-[11px] sm:text-xs text-[#7e578d] truncate">Enter measurements in order. Totals update automatically.</p>
                 </div>
               </div>
 
               {/* Live Cost Summary Pill & Mode Toggle in Header */}
               <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1.5 p-1 bg-[#e2e9e6]/60 rounded-xl">
+                <div className="flex items-center gap-1.5 p-1 bg-[#e9dfee]/60 rounded-xl">
                   <button
                     type="button"
                     onClick={handleResetToBlank}
-                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-[#293936] hover:bg-white hover:shadow-xs transition-all"
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-[#3c214a] hover:bg-white hover:shadow-xs transition-all"
                     title="Clear all fields to start fresh with custom site measurements"
                   >
                     Clear to Blank
                   </button>
                 </div>
 
-                <div className="hidden sm:block text-right px-3 py-1.5 bg-[#eaf6f4] border border-[#c8e7e2] rounded-2xl">
-                  <span className="text-[10px] font-bold text-[#667772] block uppercase">Estimate Total</span>
-                  <span className="text-sm font-black text-[#0f766e] font-mono">
+                <div className="hidden sm:block text-right px-3 py-1.5 bg-[#f3e9f8] border border-[#decbe8] rounded-2xl">
+                  <span className="text-[10px] font-bold text-[#7e578d] block uppercase">Estimate Total</span>
+                  <span className="text-sm font-black text-[#49225B] font-mono">
                     ₹ {Math.round(liveEstimate.grandTotalCost || 0).toLocaleString('en-IN')}
                   </span>
                 </div>
                 <button
                   onClick={closeEditor}
-                  className="p-2 rounded-xl text-[#667772] hover:text-[#17211f] hover:bg-[#e2e9e6] transition-colors"
+                  className="p-2 rounded-xl text-[#7e578d] hover:text-[#2c1837] hover:bg-[#e9dfee] transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -772,7 +773,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
             </div>
 
             {/* Modal Body with Scroll (Single-page full estimate) */}
-            <div className="p-2.5 sm:p-6 overflow-y-auto overflow-x-hidden flex-1 min-h-0 space-y-4 sm:space-y-6 bg-[#f5f7f6]">
+            <div className="p-2.5 sm:p-6 overflow-y-auto overflow-x-hidden flex-1 min-h-0 space-y-4 sm:space-y-6 bg-[#f7f2fa]">
               {operationError && (
                 <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
                   {operationError}
@@ -786,7 +787,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
                 </details>
               )}
               {/* Project Metadata & Client Linking */}
-              <div className="p-5 rounded-2xl bg-white border border-[#e2e9e6] shadow-sm space-y-4">
+              <div className="p-5 rounded-2xl bg-white border border-[#e9dfee] shadow-sm space-y-4">
                 <div className="p-4 rounded-2xl bg-blue-50/50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/60">
                   <h4 className="text-xs font-black uppercase text-blue-600 dark:text-blue-400 tracking-wider mb-1">
                     Project and client details
@@ -898,7 +899,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
                   <select
                     value={newProject.estimateData?.materialSelections?.cementBrandId || ''}
                     onChange={(e) => updateMaterialSelection('cementBrandId', e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-emerald-50/50 border border-emerald-200 font-bold text-[#0f766e]"
+                    className="w-full px-3 py-2 rounded-xl bg-emerald-50/50 border border-emerald-200 font-bold text-[#49225B]"
                   >
                     <option value="">Default Rate (₹ {rates.cement}/Bag — Dalmia / UltraTech)</option>
                     {(materialsCatalog || [])
@@ -1016,25 +1017,25 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
             </div>
 
             {/* Modal Sticky Footer with Live Cost & Submit */}
-            <div className="px-6 py-4 border-t border-[#e2e9e6] bg-[#f8faf9] flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+            <div className="px-6 py-4 border-t border-[#e9dfee] bg-[#faf6fc] flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-5 text-xs">
                 <div>
-                  <span className="text-[#667772] block font-semibold text-[11px]">Built-Up Area:</span>
-                  <span className="font-extrabold text-[#17211f] font-mono">
+                  <span className="text-[#7e578d] block font-semibold text-[11px]">Built-Up Area:</span>
+                  <span className="font-extrabold text-[#2c1837] font-mono">
                     {Math.round(liveEstimate.totalBuiltupArea || 0).toLocaleString('en-IN')} Sq.ft
                   </span>
                 </div>
-                <div className="h-6 w-px bg-[#e2e9e6]" />
+                <div className="h-6 w-px bg-[#e9dfee]" />
                 <div>
-                  <span className="text-[#667772] block font-semibold text-[11px]">Total Steel:</span>
-                  <span className="font-extrabold text-[#0f766e] font-mono">
+                  <span className="text-[#7e578d] block font-semibold text-[11px]">Total Steel:</span>
+                  <span className="font-extrabold text-[#49225B] font-mono">
                     {(liveEstimate.totalSteelTons || 0).toFixed(2)} MT
                   </span>
                 </div>
-                <div className="h-6 w-px bg-[#e2e9e6]" />
+                <div className="h-6 w-px bg-[#e9dfee]" />
                 <div>
-                  <span className="text-[#667772] block font-semibold text-[11px]">Grand Estimate Total:</span>
-                  <span className="text-base font-black text-[#0f766e] font-mono">
+                  <span className="text-[#7e578d] block font-semibold text-[11px]">Grand Estimate Total:</span>
+                  <span className="text-base font-black text-[#49225B] font-mono">
                     ₹ {Math.round(liveEstimate.grandTotalCost || 0).toLocaleString('en-IN')}
                   </span>
                 </div>
@@ -1044,7 +1045,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
                 <button
                   type="button"
                   onClick={closeEditor}
-                  className="px-4 py-2.5 rounded-xl text-[#667772] hover:bg-[#e2e9e6] font-bold text-xs transition-colors"
+                  className="px-4 py-2.5 rounded-xl text-[#7e578d] hover:bg-[#e9dfee] font-bold text-xs transition-colors"
                 >
                   Cancel
                 </button>
@@ -1052,7 +1053,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
                   type="button"
                   onClick={handleAddProject}
                   disabled={isSubmitting}
-                  className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#0f766e] hover:bg-[#115e59] text-white font-extrabold text-xs shadow-md shadow-[#0f766e]/20 transition-all active:scale-95 disabled:opacity-50"
+                  className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#49225B] hover:bg-[#6E3482] text-white font-extrabold text-xs shadow-md shadow-[#49225B]/20 transition-all active:scale-95 disabled:opacity-50"
                 >
                   <Check className="w-4 h-4" />
                   <span>{isSubmitting ? 'Saving to Database...' : (editingProjectId ? 'Update Project & Recalculate' : 'Save Estimate & Open Quotation')}</span>

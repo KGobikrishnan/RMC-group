@@ -1,3 +1,4 @@
+import { MetricBars } from './PortfolioShowcase';
 import { useState, useEffect, useMemo } from 'react';
 import {
   FileText,
@@ -160,11 +161,11 @@ export function QuotationPage({ materialsCatalog = [] }) {
     return (
       <div className="space-y-4 text-left">
         {/* Action Toolbar (hidden on print) */}
-        <div className="no-print p-3.5 sm:p-4 rounded-2xl bg-white border border-[#e2e9e6] shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div className="no-print p-3.5 sm:p-4 rounded-2xl bg-white border border-[#e9dfee] shadow-sm flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => { setSelectedProject(null); setProposalError(''); }}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#f1f5f3] hover:bg-[#e2e9e6] text-[#17211f] text-xs font-bold transition-colors"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#f5edf9] hover:bg-[#e9dfee] text-[#2c1837] text-xs font-bold transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Quotations</span>
@@ -194,7 +195,7 @@ export function QuotationPage({ materialsCatalog = [] }) {
             <button
               type="button"
               onClick={() => window.print()}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0f766e] hover:bg-[#115e59] text-white text-xs font-extrabold shadow-sm transition-all"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#49225B] hover:bg-[#6E3482] text-white text-xs font-extrabold shadow-sm transition-all"
             >
               <Printer className="w-4 h-4" />
               <span>Download / Print PDF</span>
@@ -481,46 +482,46 @@ export function QuotationPage({ materialsCatalog = [] }) {
   // Client Estimates List View
   return (
     <div className="directory-page quotations-page space-y-6 text-left">
-      <div className="directory-hero quotations-hero p-5 sm:p-6 rounded-3xl bg-white border border-[#e2e9e6] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="directory-hero quotations-hero p-5 sm:p-6 rounded-3xl bg-white border border-[#e9dfee] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="p-3 bg-[#0f766e] text-white rounded-2xl shadow-sm">
+          <div className="p-3 bg-[#49225B] text-white rounded-2xl shadow-sm">
             <FileText className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-xl font-black text-[#17211f]">Client Quotations & Proposals</h1>
-            <p className="text-xs text-[#667772] mt-0.5">
+            <h1 className="text-xl font-black text-[#2c1837]">Client Quotations & Proposals</h1>
+            <p className="text-xs text-[#7e578d] mt-0.5">
               Select any client estimate to view proposal, attach elevation image & download PDF
             </p>
           </div>
         </div>
 
         <div className="relative w-full sm:w-72">
-          <Search className="w-4 h-4 text-[#667772] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#7e578d] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search client or project..."
             style={{ paddingLeft: '2.5rem' }}
-            className="w-full pr-3 py-2 rounded-xl bg-[#f8faf9] border border-[#e2e9e6] text-xs font-semibold text-[#17211f]"
+            className="w-full pr-3 py-2 rounded-xl bg-[#faf6fc] border border-[#e9dfee] text-xs font-semibold text-[#2c1837]"
           />
         </div>
       </div>
 
       <div className="page-metrics-grid">
-        <div className="page-metric-card"><span className="page-metric-icon"><FileText className="w-4 h-4" /></span><span className="page-metric-label">Ready to review</span><strong>{projects.length}</strong><small>Saved project estimates</small></div>
-        <div className="page-metric-card"><span className="page-metric-icon is-blue"><Building2 className="w-4 h-4" /></span><span className="page-metric-label">Proposal value</span><strong>{quotationValue >= 10000000 ? `₹${(quotationValue / 10000000).toFixed(2)} Cr` : `₹${(quotationValue / 100000).toFixed(2)} L`}</strong><small>Combined estimate value</small></div>
-        <div className="page-metric-card"><span className="page-metric-icon is-violet"><ArrowLeft className="w-4 h-4 rotate-180" /></span><span className="page-metric-label">Average quote rate</span><strong>₹{Math.round(quoteAverageRate).toLocaleString('en-IN')}</strong><small>Per built-up square foot</small></div>
+        <div className="page-metric-card"><span className="page-metric-icon"><FileText className="w-4 h-4" /></span><span className="page-metric-label">Ready to review</span><strong>{projects.length}</strong><small>Saved project estimates</small><MetricBars values={projects.map((p) => p.total_builtup_sqft)} label="Quotation portfolio metric distribution" /></div>
+        <div className="page-metric-card"><span className="page-metric-icon is-blue"><Building2 className="w-4 h-4" /></span><span className="page-metric-label">Proposal value</span><strong>{quotationValue >= 10000000 ? `₹${(quotationValue / 10000000).toFixed(2)} Cr` : `₹${(quotationValue / 100000).toFixed(2)} L`}</strong><small>Combined estimate value</small><MetricBars values={projects.map((p) => p.total_cost)} label="Quotation portfolio metric distribution" /></div>
+        <div className="page-metric-card"><span className="page-metric-icon is-violet"><ArrowLeft className="w-4 h-4 rotate-180" /></span><span className="page-metric-label">Average quote rate</span><strong>₹{Math.round(quoteAverageRate).toLocaleString('en-IN')}</strong><small>Per built-up square foot</small><MetricBars values={projects.map((p) => p.rate_per_sqft)} label="Quotation portfolio metric distribution" /></div>
       </div>
 
       {loadError && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">{loadError}</div>}
 
       {loading ? (
-        <div className="p-10 text-center text-xs font-bold text-[#667772] bg-white rounded-3xl border border-[#e2e9e6]">
+        <div className="p-10 text-center text-xs font-bold text-[#7e578d] bg-white rounded-3xl border border-[#e9dfee]">
           Loading client estimates from PostgreSQL...
         </div>
       ) : filteredProjects.length === 0 ? (
-        <div className="p-10 text-center text-xs font-bold text-[#667772] bg-white rounded-3xl border border-[#e2e9e6]">
+        <div className="p-10 text-center text-xs font-bold text-[#7e578d] bg-white rounded-3xl border border-[#e9dfee]">
           No client estimates found.
         </div>
       ) : (
@@ -531,24 +532,24 @@ export function QuotationPage({ materialsCatalog = [] }) {
             return (
             <div
               key={p.id}
-              className="quote-card p-5 rounded-3xl bg-white border border-[#e2e9e6] shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4"
+              className="quote-card p-5 rounded-3xl bg-white border border-[#e9dfee] shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-[#f1f5f3] text-[#667772]">
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-[#f5edf9] text-[#7e578d]">
                       {p.project_code || 'RMC-EST'}
                     </span>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
                       {p.status || 'In Estimation'}
                     </span>
                   </div>
-                  <h3 className="text-base font-black text-[#17211f] truncate">{p.title}</h3>
-                  <p className="text-xs text-[#667772] mt-0.5">Client: <b className="text-[#293936]">{p.client_name || 'N/A'}</b></p>
+                  <h3 className="text-base font-black text-[#2c1837] truncate">{p.title}</h3>
+                  <p className="text-xs text-[#7e578d] mt-0.5">Client: <b className="text-[#3c214a]">{p.client_name || 'N/A'}</b></p>
                 </div>
                 <div className="text-right shrink-0">
-                  <span className="text-[10px] font-bold text-[#667772] uppercase block">Total Quote</span>
-                    <span className="text-lg font-black font-mono text-[#0f766e]">
+                  <span className="text-[10px] font-bold text-[#7e578d] uppercase block">Total Quote</span>
+                    <span className="text-lg font-black font-mono text-[#49225B]">
                       ₹ {Math.round(projectQuote).toLocaleString('en-IN')}
                   </span>
                 </div>
@@ -559,8 +560,8 @@ export function QuotationPage({ materialsCatalog = [] }) {
                 <div className="project-value-track"><span style={{ width: `${Math.max(0, Math.min(100, quoteShare))}%` }} /></div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#f1f5f3] text-xs">
-                <div className="flex items-center gap-3 text-[#667772]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#f5edf9] text-xs">
+                <div className="flex items-center gap-3 text-[#7e578d]">
                   <span className="flex items-center gap-1">
                     <Building2 className="w-3.5 h-3.5" />
                     <b>{Math.round(Number(p.total_builtup_sqft) || 0).toLocaleString('en-IN')}</b> Sq.ft
@@ -577,7 +578,7 @@ export function QuotationPage({ materialsCatalog = [] }) {
                   type="button"
                   onClick={() => handleViewProposal(p)}
                   disabled={loadingProposal}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0f766e] hover:bg-[#115e59] text-white font-extrabold text-xs shadow-sm transition-all active:scale-95 disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#49225B] hover:bg-[#6E3482] text-white font-extrabold text-xs shadow-sm transition-all active:scale-95 disabled:opacity-50"
                 >
                   <Eye className="w-3.5 h-3.5" />
                   <span>View Proposal</span>

@@ -45,7 +45,7 @@ export function useScrollReveal(triggerKey) {
         }
 
         el.classList.add('rmc-reveal');
-        el.style.transitionDelay = `${Math.min((idx % 4) * 55, 165)}ms`;
+        el.style.animationDelay = `${Math.min((idx % 3) * 30, 60)}ms`;
         observer.observe(el);
       });
     };

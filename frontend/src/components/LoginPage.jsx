@@ -50,7 +50,7 @@ export function LoginPage({ onLoginSuccess }) {
       style={{ backgroundImage: `url(${loginArchBg})` }}
     >
       {/* Full-screen architectural photo scrim */}
-      <div className="absolute inset-0 bg-gradient-to-br from-slate-950/80 via-[#072622]/75 to-slate-950/85 backdrop-blur-[3px] pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-br from-slate-950/80 via-[#2a1537]/75 to-slate-950/85 backdrop-blur-[3px] pointer-events-none" />
 
       {/* Main Split Container */}
       <div className="relative z-10 w-full max-w-5xl min-h-[100dvh] sm:min-h-[600px] bg-white sm:rounded-3xl sm:border sm:border-white/15 sm:shadow-[0_32px_80px_-12px_rgba(0,0,0,0.6)] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
@@ -60,7 +60,7 @@ export function LoginPage({ onLoginSuccess }) {
           style={{ backgroundImage: `url(${loginArchBg})` }}
         >
           {/* Scrim for crisp white text contrast over photo */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#061f1c]/95 via-[#072925]/60 to-[#061f1c]/70 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#271433]/95 via-[#2b1638]/60 to-[#271433]/70 pointer-events-none" />
 
           {/* Brand Header */}
           <div className="relative z-10 flex items-center justify-between gap-3">
@@ -122,14 +122,14 @@ export function LoginPage({ onLoginSuccess }) {
         <div className="lg:col-span-6 p-6 sm:p-10 lg:p-12 flex flex-col justify-center bg-white flex-1">
           <div className="w-full max-w-sm mx-auto space-y-6">
             <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#0f766e] bg-[#eaf6f4] border border-[#cce7e2] px-2.5 py-1 rounded-full">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#49225B] bg-[#f3e9f8] border border-[#dfcee9] px-2.5 py-1 rounded-full">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 Authorized Portal
               </span>
-              <h1 className="text-2xl font-black text-[#17211f] tracking-tight pt-1">
+              <h1 className="text-2xl font-black text-[#2c1837] tracking-tight pt-1">
                 Sign in to Workspace
               </h1>
-              <p className="text-xs text-[#667772]">
+              <p className="text-xs text-[#7e578d]">
                 Enter your engineering credentials to manage projects &amp; quotations.
               </p>
             </div>
@@ -143,8 +143,8 @@ export function LoginPage({ onLoginSuccess }) {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-[#293936] flex items-center gap-1.5">
-                  <User className="w-3.5 h-3.5 text-[#0f766e]" />
+                <label className="text-xs font-bold text-[#3c214a] flex items-center gap-1.5">
+                  <User className="w-3.5 h-3.5 text-[#49225B]" />
                   Username / Admin ID
                 </label>
                 <input
@@ -154,13 +154,13 @@ export function LoginPage({ onLoginSuccess }) {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="Enter username"
-                  className="w-full px-4 py-3 rounded-xl bg-[#f5f5f7] border border-black/[0.1] focus:border-[#0f766e] focus:bg-white focus:ring-2 focus:ring-[#0f766e]/20 text-[#1d1d1f] font-medium placeholder-[#86868b] text-base sm:text-sm outline-none transition-all"
+                  className="w-full px-4 py-3 rounded-xl bg-[#f5f5f7] border border-black/[0.1] focus:border-[#49225B] focus:bg-white focus:ring-2 focus:ring-[#49225B]/20 text-[#1d1d1f] font-medium placeholder-[#86868b] text-base sm:text-sm outline-none transition-all"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-[#293936] flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-[#0f766e]" />
+                <label className="text-xs font-bold text-[#3c214a] flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-[#49225B]" />
                   Password
                 </label>
                 <div className="relative">
@@ -171,12 +171,12 @@ export function LoginPage({ onLoginSuccess }) {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter password"
-                    className="w-full px-4 py-3 pr-11 rounded-xl bg-[#f5f5f7] border border-black/[0.1] focus:border-[#0f766e] focus:bg-white focus:ring-2 focus:ring-[#0f766e]/20 text-[#1d1d1f] font-medium placeholder-[#86868b] text-base sm:text-sm outline-none transition-all"
+                    className="w-full px-4 py-3 pr-11 rounded-xl bg-[#f5f5f7] border border-black/[0.1] focus:border-[#49225B] focus:bg-white focus:ring-2 focus:ring-[#49225B]/20 text-[#1d1d1f] font-medium placeholder-[#86868b] text-base sm:text-sm outline-none transition-all"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#667772] hover:text-[#17211f] transition-colors"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#7e578d] hover:text-[#2c1837] transition-colors"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -187,7 +187,7 @@ export function LoginPage({ onLoginSuccess }) {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full mt-2 py-3.5 px-4 rounded-xl font-extrabold text-sm bg-[#0f766e] hover:bg-[#115e59] text-white shadow-lg shadow-[#0f766e]/25 transition-all flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-50"
+                className="w-full mt-2 py-3.5 px-4 rounded-xl font-extrabold text-sm bg-[#49225B] hover:bg-[#6E3482] text-white shadow-lg shadow-[#49225B]/25 transition-all flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-50"
               >
                 {loading ? (
                   <span className="flex items-center gap-2">
@@ -203,7 +203,7 @@ export function LoginPage({ onLoginSuccess }) {
               </button>
             </form>
 
-            <div className="pt-5 border-t border-[#e2e9e6] text-center space-y-1 text-[11px] text-[#667772]">
+            <div className="pt-5 border-t border-[#e9dfee] text-center space-y-1 text-[11px] text-[#7e578d]">
               <p>RMC Group Civil Engineering Solutions • v1.0.0</p>
               <p>
                 Developed by{' '}
@@ -211,7 +211,7 @@ export function LoginPage({ onLoginSuccess }) {
                   href="https://navipromotions.in/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-bold text-[#0f766e] hover:underline"
+                  className="font-bold text-[#49225B] hover:underline"
                 >
                   Navi Promotions, Theni
                 </a>

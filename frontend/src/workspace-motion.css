@@ -1,0 +1,85 @@
+/* Shared motion for workspace navigation, cards and charts. */
+:root {
+  --motion-ease: cubic-bezier(.2, .75, .25, 1);
+}
+
+@keyframes workspaceFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes workspacePageIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes workspaceBarIn {
+  from { transform: scaleY(.12); opacity: .35; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+@keyframes workspaceDialogIn {
+  from { opacity: 0; transform: translateY(10px) scale(.992); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.app-shell main > * {
+  animation: workspaceFadeIn 260ms var(--motion-ease) backwards;
+}
+.dashboard-page > div, .dashboard-page > .portfolio-showcase {
+  animation: workspacePageIn 380ms var(--motion-ease) backwards;
+}
+.dashboard-page > :nth-child(2) { animation-delay: 35ms; }
+.dashboard-page > :nth-child(3) { animation-delay: 70ms; }
+.dashboard-page > :nth-child(4) { animation-delay: 105ms; }
+
+.metric-bars span {
+  transform-origin: center bottom;
+  animation: workspaceBarIn 480ms var(--motion-ease) both;
+}
+.metric-bars span:nth-child(4n + 2) { animation-delay: 35ms; }
+.metric-bars span:nth-child(4n + 3) { animation-delay: 70ms; }
+.metric-bars span:nth-child(4n + 4) { animation-delay: 105ms; }
+.project-value-track span, .top-client-track span, .showcase-track span,
+.material-category-track span {
+  transition: width 420ms var(--motion-ease);
+}
+.status-donut-segment { transition: stroke-dasharray 450ms var(--motion-ease), stroke-dashoffset 450ms var(--motion-ease); }
+
+.app-shell .app-nav-link svg, .client-card-actions svg, .showcase-project-arrow {
+  transition: transform 220ms var(--motion-ease);
+}
+.app-shell .app-nav-link:hover svg { transform: translateX(2px); }
+.client-card-actions :is(a, button):hover svg { transform: translate(1px, -1px); }
+.workspace-search-results { animation: workspacePageIn 180ms var(--motion-ease) both; }
+.workspace-modal-panel { animation: workspaceDialogIn 260ms var(--motion-ease) both; }
+.rmc-reveal {
+  opacity: 1;
+  transform: none;
+  transition: none !important;
+}
+@keyframes workspaceRevealIn {
+  from { transform: translateY(8px); }
+  to { transform: none; }
+}
+.rmc-reveal.rmc-revealed {
+  transform: none;
+  animation: workspaceRevealIn 300ms var(--motion-ease) backwards;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .app-shell :is(.project-card, .client-card, .quote-card, .material-card, .page-metric-card, .dashboard-kpi) {
+    transition: transform 230ms var(--motion-ease), box-shadow 230ms var(--motion-ease), border-color 230ms ease !important;
+  }
+  .app-shell :is(.project-card, .client-card, .quote-card, .material-card, .page-metric-card, .dashboard-kpi):hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 26px #49225b1c !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell *, .workspace-modal-panel, .workspace-modal-panel * {
+    animation-duration: .01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .rmc-reveal { opacity: 1 !important; transform: none !important; }
+}

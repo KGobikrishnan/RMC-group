@@ -1,4 +1,6 @@
+import { MetricBars } from './PortfolioShowcase';
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { 
   Users, 
   Search, 
@@ -7,6 +9,7 @@ import {
   Mail, 
   MapPin, 
   ArrowUpRight, 
+  Eye,
   FolderGit2,
   Trash2, 
   Loader2
@@ -79,7 +82,6 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
   const activeClientCount = clients.filter((client) => (client.status || 'Active') === 'Active').length;
   const clientPortfolioValue = clients.reduce((sum, client) => sum + (Number(client.total_portfolio_value) || 0), 0);
   const linkedProjectCount = clients.reduce((sum, client) => sum + (Number(client.project_count) || 0), 0);
-  const maxClientProjects = Math.max(...clients.map((client) => Number(client.project_count) || 0), 1);
 
   const handleAddClient = async (e) => {
     e.preventDefault();
@@ -171,9 +173,9 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
       )}
 
       <div className="page-metrics-grid">
-        <div className="page-metric-card"><span className="page-metric-icon"><Users className="w-4 h-4" /></span><span className="page-metric-label">Client relationships</span><strong>{clients.length}</strong><small>In your client directory</small></div>
-        <div className="page-metric-card"><span className="page-metric-icon is-blue"><ArrowUpRight className="w-4 h-4" /></span><span className="page-metric-label">Active clients</span><strong>{activeClientCount}</strong><small>Currently marked active</small></div>
-        <div className="page-metric-card"><span className="page-metric-icon is-violet"><FolderGit2 className="w-4 h-4" /></span><span className="page-metric-label">Linked portfolio</span><strong>{linkedProjectCount}</strong><small>{clientPortfolioValue >= 10000000 ? `₹${(clientPortfolioValue / 10000000).toFixed(2)} Cr` : `₹${(clientPortfolioValue / 100000).toFixed(2)} L`} in estimates</small></div>
+        <div className="page-metric-card"><span className="page-metric-icon"><Users className="w-4 h-4" /></span><span className="page-metric-label">Client relationships</span><strong>{clients.length}</strong><small>In your client directory</small><MetricBars values={clients.map((c) => c.project_count)} label="Client portfolio metric distribution" /></div>
+        <div className="page-metric-card"><span className="page-metric-icon is-blue"><ArrowUpRight className="w-4 h-4" /></span><span className="page-metric-label">Active clients</span><strong>{activeClientCount}</strong><small>Currently marked active</small><MetricBars values={clients.map((c) => (c.status || 'Active') === 'Active' ? 1 : 0)} label="Client portfolio metric distribution" /></div>
+        <div className="page-metric-card"><span className="page-metric-icon is-violet"><FolderGit2 className="w-4 h-4" /></span><span className="page-metric-label">Linked portfolio</span><strong>{linkedProjectCount}</strong><small>{clientPortfolioValue >= 10000000 ? `₹${(clientPortfolioValue / 10000000).toFixed(2)} Cr` : `₹${(clientPortfolioValue / 100000).toFixed(2)} L`} in estimates</small><MetricBars values={clients.map((c) => c.total_portfolio_value)} label="Client portfolio metric distribution" /></div>
       </div>
 
       {/* Search & Status Filters */}
@@ -199,7 +201,7 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
               onClick={() => setStatusFilter(st)}
               className={`px-3 py-1.5 rounded-xl transition-all whitespace-nowrap text-[11px] ${
                 statusFilter === st
-                  ? 'bg-[#0f766e] text-white shadow-sm'
+                  ? 'bg-[#49225B] text-white shadow-sm'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
             >
@@ -229,7 +231,7 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
           </div>
           <button
             onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0f766e] hover:bg-[#115e59] text-white text-xs font-bold shadow transition-all active:scale-95"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#49225B] hover:bg-[#6E3482] text-white text-xs font-bold shadow transition-all active:scale-95"
           >
             <Plus className="w-4 h-4" />
             <span>Add First Client</span>
@@ -241,101 +243,62 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
           {filteredClients.map((client) => {
             const contractVal = Number(client.total_portfolio_value) || 0;
             return (
-              <div
-                key={client.id}
-                className="client-card p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-all space-y-4 relative group"
-              >
-                {/* Header */}
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-base font-extrabold text-slate-900 dark:text-white truncate">
-                        {client.name}
-                      </h3>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                        client.status === 'Completed'
-                          ? 'bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300'
-                          : client.status === 'In Progress'
-                          ? 'bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
-                          : client.status === 'Prospect / Quoting'
-                          ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
-                          : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
-                      }`}>
-                        {client.status || 'Active'}
+              <article key={client.id} className="client-card client-card-refined">
+                <div className="client-card-header">
+                  <div className="client-card-identity">
+                    <div className="client-card-tags">
+                      <span className="client-card-type"><Users size={12} /> Client</span>
+                      <span className={`client-card-status ${client.status === 'Prospect / Quoting' ? 'is-prospect' : ''}`}>
+                        <i />{client.status || 'Active'}
                       </span>
                     </div>
-                    {(client.company || client.role) && (
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        {client.company} {client.role && `• ${client.role}`}
-                      </p>
-                    )}
+                    <h3>{client.name || 'Unnamed client'}</h3>
+                    <p>{[client.company, client.role].filter(Boolean).join(' · ') || 'Client / Owner'}</p>
                   </div>
-
-                  <div className="client-value-viz" aria-label={`${client.project_count || 0} linked projects`}>
-                    <div className="client-value-ring" style={{ '--ring-value': `${Math.max(0, Math.min(100, ((Number(client.project_count) || 0) / maxClientProjects) * 100))}%` }}>
-                      <span>{client.project_count || 0}</span>
-                    </div>
-                    <span className="client-value-label">Projects</span>
+                  <div className="client-card-value">
+                    <span>Portfolio value</span>
+                    <strong>₹ {contractVal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</strong>
+                    <small>{Number(client.project_count) || 0} linked {Number(client.project_count) === 1 ? 'project' : 'projects'}</small>
                   </div>
                 </div>
 
                 <div className="client-portfolio-viz">
-                  <div className="client-portfolio-heading"><span>Total contract value</span><strong>₹ {contractVal > 0 ? contractVal.toLocaleString('en-IN') : '0'}</strong></div>
-                  <div className="project-value-track"><span style={{ width: `${Math.max(0, Math.min(100, (contractVal / (clientPortfolioValue || 1)) * 100))}%` }} /></div>
-                  <div className="project-value-axis"><span>Client portfolio</span><span>{clientPortfolioValue > 0 ? `${((contractVal / clientPortfolioValue) * 100).toFixed(1)}% of total` : 'No linked value'}</span></div>
-                </div>
-
-                {/* Contact Information */}
-                <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800/80">
-                  {client.phone && (
-                    <div className="flex items-center gap-2">
-                      <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span className="font-semibold text-slate-800 dark:text-slate-200">
-                        {client.phone} {client.alt_phone && ` / ${client.alt_phone}`}
-                      </span>
-                    </div>
-                  )}
-                  {client.email && (
-                    <div className="flex items-center gap-2">
-                      <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span className="truncate">{client.email}</span>
-                    </div>
-                  )}
-                  {(client.location || client.address) && (
-                    <div className="flex items-start gap-2">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                      <span className="line-clamp-1">{client.location || client.address}</span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Bottom Action Footer */}
-                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
-                  <div className="text-[11px] text-slate-400">
-                    Projects: <b className="text-slate-700 dark:text-slate-300">{client.project_count || 0}</b>
+                  <div className="client-portfolio-heading">
+                    <span>Portfolio share</span>
+                    <strong>{clientPortfolioValue > 0 ? `${((contractVal / clientPortfolioValue) * 100).toFixed(1)}%` : '0%'}</strong>
                   </div>
+                  <div className="project-value-track" role="img" aria-label="Share of total client portfolio value">
+                    <span style={{ width: `${Math.max(0, Math.min(100, (contractVal / (clientPortfolioValue || 1)) * 100))}%` }} />
+                  </div>
+                  <div className="project-value-axis"><span>Linked estimates</span><span>Of total portfolio</span></div>
+                </div>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={(e) => handleDeleteClient(client.id, e)}
-                      className="p-1.5 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors"
-                      title="Delete Client"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
+                <div className="client-card-contact">
+                  <div><Phone size={16} /><span><small>Phone</small>{client.phone ? <a href={'tel:' + String(client.phone).replace(/[^+\d]/g, '')}>{client.phone}</a> : 'Not provided'}</span></div>
+                  <div><Mail size={16} /><span><small>Email</small>{client.email ? <a href={'mailto:' + client.email}>{client.email}</a> : 'Not provided'}</span></div>
+                  <div><MapPin size={16} /><span><small>Location</small>{client.location || client.address || 'Not provided'}</span></div>
+                  <div><FolderGit2 size={16} /><span><small>Company / firm</small>{client.company || 'Not provided'}</span></div>
+                </div>
+
+                <div className="client-card-footer">
+                  <span className="client-card-project-count"><FolderGit2 size={14} /> {Number(client.project_count) || 0} projects</span>
+                  <div className="client-card-actions">
+                    <button type="button" onClick={(e) => handleDeleteClient(client.id, e)}
+                      className="client-delete-action" title="Delete client" aria-label={`Delete ${client.name}`}>
+                      <Trash2 size={16} />
                     </button>
-                    <button
-                      onClick={() => {
-                        if (onSelectClient) onSelectClient(client);
-                        if (setActiveTab) setActiveTab('inputs');
-                      }}
-                      className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#0f766e] hover:bg-[#115e59] text-white font-bold text-[11px] shadow-sm transition-all"
-                    >
-                      <span>Open Calc</span>
-                      <ArrowUpRight className="w-3 h-3" />
+                    <button type="button" onClick={() => {
+                      if (onSelectClient) onSelectClient(client);
+                      if (setActiveTab) setActiveTab('inputs');
+                    }} className="client-calc-action">
+                      Open Calc <ArrowUpRight size={14} />
                     </button>
+                    <Link to={`/clients/${encodeURIComponent(client.id)}`} className="client-details-action">
+                      <Eye size={15} /> Client Details
+                    </Link>
                   </div>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
@@ -475,7 +438,7 @@ export function ClientDirectoryPage({ setActiveTab, onSelectClient }) {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2 rounded-xl bg-[#0f766e] hover:bg-[#115e59] text-white font-black shadow-md transition-colors disabled:opacity-50"
+                  className="px-5 py-2 rounded-xl bg-[#49225B] hover:bg-[#6E3482] text-white font-black shadow-md transition-colors disabled:opacity-50"
                 >
                   {isSubmitting ? 'Saving to DB...' : 'Save to PostgreSQL'}
                 </button>
