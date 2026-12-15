@@ -189,7 +189,7 @@ test('client-entered surface dimensions and faces drive outer plaster area', () 
     estimate.totalInnerWallGrossSqft - estimate.innerPlasterDeductionsSqft / 2);
   assert.equal(estimate.electricalSqft, 10 * 12);
   assert.equal(estimate.terraceSurkhiSqft, 10 * 12 - (2 * (10 + 12)) * 0.75);
-  assert.equal(estimate.tileCountertopSqft, 10 * 10 * 1.5);
+  assert.equal(estimate.tileCountertopSqft, 0);
   assert.equal(estimate.paintInnerSqft, estimate.netInnerPlasteringSqft);
   assert.equal(estimate.paintOuterSqft, 22);
   assert.equal(estimate.paintCeilingSqft, 33);
@@ -363,4 +363,64 @@ test('steel factors retain fractional quantities across beams, slabs and BOM', (
   close(overridden.roofSteelKg, 12.345);
   close(overridden.footingSteelKg, 0);
   assert.deepEqual(overridden, calculateBackend(data, DEFAULT_RATES));
+});
+
+test('granite countertop BOQ follows Section 7 counter slabs without a multiplier', () => {
+  const data = structuredClone(BLANK_PROJECT_DATA);
+  data.plastering.rooms = [{ id: 'kitchen', name: 'Kitchen', length: 16, breadth: 11.5, height: 10 }];
+  data.sillAndLintel.slabs = [
+    { id: 's1', name: 'Kitchen Counter Slab', length: 16, breadth: 3, depth: 0.25 },
+    { id: 's2', name: 'Bedrooms & Kitchen Lofts', length: 30, breadth: 1.75, depth: 0.25 },
+    { id: 's3', name: 'Window Sunshades', length: 22.5, breadth: 2.25, depth: 0.25, isLengthManual: true, isBreadthManual: true },
+  ];
+  const result = calculateFrontend(data, DEFAULT_RATES);
+  assert.equal(result.tileCountertopSqft, 48);
+  assert.equal(result.boqSchedule.find((row) => row.item === 'Granite - Countertop').qty, 48);
+  data.sillAndLintel.slabs[0].breadth = 4;
+  assert.equal(calculateFrontend(data, DEFAULT_RATES).tileCountertopSqft, 64);
+  data.tiles.isCountertopManual = true;
+  data.tiles.countertopArea = 50;
+  assert.equal(calculateFrontend(data, DEFAULT_RATES).tileCountertopSqft, 50);
+});
+
+test('roof BOQ separates beam and slab costs and terrace plaster is independently priced', () => {
+  const data = structuredClone(BLANK_PROJECT_DATA);
+  data.roofSlab = { beamLength: 20, beamBreadth: 1, beamDepth: 2, isBeamManual: true,
+    slabArea: 100, slabThickness: 0.5, isSlabManual: true, extraFloors: [] };
+  data.others.isTerracePlasterManual = true;
+  data.others.terracePlasterArea = 80;
+  const rates = { ...DEFAULT_RATES, rateTerracePlasterMaterialPerSqft: 12, rateTerracePlasterLabourPerSqft: 8 };
+  const result = calculateFrontend(data, rates);
+  const beam = result.boqSchedule.find((row) => row.item === 'Roof Beam Concrete (M20)');
+  const slab = result.boqSchedule.find((row) => row.item === 'Roof Slab Concrete (M20)');
+  const plaster = result.boqSchedule.find((row) => row.item === 'Terrace Plastering Work');
+  assert.equal(beam.qty, 40);
+  assert.equal(slab.qty, 50);
+  assert.equal(beam.totalCost + slab.totalCost, result.totalRoofConcreteCost);
+  assert.equal(plaster.qty, 80);
+  assert.equal(plaster.totalCost, 1600);
+  const unpriced = calculateFrontend(data, { ...rates, rateTerracePlasterMaterialPerSqft: 0, rateTerracePlasterLabourPerSqft: 0 });
+  assert.equal(result.totalDirectCost - unpriced.totalDirectCost, 1600);
+  assert.ok(unpriced.quantityWarnings.some((warning) => warning.includes('Terrace plastering')));
+});
+
+test('RCC BOM orders basement, sill, lintel and separate roof rows with independent grades', () => {
+  const data = structuredClone(BLANK_PROJECT_DATA);
+  data.roofSlab = { beamLength: 20, beamBreadth: 1, beamDepth: 2, isBeamManual: true,
+    slabArea: 100, slabThickness: 0.5, isSlabManual: true, extraFloors: [] };
+  data.sillAndLintel.steelTakeoff = { roof: 123 };
+  data.materialSelections = { roofBeamGradeId: 'grade_m15', roofSlabGradeId: 'grade_m20' };
+  const result = calculateFrontend(data, DEFAULT_RATES, DEFAULT_MATERIALS_CATALOG);
+  const rows = result.bomDetailed.filter((row) => row.section === 'RCC Frame & Slab');
+  assert.deepEqual(rows.map((row) => row.description), [
+    'Basement Belt Beam M15', 'Sill Beam M15', 'Lintel Beam M15',
+    'Loft, Sunshade & Counter Slab (M20)', 'Roof Beam (M20)', 'Roof Slab (M20)',
+  ]);
+  const [beam, slab] = rows.slice(-2);
+  assert.equal(beam.qty, 40);
+  assert.equal(slab.qty, 50);
+  assert.ok(Math.abs(beam.steelKg + slab.steelKg - 123) < 1e-8);
+  assert.ok(Math.abs(beam.cementBags - 40 / 35.314 * 6.336) < 1e-8);
+  assert.ok(Math.abs(slab.cementBags - 50 / 35.314 * 8.064) < 1e-8);
+  assert.deepEqual(result, calculateBackend(data, DEFAULT_RATES, DEFAULT_MATERIALS_CATALOG));
 });

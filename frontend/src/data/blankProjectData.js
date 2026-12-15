@@ -138,11 +138,11 @@ export const BLANK_PROJECT_DATA = {
   // 10. Doors & Windows Joinery
   joinery: {
     items: [
-      { id: 'j1', name: 'Main Door (Kinza Teak Wood)', length: 3.25, height: 7, nos: 0, rate: 1071, spec: 'Teak frame & carved panel shutter', sourceOpeningIds: ['op1'], isManual: false },
-      { id: 'j2', name: 'Room & Outer Doors', length: 3.0, height: 7, nos: 0, rate: 428, spec: 'Sal / Mahogany frame with flush door', sourceOpeningIds: ['op2'], isManual: false },
-      { id: 'j3', name: 'Pooja Door (Teak Wood)', length: 3.0, height: 7, nos: 0, rate: 500, spec: 'Teak frame & CNC pooja design shutter', sourceOpeningIds: ['op7'], isManual: false },
-      { id: 'j4', name: 'Bathroom PVC Doors', length: 2.5, height: 7, nos: 0, rate: 142, spec: 'FRP / PVC water-resistant door', sourceOpeningIds: ['op3'], isManual: false },
-      { id: 'j5', name: 'UPVC Windows with Safety MS Grill', length: 3.0, height: 4.2, nos: 0, rate: 600, spec: '3-track UPVC sliding with mosquito mesh & grill', sourceOpeningIds: ['op_win_4x4', 'op_win_3x3', 'op_win_3x4', 'op6'], isManual: false },
+      { id: 'j1', name: '', length: 3.25, height: 7, nos: 0, rate: 1071, spec: 'Teak frame & carved panel shutter', sourceOpeningIds: ['op1'], isManual: false },
+      { id: 'j2', name: '', length: 3.0, height: 7, nos: 0, rate: 428, spec: 'Sal / Mahogany frame with flush door', sourceOpeningIds: ['op2'], isManual: false },
+      { id: 'j3', name: '', length: 3.0, height: 7, nos: 0, rate: 500, spec: 'Teak frame & CNC pooja design shutter', sourceOpeningIds: ['op7'], isManual: false },
+      { id: 'j4', name: '', length: 2.5, height: 7, nos: 0, rate: 142, spec: 'FRP / PVC water-resistant door', sourceOpeningIds: ['op3'], isManual: false },
+      { id: 'j5', name: '', length: 3.0, height: 4.2, nos: 0, rate: 600, spec: '3-track UPVC sliding with mosquito mesh & grill', sourceOpeningIds: ['op_win_4x4', 'op_win_3x3', 'op_win_3x4', 'op6'], isManual: false },
     ]
   },
   // 11. Roof Slab & Roof Beams Concrete

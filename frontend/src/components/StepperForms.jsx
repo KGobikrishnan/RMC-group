@@ -1,6 +1,7 @@
 import { DEFAULT_MATERIALS_CATALOG } from '../data/materialsData';
 import { format2Dec } from '../utils/formatting';
 import { NumberInput } from './NumberInput';
+import { getOpeningKind, nextOpeningName } from '../../../shared/openingKinds.js';
 import { 
   Building2, 
   Layers, 
@@ -1188,15 +1189,16 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate, material
 
   const handleOpeningChange = (idx, field, val) => {
     const newOps = [...openings];
-    newOps[idx] = { ...newOps[idx], [field]: field === 'type' ? val : (parseFloat(val) || 0) };
+    newOps[idx] = { ...newOps[idx], openingKind: getOpeningKind(newOps[idx]), [field]: field === 'type' ? val : (parseFloat(val) || 0) };
     newOps[idx].deductionCft = (Number(newOps[idx].nos) || 0) * (Number(newOps[idx].width) || 0) * (Number(newOps[idx].thickness) || 0) * (Number(newOps[idx].height) || 0);
     updateBrickwork({ ...brickwork, openings: newOps });
   };
 
-  const addOpening = (type, width = 0, height = 0, thickness = 0.75) => {
+  const addOpening = (openingKind, width = 0, height = 0, thickness = 0.75) => {
     const newOp = {
       id: createNextLocalId('op-local', openings),
-      type,
+      type: openingKind === 'door' ? 'Door Opening' : openingKind === 'other' ? 'Wall Opening' : nextOpeningName(openingKind, openings),
+      openingKind,
       nos: 0,
       width,
       thickness,
@@ -1223,10 +1225,9 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate, material
   };
 
   const openingRows = openings.map((op, idx) => ({ op, idx }));
-  const doorOpenings = openingRows.filter(({ op }) => /door/i.test(String(op.type)));
-  const windowOpenings = openingRows.filter(({ op }) => /window|ventilat/i.test(String(op.type)));
-  const otherOpenings = openingRows.filter(({ op }) =>
-    !/door|window|ventilat/i.test(String(op.type)));
+  const doorOpenings = openingRows.filter(({ op }) => getOpeningKind(op) === 'door');
+  const windowOpenings = openingRows.filter(({ op }) => ['window', 'ventilator'].includes(getOpeningKind(op)));
+  const otherOpenings = openingRows.filter(({ op }) => getOpeningKind(op) === 'other');
 
   const renderOpeningTable = (rows, title, addLabel, onAdd, emptyText, extraAddAction = null) => (
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
@@ -1264,7 +1265,7 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate, material
               <tr><td colSpan={7} className="px-3 py-5 text-center text-xs text-slate-400">{emptyText}</td></tr>
             ) : rows.map(({ op, idx }) => (
               <tr key={op.id || idx} className="transition-colors hover:bg-slate-50/70">
-                <td className="px-3 py-2"><input type="text" value={op.type} onChange={(e) => handleOpeningChange(idx, 'type', e.target.value)} className="w-48 rounded border border-slate-200 bg-white px-2 py-1 font-semibold" /></td>
+                <td className="px-3 py-2"><input type="text" aria-label="Opening name" value={op.type} onChange={(e) => handleOpeningChange(idx, 'type', e.target.value)} className="w-48 rounded border border-slate-200 bg-white px-2 py-1 font-semibold" /></td>
                 <td className="px-3 py-2 text-center"><NumberInput type="number" min="0" step="1" value={op.nos} onChange={(e) => handleOpeningChange(idx, 'nos', e.target.value)} className="w-14 rounded border border-slate-200 bg-white px-1.5 py-1 text-center font-bold" /></td>
                 <td className="px-3 py-2"><NumberInput type="number" min="0" step="0.05" value={op.width} onChange={(e) => handleOpeningChange(idx, 'width', e.target.value)} className="w-20 rounded border border-slate-200 bg-white px-1.5 py-1" /></td>
                 <td className="px-3 py-2"><NumberInput type="number" min="0" step="0.05" value={op.thickness} onChange={(e) => handleOpeningChange(idx, 'thickness', e.target.value)} className="w-20 rounded border border-slate-200 bg-white px-1.5 py-1" /></td>
@@ -1424,22 +1425,22 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate, material
           doorOpenings,
           'Doors',
           'Add Door',
-          () => addOpening('Door Opening', 0, 0, 0.75),
+          () => addOpening('door', 0, 0, 0.75),
           'No doors yet. Add a door to enter its size and count.',
         )}
         {renderOpeningTable(
           windowOpenings,
           'Windows & Ventilators',
           'Add Window',
-          () => addOpening('UPVC Window (4×4)', 4, 4, 0.75),
+          () => addOpening('window', 4, 4, 0.75),
           'No windows or ventilators yet. Add a window to enter its size and count.',
-          { label: 'Add Ventilator', onClick: () => addOpening('Ventilator Open', 2, 1.5, 0.75) },
+          { label: 'Add Ventilator', onClick: () => addOpening('ventilator', 2, 1.5, 0.75) },
         )}
         {renderOpeningTable(
           otherOpenings,
           'Other Openings',
           'Add Other Opening',
-          () => addOpening('Wall Opening', 3, 7, 0.75),
+          () => addOpening('other', 3, 7, 0.75),
           'No other openings.',
         )}
       </div>
@@ -1476,20 +1477,9 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate, material
 /**
  * MODULE 6: Wall & Ceiling Plastering (Inner & Outer)
  */
-export function PlasteringModule({ plastering, brickwork, updatePlastering, estimate, tiles, updateTiles }) {
+export function PlasteringModule({ plastering, updatePlastering, estimate, tiles, updateTiles }) {
   const rooms = Array.isArray(plastering?.rooms) ? plastering.rooms : [];
   const outerSurfaces = Array.isArray(plastering?.outerSurfaces) ? plastering.outerSurfaces : [];
-  const defaultOuterOpenings = {
-    o1: { door: { length: 4, height: 7 }, window: { length: 4, height: 4 }, wall: { length: 3, height: 7 }, ventilator: { length: 2, height: 1.5 } },
-    o2: { door: { length: 3, height: 7 }, window: { length: 3, height: 3 }, wall: { length: 0, height: 0 }, ventilator: { length: 0, height: 0 } },
-    o3: { door: { length: 2.5, height: 7 }, window: { length: 3, height: 4 }, wall: { length: 0, height: 0 }, ventilator: { length: 0, height: 0 } },
-  };
-  const outerOpeningSources = {
-    o1: { door: 'op1', window: 'op_win_4x4', wall: 'op5', ventilator: 'op6' },
-    o2: { door: 'op2', window: 'op_win_3x3' },
-    o3: { door: 'op3', window: 'op_win_3x4' },
-  };
-
   const handleRoomChange = (idx, field, val) => {
     const newRooms = [...rooms];
     newRooms[idx] = { ...newRooms[idx], [field]: field === 'name' ? val : (parseFloat(val) || 0) };
@@ -1526,42 +1516,6 @@ export function PlasteringModule({ plastering, brickwork, updatePlastering, esti
       ...(field === 'length' ? { isLengthManual: true } : {}),
       ...(field === 'height' ? { isHeightManual: true } : {}),
       ...(field === 'multiplier' ? { isMultiplierManual: true } : {}),
-    };
-    updatePlastering({ ...plastering, outerSurfaces: next });
-  };
-
-  const handleOuterOpeningChange = (idx, openingType, field, val) => {
-    const next = [...outerSurfaces];
-    const surface = next[idx];
-    const defaults = defaultOuterOpenings[surface.id] || {};
-    next[idx] = {
-      ...surface,
-      openings: {
-        ...defaults,
-        ...(surface.openings || {}),
-        [openingType]: {
-          ...(defaults[openingType] || {}),
-          ...(surface.openings?.[openingType] || {}),
-          [field]: parseFloat(val) || 0,
-          [`${field}Manual`]: true,
-        },
-      },
-    };
-    updatePlastering({ ...plastering, outerSurfaces: next });
-  };
-
-  const linkOuterOpening = (idx, openingType, field) => {
-    const next = [...outerSurfaces];
-    const surface = next[idx];
-    const defaults = defaultOuterOpenings[surface.id] || {};
-    const current = surface.openings?.[openingType] || defaults[openingType] || {};
-    next[idx] = {
-      ...surface,
-      openings: {
-        ...defaults,
-        ...(surface.openings || {}),
-        [openingType]: { ...current, [`${field}Manual`]: false },
-      },
     };
     updatePlastering({ ...plastering, outerSurfaces: next });
   };
@@ -1610,6 +1564,10 @@ export function PlasteringModule({ plastering, brickwork, updatePlastering, esti
     </div>
   );
   const claddingRows = Array.isArray(estimate?.tileCladdingItems) ? estimate.tileCladdingItems : [];
+  const excludedCladdingSourceKeys = Array.isArray(tiles?.excludedCladdingSourceKeys) ? tiles.excludedCladdingSourceKeys : [];
+  const updateCladding = (changes) => updateTiles?.({
+    ...(tiles || {}), wallCladdingScheduleInitialized: true, ...changes,
+  });
   const handleCladdingChange = (idx, field, value) => {
     const next = [...claddingRows];
     next[idx] = {
@@ -1618,15 +1576,14 @@ export function PlasteringModule({ plastering, brickwork, updatePlastering, esti
       ...(field === 'length' ? { isLengthManual: true } : {}),
       ...(field === 'height' ? { isHeightManual: true } : {}),
     };
-    updateTiles?.({ ...(tiles || {}), wallCladdingItems: next });
+    updateCladding({ wallCladdingItems: next });
   };
   const setCladdingDimensionLinked = (idx, field) => {
     const next = [...claddingRows];
     next[idx] = { ...next[idx], [field === 'length' ? 'isLengthManual' : 'isHeightManual']: false };
-    updateTiles?.({ ...(tiles || {}), wallCladdingItems: next });
+    updateCladding({ wallCladdingItems: next });
   };
-  const addCladdingRow = () => updateTiles?.({
-    ...(tiles || {}),
+  const addCladdingRow = () => updateCladding({
     wallCladdingItems: [...claddingRows, {
       id: `cladding-${Date.now()}`,
       name: 'Wall cladding',
@@ -1637,10 +1594,15 @@ export function PlasteringModule({ plastering, brickwork, updatePlastering, esti
       isHeightManual: true,
     }],
   });
-  const removeCladdingRow = (idx) => updateTiles?.({
-    ...(tiles || {}),
-    wallCladdingItems: claddingRows.filter((_, rowIndex) => rowIndex !== idx),
-  });
+  const removeCladdingRow = (idx) => {
+    const row = claddingRows[idx];
+    if (!row) return;
+    const removedSources = [row.sourceKey, ...(Array.isArray(row.replacesSourceKeys) ? row.replacesSourceKeys : [])].filter(Boolean);
+    updateCladding({
+      wallCladdingItems: claddingRows.filter((_, rowIndex) => rowIndex !== idx),
+      excludedCladdingSourceKeys: [...new Set([...excludedCladdingSourceKeys, ...removedSources])],
+    });
+  };
 
   return (
     <div className="p-4 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-5 text-left">
@@ -1694,55 +1656,26 @@ export function PlasteringModule({ plastering, brickwork, updatePlastering, esti
           <span className="text-xs font-semibold text-blue-600 group-open:hidden">Show</span><span className="hidden text-xs font-semibold text-blue-600 group-open:inline">Hide</span>
         </summary>
         <div className="space-y-3 border-t border-slate-200 p-3">
-          <p className="text-xs text-slate-500">Opening dimensions follow Section 5 by default. Edit a value to override it; use “Use linked” to restore the formula link.</p>
         <div className="overflow-x-auto rounded-xl border border-slate-200">
-          <table className="w-full min-w-[1320px] text-left text-xs">
+          <table className="w-full min-w-[560px] text-left text-xs">
             <thead className="bg-slate-50 text-slate-500 uppercase font-bold">
               <tr>
-                <th className="px-3 py-2" rowSpan="2">Surface</th>
-                <th className="px-3 py-2 text-center" colSpan="3">Outer Wall Area</th>
-                <th className="px-3 py-2 text-center" colSpan="2">Door Open</th>
-                <th className="px-3 py-2 text-center" colSpan="2">Window Open</th>
-                <th className="px-3 py-2 text-center" colSpan="2">Wall Open</th>
-                <th className="px-3 py-2 text-center" colSpan="2">Ventilator Open</th>
-                <th className="px-3 py-2 text-right" rowSpan="2">Area (sq.ft)</th>
-              </tr>
-              <tr>
-                <th className="px-3 py-2">Length</th><th className="px-3 py-2">Height</th><th className="px-3 py-2">Faces</th>
-                <th className="px-3 py-2">Length</th><th className="px-3 py-2">Height</th>
-                <th className="px-3 py-2">Length</th><th className="px-3 py-2">Height</th>
-                <th className="px-3 py-2">Length</th><th className="px-3 py-2">Height</th>
-                <th className="px-3 py-2">Length</th><th className="px-3 py-2">Height</th>
+                <th className="px-3 py-2">Surface</th>
+                <th className="px-3 py-2">Length (ft)</th>
+                <th className="px-3 py-2">Height (ft)</th>
+                <th className="px-3 py-2">Faces</th>
+                <th className="px-3 py-2 text-right">Area (sq.ft)</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {outerSurfaces.map((surface, idx) => {
                 const calculated = estimate?.itemizedOuterSurfaces?.find((item) => item.id === surface.id) || surface;
-                const openings = { ...(defaultOuterOpenings[surface.id] || {}), ...(surface.openings || {}) };
-                const input = (type, field) => {
-                  const openingValue = openings[type] || {};
-                  const sourceId = outerOpeningSources[surface.id]?.[type];
-                  const source = brickwork?.openings?.find((item) => item.id === sourceId);
-                  const isManual = openingValue[`${field}Manual`] === true;
-                  const linkedValue = source ? (field === 'length' ? source.width : source.height) : (defaultOuterOpenings[surface.id]?.[type]?.[field] ?? 0);
-                  const value = isManual ? (openingValue[field] ?? 0) : linkedValue;
-                  return (
-                    <td className="px-3 py-2" key={`${surface.id}-${type}-${field}`}>
-                      <NumberInput type="number" min="0" step="0.1" value={value} onChange={(e) => handleOuterOpeningChange(idx, type, field, e.target.value)} className={`w-20 rounded border px-2 py-1 ${isManual ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-white'}`} aria-label={`${surface.name} ${type} ${field}`} />
-                      {isManual && <button type="button" onClick={() => linkOuterOpening(idx, type, field)} className="mt-1 block text-[10px] font-bold text-blue-600">Use linked</button>}
-                    </td>
-                  );
-                };
                 return (
                   <tr key={surface.id || idx}>
                     <td className="px-3 py-2"><input value={surface.name || ''} onChange={(e) => handleOuterSurfaceChange(idx, 'name', e.target.value)} className="w-40 rounded border border-slate-200 px-2 py-1 font-semibold" /></td>
                     <td className="px-3 py-2"><NumberInput type="number" step="0.1" value={calculated.length ?? 0} onChange={(e) => handleOuterSurfaceChange(idx, 'length', e.target.value)} className="w-20 rounded border border-slate-200 px-2 py-1" />{surface.isLengthManual && ['o1', 'o2', 'o3'].includes(surface.id) && <button type="button" onClick={() => setOuterSurfaceAuto(idx, 'length')} className="mt-1 block text-[10px] font-bold text-blue-600">Use linked length</button>}</td>
                     <td className="px-3 py-2"><NumberInput type="number" step="0.1" value={calculated.height ?? 0} onChange={(e) => handleOuterSurfaceChange(idx, 'height', e.target.value)} className="w-20 rounded border border-slate-200 px-2 py-1" />{surface.isHeightManual && ['o1', 'o2', 'o3'].includes(surface.id) && <button type="button" onClick={() => setOuterSurfaceAuto(idx, 'height')} className="mt-1 block text-[10px] font-bold text-blue-600">{surface.id === 'o2' ? 'Use linked height' : 'Use Excel default'}</button>}</td>
                     <td className="px-3 py-2"><NumberInput type="number" min="0" step="1" value={calculated.multiplier ?? 1} onChange={(e) => handleOuterSurfaceChange(idx, 'multiplier', e.target.value)} className={`w-16 rounded border px-2 py-1 ${surface.isMultiplierManual ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-white'}`} aria-label={`${surface.name} faces`} />{surface.isMultiplierManual && <button type="button" onClick={() => { const next = [...outerSurfaces]; next[idx] = { ...next[idx], multiplier: surface.id === 'o3' ? 2 : 1, isMultiplierManual: false }; updatePlastering({ ...plastering, outerSurfaces: next }); }} className="mt-1 block text-[10px] font-bold text-blue-600">Use default faces</button>}</td>
-                    {input('door', 'length')}{input('door', 'height')}
-                    {input('window', 'length')}{input('window', 'height')}
-                    {input('wall', 'length')}{input('wall', 'height')}
-                    {input('ventilator', 'length')}{input('ventilator', 'height')}
                     <td className="px-3 py-2 text-right font-bold text-indigo-700">{(Number(calculated.area) || 0).toFixed(2)}</td>
                   </tr>
                 );
@@ -1761,9 +1694,14 @@ export function PlasteringModule({ plastering, brickwork, updatePlastering, esti
         <div className="border-t border-slate-200 p-3">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-slate-500">Area calculates automatically: Length × Height. Section 8 shows the total.</p>
+            <div className="flex flex-wrap items-center gap-2">
+            {excludedCladdingSourceKeys.length > 0 && (
+              <button type="button" onClick={() => updateCladding({ excludedCladdingSourceKeys: [] })} className="rounded-lg bg-white px-3 py-2 text-xs font-bold text-blue-700 ring-1 ring-slate-200">Restore linked surfaces</button>
+            )}
             <button type="button" onClick={addCladdingRow} className="flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 hover:bg-amber-100">
               <PlusCircle className="h-4 w-4" /> Add Wall Surface
             </button>
+            </div>
           </div>
           <div className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full min-w-[680px] text-left text-xs">
@@ -2350,68 +2288,51 @@ export function TilesModule({ tiles, updateTiles, estimate }) {
 
       <div className="space-y-3">
         {[
-          { title: 'Floor tiles', subtitle: 'Excel rows 34–36', fields: [
-            { field: 'flooringArea', label: 'General flooring (sq.ft)', est: estimate?.tileFlooringSqft, note: 'Hall + bedrooms + pooja + kitchen' },
-            { field: 'bathroomFloorArea', label: 'Bathroom flooring (sq.ft)', est: estimate?.tileBathroomFloorSqft, note: 'Toilet floor areas' },
-            { field: 'parkingArea', label: 'Parking / balcony (sq.ft)', est: estimate?.tileParkingSqft, note: 'Portico / parking areas' },
-          ] },
-          { title: 'Wall cladding & dado works', subtitle: 'Excel rows 37–38', dimension: { field: 'bathroomWallHeight', label: 'Bathroom tile height (ft)', fallback: 10, note: 'Used when a toilet room has no height' }, fields: [
-            { field: 'kitchenWallArea', label: 'Kitchen wall cladding result (sq.ft)', est: estimate?.tileKitchenWallSqft, note: 'Input in Section 6 · Excel: kitchen length × 4 ft', fromPlastering: true },
-            { field: 'bathroomWallArea', label: 'Bathroom wall dado result (sq.ft)', est: estimate?.tileBathroomWallSqft, note: 'Input in Section 6 · Excel: toilet perimeter × wall height', fromPlastering: true },
-          ] },
-          { title: 'Granite & finishing', subtitle: 'Excel rows 39–40', dimension: { field: 'countertopBreadth', label: 'Counter slab breadth (ft)', fallback: 2.5, note: 'Excel counter slab breadth × 1.5' }, fields: [
-            { field: 'skirtingLength', label: 'Tile skirting (RFT)', est: estimate?.tileSkirtingRft, note: 'Room perimeter ÷ 4 × 1.33' },
-            { field: 'countertopArea', label: 'Kitchen countertop (sq.ft)', est: estimate?.tileCountertopSqft, note: 'Counter slab area × 1.5' },
-          ] },
-        ].map((group) => <details key={group.title} className="group rounded-xl border border-slate-200 bg-white" open>
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-bold text-slate-800 [&::-webkit-details-marker]:hidden">
-            <span>{group.title}<span className="ml-2 text-[11px] font-medium text-slate-500">{group.subtitle}</span></span>
-            <span className="text-xs font-semibold text-amber-700 group-open:hidden">Show</span><span className="hidden text-xs font-semibold text-amber-700 group-open:inline">Hide</span>
-          </summary>
-          <div className="grid grid-cols-1 gap-3 border-t border-slate-100 p-3 sm:grid-cols-2 lg:grid-cols-3">
-        {group.dimension && <div className="p-4 rounded-xl bg-amber-50/60 border border-amber-100">
-          <label className="mb-1 block text-xs font-semibold text-slate-600">{group.dimension.label}</label>
-          <NumberInput type="number" min="0" step="0.1" value={currentData[group.dimension.field] ?? group.dimension.fallback} onChange={(e) => handleChange(group.dimension.field, e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-amber-500" />
-          <span className="mt-1 block text-[10px] text-slate-400">{group.dimension.note}</span>
-        </div>}
-        {group.fields.map((item) => {
+          { field: 'flooringArea', label: 'Flooring', unit: 'Sq.ft', est: estimate?.tileFlooringSqft, note: 'Hall + bedrooms + pooja + kitchen' },
+          { field: 'bathroomFloorArea', label: 'Bathroom Flooring', unit: 'Sq.ft', est: estimate?.tileBathroomFloorSqft, note: 'Toilet floor areas' },
+          { field: 'parkingArea', label: 'Parking', unit: 'Sq.ft', est: estimate?.tileParkingSqft, note: 'Portico / outdoor areas' },
+          { field: 'kitchenWallArea', label: 'Kitchen Wall', unit: 'Sq.ft', est: estimate?.tileKitchenWallSqft, note: 'Linked to Section 6 wall cladding', linked: true },
+          { field: 'bathroomWallArea', label: 'Bathroom Wall', unit: 'Sq.ft', est: estimate?.tileBathroomWallSqft, note: 'Linked to Section 6 wall dado', linked: true },
+          { field: 'skirtingLength', label: 'Skirting', unit: 'RFT', est: estimate?.tileSkirtingRft, note: 'Room perimeter ÷ 4 × 1.33' },
+          { field: 'countertopArea', label: 'Counter Top', unit: 'Sq.ft', est: estimate?.tileCountertopSqft, note: 'Section 7 Kitchen Counter Slab area (length × breadth)' },
+        ].map((item, index) => {
           const isManual = Boolean(currentData[MANUAL_FLAGS[item.field]]);
           return (
-            <div key={item.field} className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
-              <div className="flex items-center justify-between gap-1 mb-1">
-                <label className="text-xs font-semibold text-slate-600 block">
-                  {item.label}
-                </label>
-                {item.fromPlastering ? (
-                  <span className="text-[10px] font-bold text-blue-700">Section 6 input</span>
-                ) : !isManual ? (
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded shrink-0">
-                    Auto 🔗
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => handleResetAuto(item.field)}
-                    className="text-[10px] font-bold text-slate-500 hover:text-emerald-700 underline shrink-0"
-                  >
-                    Reset 🔗
-                  </button>
-                )}
+            <div key={item.field} className="grid grid-cols-[auto_1fr] items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-[auto_1fr_minmax(120px,180px)_100px]">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-100 text-xs font-bold text-amber-800">{String(index + 1).padStart(2, '0')}</span>
+              <div>
+                <label htmlFor={`tile-${item.field}`} className="block text-sm font-bold text-slate-800">{item.label}</label>
+                <span className="text-[11px] text-slate-500">{item.note}</span>
               </div>
-              <NumberInput
-                type="number"
-                step="0.1"
-                value={item.fromPlastering ? (item.est ?? 0) : getVal(item.field, item.est)}
-                onChange={(e) => handleChange(item.field, e.target.value)}
-                readOnly={item.fromPlastering}
-                className={`w-full px-3 py-2 text-sm rounded-lg border border-slate-200 font-bold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none ${item.fromPlastering ? 'bg-slate-100' : 'bg-white'}`}
-              />
-              <span className="text-[10px] text-slate-400 block mt-1">{item.note}</span>
+              <div className="col-start-2 sm:col-start-auto">
+                <NumberInput id={`tile-${item.field}`} type="number" min="0" step="any"
+                  value={item.linked ? (item.est ?? 0) : getVal(item.field, item.est)}
+                  onChange={(e) => handleChange(item.field, e.target.value)} readOnly={Boolean(item.linked)}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+              <div className="col-start-2 text-xs font-semibold text-slate-500 sm:col-start-auto">
+                {item.unit}
+                {item.linked ? <span className="block text-blue-700">Section 6</span> : isManual
+                  ? <button type="button" onClick={() => handleResetAuto(item.field)} className="block text-blue-700 underline">Reset auto</button>
+                  : <span className="block text-emerald-700">Auto</span>}
+              </div>
             </div>
           );
         })}
+        <details className="rounded-xl border border-slate-200 p-3">
+          <summary className="cursor-pointer text-sm font-bold text-slate-700">Calculation settings</summary>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {[
+              { field: 'bathroomWallHeight', label: 'Bathroom tile height (ft)', fallback: 10, note: 'Used when a toilet room has no height' },
+            ].map((setting) => <div key={setting.field}>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">{setting.label}</label>
+              <NumberInput type="number" min="0" step="any" value={currentData[setting.field] ?? setting.fallback}
+                onChange={(e) => handleChange(setting.field, e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-800" />
+              <span className="text-[11px] text-slate-500">{setting.note}</span>
+            </div>)}
           </div>
-        </details>)}
+        </details>
       </div>
 
       {/* Module 8 Results Strip */}
@@ -2470,12 +2391,12 @@ export function JoineryModule({ joinery, updateJoinery, estimate }) {
   const handleAddItem = () => {
     const newItem = {
       id: 'j_' + Date.now(),
-      name: 'Custom Window / Door',
+      name: '',
       length: 0,
       height: 0,
       nos: 0,
       rate: 0,
-      spec: 'Fabricated hardwood / aluminium with glazing',
+      spec: '',
       isManual: true,
     };
     updateJoinery({ items: [...items, newItem] });
@@ -2543,7 +2464,8 @@ export function JoineryModule({ joinery, updateJoinery, estimate }) {
                   <td className="py-2 px-3 font-semibold text-slate-800">
                     <input
                       type="text"
-                      value={item.name}
+                      aria-label="Joinery Description"
+                      value={item.name ?? ''}
                       onChange={(e) => handleItemChange(idx, 'name', e.target.value)}
                       className="w-full px-2 py-1 rounded border border-transparent hover:border-slate-200:border-slate-700 bg-transparent text-xs font-semibold focus:border-cyan-500 focus:bg-white:bg-slate-900 outline-none"
                     />
@@ -2551,6 +2473,7 @@ export function JoineryModule({ joinery, updateJoinery, estimate }) {
                   <td className="py-2 px-3 text-slate-500">
                     <input
                       type="text"
+                      aria-label="Spec / Frame"
                       value={item.spec || ''}
                       onChange={(e) => handleItemChange(idx, 'spec', e.target.value)}
                       className="w-full px-2 py-1 rounded border border-transparent hover:border-slate-200:border-slate-700 bg-transparent text-[11px] focus:border-cyan-500 focus:bg-white:bg-slate-900 outline-none"
@@ -3390,6 +3313,19 @@ export function OthersModule({ others, updateOthers, estimate }) {
             Auto-linked to ground-floor area minus outer perimeter footprint (3" chips concrete bed)
           </span>
         </div>
+      </div>
+
+      <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <label className="text-xs font-semibold text-slate-600">Terrace Plastering Area (Sq.ft)</label>
+          {currentData.isTerracePlasterManual ? (
+            <button type="button" onClick={() => updateOthers({ ...currentData, isTerracePlasterManual: false })} className="text-xs font-bold text-blue-700">Reset auto</button>
+          ) : <span className="text-xs font-semibold text-emerald-700">Auto linked</span>}
+        </div>
+        <NumberInput min="0" step="any" value={currentData.isTerracePlasterManual ? (currentData.terracePlasterArea ?? '') : Math.round((Number(estimate?.terracePlasterSqft) || 0) * 100) / 100}
+          onChange={(e) => updateOthers({ ...currentData, terracePlasterArea: e.target.value, isTerracePlasterManual: true })}
+          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-bold" />
+        <p className="mt-1 text-xs text-slate-500">Defaults to terrace weathering area. Set material and labour rates in Rate Master.</p>
       </div>
 
       {/* Module 14 Results Strip */}

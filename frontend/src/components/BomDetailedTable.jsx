@@ -20,7 +20,8 @@ const ROW_MATERIAL_MAP = {
   14: { key: 'lintelGradeId', legacyKey: 'sillLintelGradeId', category: 'concrete_grade', defaultLabel: 'M-15 (1:2:4)' },
   14.5: { key: 'basementBeltGradeId', legacyKey: 'lintelGradeId', category: 'concrete_grade', defaultLabel: 'M-15 (1:2:4)' },
   15: { key: 'loftsGradeId', category: 'concrete_grade', defaultLabel: 'M-20 (1:1.5:3)' },
-  16: { key: 'roofGradeId', category: 'concrete_grade', defaultLabel: 'M-20 (1:1.5:3)' },
+  16: { key: 'roofBeamGradeId', legacyKey: 'roofGradeId', category: 'concrete_grade', defaultLabel: 'M-20 (1:1.5:3)' },
+  16.5: { key: 'roofSlabGradeId', legacyKey: 'roofGradeId', category: 'concrete_grade', defaultLabel: 'M-20 (1:1.5:3)' },
   18: { key: 'staircaseGradeId', category: 'concrete_grade', defaultLabel: 'M-20 (1:1.5:3)' },
   20: { key: 'staircaseBrickId', category: 'brick_type', defaultLabel: 'Red Chamber (12/CFT)' },
 };
@@ -51,6 +52,7 @@ export function BomDetailedTable({
   disabled = false,
 }) {
   const sections = groupBomBySection(bomDetailed);
+  const displayNumbers = new Map(sections.flatMap((section) => section.items).map((row, index) => [row.sno, index + 1]));
   const sumAll = (field) => bomDetailed.reduce((s, r) => s + (Number(r[field]) || 0), 0);
   const catalog = Array.isArray(materialsCatalog) && materialsCatalog.length > 0
     ? materialsCatalog
@@ -163,7 +165,7 @@ export function BomDetailedTable({
                   const options = matCfg ? catalog.filter((m) => m.category === matCfg.category) : [];
                   return (
                     <tr key={row.sno} className="hover:bg-[#faf6fc]">
-                      <td className="py-2.5 px-2.5 text-center font-nums font-bold text-[#7e578d]">{row.sno}</td>
+                      <td className="py-2.5 px-2.5 text-center font-nums font-bold text-[#7e578d]">{displayNumbers.get(row.sno)}</td>
                       <td className="py-2.5 px-3">
                         <div className="font-bold text-[#2c1837]">{row.description}</div>
                         {onSelectMaterial && matCfg && (

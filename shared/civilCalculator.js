@@ -1,3 +1,5 @@
+import { getOpeningKind } from './openingKinds.js';
+
 /**
  * Comprehensive Audited Civil Engine covering Modules 1 to 7:
  * 1. Total Built-Up Area
@@ -446,7 +448,7 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
   // Outer Plastering Surfaces (Building outer 122*13.5 + Parapet 132*4 + Sunshade 22.5*2.25*2) = 2276.25 sq.ft
   const rawOuter = plastering?.outerSurfaces || [];
   const linkedWindowRun = itemizedOpenings
-    .filter((opening) => /window/i.test(String(opening.type)) && !/vent/i.test(String(opening.type)))
+    .filter((opening) => getOpeningKind(opening) === 'window')
     .reduce((sum, opening) => sum + (Number(opening.width) || 0) * (Number(opening.nos) || 0), 0);
   const parapetInput = brickwork?.parapet || {};
   const computedParapetLength = parapetInput.isLengthManual
@@ -661,10 +663,11 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     isHeightManual: false,
   }));
   // Preserve saved manual wall-area overrides from estimates created before the wall schedule existed.
-  if (!Array.isArray(tilesInput.wallCladdingItems) || tilesInput.wallCladdingItems.length === 0) {
+  if (!tilesInput.wallCladdingScheduleInitialized && (!Array.isArray(tilesInput.wallCladdingItems) || tilesInput.wallCladdingItems.length === 0)) {
     if (tilesInput.isKitchenWallManual && tilesInput.kitchenWallArea !== undefined && tilesInput.kitchenWallArea !== '') {
       defaultCladdingRows.splice(0, kitchenWallSources.length, {
         id: 'legacy-kitchen-wall-area', kind: 'kitchen', name: 'Kitchen Wall Cladding',
+        replacesSourceKeys: kitchenWallSources.map((row) => row.sourceKey),
         length: Number(tilesInput.kitchenWallArea) || 0, height: 1, isLengthManual: true, isHeightManual: true,
       });
     }
@@ -672,10 +675,12 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
       const bathroomStart = defaultCladdingRows.findIndex((row) => row.kind === 'bathroom');
       if (bathroomStart >= 0) defaultCladdingRows.splice(bathroomStart, bathroomWallSources.length, {
         id: 'legacy-bathroom-wall-area', kind: 'bathroom', name: 'Bathroom Wall Dado',
+        replacesSourceKeys: bathroomWallSources.map((row) => row.sourceKey),
         length: Number(tilesInput.bathroomWallArea) || 0, height: 1, isLengthManual: true, isHeightManual: true,
       });
       else defaultCladdingRows.push({
         id: 'legacy-bathroom-wall-area', kind: 'bathroom', name: 'Bathroom Wall Dado',
+        replacesSourceKeys: bathroomWallSources.map((row) => row.sourceKey),
         length: Number(tilesInput.bathroomWallArea) || 0, height: 1, isLengthManual: true, isHeightManual: true,
       });
     }
@@ -684,13 +689,22 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
   // Keep manual rows, but always refresh linked rows from the current room inputs.
   // Older saved projects can contain an empty or stale wallCladdingItems array;
   // using it as the whole schedule silently zeroes the bathroom/kitchen BOQ items.
+  const excludedSourceKeys = new Set(Array.isArray(tilesInput.excludedCladdingSourceKeys)
+    ? tilesInput.excludedCladdingSourceKeys : []);
+  // Legacy manual area rows replace their corresponding linked sources.
+  for (const row of storedCladdingRows || []) {
+    for (const key of Array.isArray(row.replacesSourceKeys) ? row.replacesSourceKeys : []) excludedSourceKeys.add(key);
+  }
+  const availableSources = defaultCladdingRows.filter((row) => !excludedSourceKeys.has(row.sourceKey));
   const linkedSourceKeys = new Set((storedCladdingRows || []).filter((row) => row.sourceKey).map((row) => row.sourceKey));
   const savedManualRows = (storedCladdingRows || []).filter((row) => !row.sourceKey);
   const savedLinkedRows = (storedCladdingRows || []).filter((row) => row.sourceKey)
-    .filter((row) => defaultCladdingRows.some((source) => source.sourceKey === row.sourceKey));
-  const tileCladdingRows = storedCladdingRows?.length
-    ? [...savedLinkedRows, ...defaultCladdingRows.filter((row) => !linkedSourceKeys.has(row.sourceKey)), ...savedManualRows]
-    : defaultCladdingRows;
+    .filter((row) => availableSources.some((source) => source.sourceKey === row.sourceKey));
+  const tileCladdingRows = [
+    ...savedLinkedRows,
+    ...availableSources.filter((row) => !linkedSourceKeys.has(row.sourceKey)),
+    ...savedManualRows,
+  ];
   const tileCladdingItems = tileCladdingRows.map((row) => {
     const linked = row.sourceKey ? defaultCladdingRows.find((source) => source.sourceKey === row.sourceKey) : null;
     const length = row.isLengthManual ? (Number(row.length) || 0) : (Number(linked?.length ?? row.length) || 0);
@@ -698,10 +712,11 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     return { ...row, length, height, area: length * height };
   });
   const dynSkirtingRft = skirtingPerimeterSum > 0 ? ((skirtingPerimeterSum / 4) * 1.33) : 0;
-  const countertopBreadth = Number(tilesInput?.countertopBreadth) > 0 ? Number(tilesInput.countertopBreadth) : 2.5;
-  const dynCountertopSqft = counterRooms.length > 0
-    ? (counterRooms.reduce((acc, r) => acc + ((Number(r.length) || 0) * countertopBreadth), 0) * 1.5)
-    : (sumArea(kitchenRooms) * 1.5);
+  // Granite countertop follows the actual counter slab area in Section 7.
+  // Lofts and sunshades are separate RCC surfaces and do not receive countertop granite.
+  const dynCountertopSqft = itemizedSlabs
+    .filter((slab) => /counter/i.test(String(slab.name || '')) && !/loft|sunshade/i.test(String(slab.name || '')))
+    .reduce((sum, slab) => sum + slab.areaSqft, 0);
 
   const tileFlooringSqft = (tilesInput?.isFlooringManual && tilesInput.flooringArea !== undefined && tilesInput.flooringArea !== '') 
     ? Number(tilesInput.flooringArea) 
@@ -724,7 +739,7 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
 
   const tileCountertopSqft = (tilesInput?.isCountertopManual && tilesInput.countertopArea !== undefined && tilesInput.countertopArea !== '') 
     ? Number(tilesInput.countertopArea) 
-    : (dynCountertopSqft > 0 ? dynCountertopSqft : (Number(tilesInput?.countertopArea) || 0));
+    : dynCountertopSqft;
 
   // Tile Material Costs (Supply)
   const tileFlooringMatCost = tileFlooringSqft * (rates.rateFlooringTile ?? 60);
@@ -846,8 +861,9 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
   const totalRoofConcreteCost = roofBeamCost + roofSlabCost;
 
   // Roof Concrete BOM Breakdown (M20 default or selected grade)
-  const roofMix = calcConcreteMix(totalRoofConcreteVolumeCft, matSel.roofGradeId, 'grade_m20');
-  const roofCementBags = roofMix.cementBags;
+  const roofBeamMix = calcConcreteMix(roofBeamVolumeCft, matSel.roofBeamGradeId ?? matSel.roofGradeId, 'grade_m20');
+  const roofSlabMix = calcConcreteMix(roofSlabVolumeCft, matSel.roofSlabGradeId ?? matSel.roofGradeId, 'grade_m20');
+  const roofCementBags = roofBeamMix.cementBags + roofSlabMix.cementBags;
   const roofSlabAreaForSteel = (roofSlabThickness > 0 ? roofSlabArea : 0)
     + extraRoofFloors.reduce((sum, floor) => sum + (Number(floor.slabD) > 0 ? (Number(floor.slabArea) || 0) : 0), 0);
   const roofBeamSteelKg = roofBeamVolumeCft * 7.85;
@@ -855,8 +871,12 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
   const roofSteelKg = totalRoofConcreteVolumeCft > 0
     ? (hasSteelTakeoff('roof') ? Number(steelTakeoff.roof) : roofBeamSteelKg + roofSlabSteelKg)
     : 0;
-  const roofSandCft = roofMix.sandCft;
-  const roofAggCft = roofMix.aggCft;
+  // A verified roof takeoff covers both rows. Allocate it in proportion to the preliminary weights.
+  const preliminaryRoofSteelKg = roofBeamSteelKg + roofSlabSteelKg;
+  const roofBeamRowSteelKg = preliminaryRoofSteelKg > 0 ? roofSteelKg * roofBeamSteelKg / preliminaryRoofSteelKg : 0;
+  const roofSlabRowSteelKg = roofSteelKg - roofBeamRowSteelKg;
+  const roofSandCft = roofBeamMix.sandCft + roofSlabMix.sandCft;
+  const roofAggCft = roofBeamMix.aggCft + roofSlabMix.aggCft;
 
   // -------------------------------------------------------------
   // 12. PAINTING WORK (Sheet 9.PAINTING & BOQ Items 39-41)
@@ -937,7 +957,13 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
   const terraceLimeBags = (terraceSurkhiSqft / 100) * 3;
   const terraceSurkhiTotalCost = (terraceSurkhiVolumeCft * (rates.rateTerraceBrickbatPerCft ?? 0)) + (terraceLimeBags * (rates.rateTerraceLimePerBag ?? 0));
 
-  const totalOthersCost = electricalTotalCost + terraceSurkhiTotalCost;
+  const terracePlasterSqft = othersInput.isTerracePlasterManual && othersInput.terracePlasterArea !== undefined && othersInput.terracePlasterArea !== ''
+    ? Math.max(0, Number(othersInput.terracePlasterArea) || 0) : terraceSurkhiSqft;
+  const terracePlasterMatCost = terracePlasterSqft * (rates.rateTerracePlasterMaterialPerSqft ?? 0);
+  const terracePlasterLabCost = terracePlasterSqft * (rates.rateTerracePlasterLabourPerSqft ?? 0);
+  const terracePlasterCost = terracePlasterMatCost + terracePlasterLabCost;
+
+  const totalOthersCost = electricalTotalCost + terraceSurkhiTotalCost + terracePlasterCost;
 
   // -------------------------------------------------------------
   // 15. ADDITIONAL WORKS (DATA SHEET Row 173 & Sheet 12.Breakup)
@@ -1087,6 +1113,7 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     totalTilesCost +
     totalJoineryCost +
     electricalTotalCost +
+    terracePlasterCost +
     totalPaintingCost;
 
   const totalDirectCost = buildingDirectCost + totalAdditionalCost;
@@ -1341,13 +1368,25 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
       sno: 20,
       category: 'rcc',
       section: 'Superstructure Brickwork, Plastering & RCC',
-      item: 'Roof Beams & Roof Slab Concrete (M20)',
+      item: 'Roof Beam Concrete (M20)',
       unit: 'CFT',
-      qty: Math.round(totalRoofConcreteVolumeCft * 10) / 10,
-      materialCost: (totalRoofConcreteCost * 0.65),
-      labourCost: (totalRoofConcreteCost * 0.35),
-      totalCost: totalRoofConcreteCost,
-      spec: 'RCC M20 mix roof slab (5" depth) and monolithic roof beams'
+      qty: Math.round(roofBeamVolumeCft * 100) / 100,
+      materialCost: roofBeamCost * 0.65,
+      labourCost: roofBeamCost * 0.35,
+      totalCost: roofBeamCost,
+      spec: 'Roof beam RCC, reinforcement and shuttering'
+    },
+    {
+      sno: 20.1,
+      category: 'rcc',
+      section: 'Superstructure Brickwork, Plastering & RCC',
+      item: 'Roof Slab Concrete (M20)',
+      unit: 'CFT',
+      qty: Math.round(roofSlabVolumeCft * 100) / 100,
+      materialCost: roofSlabCost * 0.65,
+      labourCost: roofSlabCost * 0.35,
+      totalCost: roofSlabCost,
+      spec: 'Roof slab RCC, reinforcement and staging'
     },
     {
       sno: 21,
@@ -1360,6 +1399,18 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
       labourCost: (terraceSurkhiTotalCost * 0.40),
       totalCost: terraceSurkhiTotalCost,
       spec: 'Brickbat surkhi concrete with terracotta tiles / lime mortar slope'
+    },
+    {
+      sno: 21.1,
+      category: 'plastering',
+      section: 'Superstructure Brickwork, Plastering & RCC',
+      item: 'Terrace Plastering Work',
+      unit: 'Sq.ft',
+      qty: Math.round(terracePlasterSqft * 100) / 100,
+      materialCost: terracePlasterMatCost,
+      labourCost: terracePlasterLabCost,
+      totalCost: terracePlasterCost,
+      spec: 'Terrace surface plastering, priced separately from the surkhi weathering course'
     },
     {
       sno: 22,
@@ -1792,6 +1843,21 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
       totalPrice: ceilingPlasterMatCost,
     },
     {
+      sno: 14.5,
+      section: 'RCC Frame & Slab',
+      description: 'Basement Belt Beam M15',
+      unit: 'CFT',
+      qty: basementBeltVolCft,
+      cementBags: basementBeltCementBags,
+      steelKg: basementBeltSteelKg,
+      brickNos: 0,
+      msandCft: basementBeltSandCft,
+      psandCft: 0,
+      aggregateCft: basementBeltAggCft,
+      limeBags: 0,
+      totalPrice: basementBeltMatCost,
+    },
+    {
       sno: 13,
       section: 'RCC Frame & Slab',
       description: 'Sill Beam M15',
@@ -1822,21 +1888,6 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
       totalPrice: lintelMatCost,
     },
     {
-      sno: 14.5,
-      section: 'RCC Frame & Slab',
-      description: 'Basement Belt Beam M15',
-      unit: 'CFT',
-      qty: basementBeltVolCft,
-      cementBags: basementBeltCementBags,
-      steelKg: basementBeltSteelKg,
-      brickNos: 0,
-      msandCft: basementBeltSandCft,
-      psandCft: 0,
-      aggregateCft: basementBeltAggCft,
-      limeBags: 0,
-      totalPrice: basementBeltMatCost,
-    },
-    {
       sno: 15,
       section: 'RCC Frame & Slab',
       description: 'Loft, Sunshade & Counter Slab (M20)',
@@ -1854,17 +1905,34 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     {
       sno: 16,
       section: 'RCC Frame & Slab',
-      description: 'Roof Beam & Roof Slab (M20)',
+      description: 'Roof Beam (M20)',
       unit: 'CFT',
-      qty: totalRoofConcreteVolumeCft,
-      cementBags: roofCementBags,
-      steelKg: roofSteelKg,
+      qty: roofBeamVolumeCft,
+      cementBags: roofBeamMix.cementBags,
+      steelKg: roofBeamRowSteelKg,
       brickNos: 0,
-      msandCft: roofSandCft,
+      msandCft: roofBeamMix.sandCft,
       psandCft: 0,
-      aggregateCft: roofAggCft,
+      aggregateCft: roofBeamMix.aggCft,
       limeBags: 0,
-      totalPrice: roofBomMatCost,
+      totalPrice: roofBeamMix.cementBags * rates.cement + roofBeamRowSteelKg * rates.steel
+        + roofBeamMix.sandCft * rates.msand + roofBeamMix.aggCft * rates.aggregate,
+    },
+    {
+      sno: 16.5,
+      section: 'RCC Frame & Slab',
+      description: 'Roof Slab (M20)',
+      unit: 'CFT',
+      qty: roofSlabVolumeCft,
+      cementBags: roofSlabMix.cementBags,
+      steelKg: roofSlabRowSteelKg,
+      brickNos: 0,
+      msandCft: roofSlabMix.sandCft,
+      psandCft: 0,
+      aggregateCft: roofSlabMix.aggCft,
+      limeBags: 0,
+      totalPrice: roofSlabMix.cementBags * rates.cement + roofSlabRowSteelKg * rates.steel
+        + roofSlabMix.sandCft * rates.msand + roofSlabMix.aggCft * rates.aggregate,
     },
     {
       sno: 17,
@@ -1929,6 +1997,9 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
   ];
 
   const quantityWarnings = [];
+  if (terracePlasterSqft > 0 && terracePlasterMatCost + terracePlasterLabCost === 0) {
+    quantityWarnings.push('Terrace plastering needs material or labour rates.');
+  }
   for (const [label, volume, fraction, manual] of [
     ['Basement masonry', basementBrickworkCft, basementMortarFraction, basement?.mortarVolumePercent],
     ['Superstructure masonry', netBrickworkCft, brickworkMortarFraction, brickwork?.mortarVolumePercent],
@@ -2107,6 +2178,8 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     terraceSurkhiSqft,
     terraceSurkhiVolumeCft,
     terraceSurkhiTotalCost,
+    terracePlasterSqft,
+    terracePlasterCost,
     totalOthersCost,
     // 15. Additional Works
     itemizedAdditional,

@@ -83,6 +83,8 @@ export default function RateMasterModal({ isOpen, onClose, rates, setRates, onRe
         { key: 'rateElectricalPlumbing', label: 'Electrical & Plumbing', unit: '₹ / Sq.ft' },
         { key: 'rateTerraceBrickbatPerCft', label: 'Terrace Brickbat', unit: '₹ / CFT' },
         { key: 'rateTerraceLimePerBag', label: 'Terrace Lime', unit: '₹ / Bag' },
+        { key: 'rateTerracePlasterMaterialPerSqft', label: 'Terrace Plaster Material', unit: '₹ / Sq.ft' },
+        { key: 'rateTerracePlasterLabourPerSqft', label: 'Terrace Plaster Labour', unit: '₹ / Sq.ft' },
       ]
     }
   ];

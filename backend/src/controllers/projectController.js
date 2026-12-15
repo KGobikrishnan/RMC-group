@@ -77,7 +77,32 @@ export async function getAllProjects(req, res) {
         p.rate_per_sqft, 
         p.completion_date,
         p.created_at, 
-        p.updated_at
+        p.updated_at,
+        CASE WHEN p.calculation_results IS NULL THEN NULL ELSE jsonb_build_object(
+          'materials', jsonb_build_object(
+            'cementBags', p.calculation_results->'totalCementBags',
+            'steelKg', p.calculation_results->'totalSteelKg',
+            'flyashBricks', p.calculation_results->'totalFlyashBricksNos',
+            'chamberBricks', p.calculation_results->'totalChamberBricksNos',
+            'mSandCft', p.calculation_results->'totalMsandCft',
+            'pSandCft', p.calculation_results->'totalPsandCft',
+            'aggregateCft', p.calculation_results->'totalAggregateCft'
+          ),
+          'sectionCosts', (
+            SELECT COALESCE(jsonb_object_agg(section_name, section_total), '{}'::jsonb)
+            FROM (
+              SELECT entry->>'section' AS section_name,
+                SUM(CASE WHEN jsonb_typeof(entry->'totalCost') = 'number'
+                  THEN (entry->>'totalCost')::numeric ELSE 0 END) AS section_total
+              FROM jsonb_array_elements(CASE
+                WHEN jsonb_typeof(p.calculation_results->'boqSchedule') = 'array'
+                THEN p.calculation_results->'boqSchedule' ELSE '[]'::jsonb END) AS entry
+              WHERE NULLIF(entry->>'section', '') IS NOT NULL
+              GROUP BY entry->>'section'
+            ) sections
+          ),
+          'quantityWarnings', COALESCE(p.calculation_results->'quantityWarnings', '[]'::jsonb)
+        ) END AS dashboard_metrics
       FROM projects p
       LEFT JOIN clients c ON p.client_id = c.id
       ORDER BY p.updated_at DESC, p.id DESC
