@@ -14,6 +14,19 @@ import {
   Paintbrush,
 } from 'lucide-react';
 
+function MortarVolumeInput({ value, fraction, onChange }) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+      <label className="mb-1 block font-semibold text-slate-700">Mortar volume (% of masonry)</label>
+      <input type="number" min="0" max="100" step="0.1" value={value ?? ''} onChange={onChange}
+        placeholder="Auto from brick size" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2" />
+      <span className="mt-1 block text-slate-500">
+        {fraction == null ? 'Enter the verified percentage for this block.' : `Effective: ${(fraction * 100).toFixed(2)}%. Leave blank for standard brick dimensions.`}
+      </span>
+    </div>
+  );
+}
+
 function createNextLocalId(prefix, rows) {
   let index = rows.length;
   while (rows.some((row) => row.id === `${prefix}-${index}`)) index += 1;
@@ -920,6 +933,8 @@ export function BasementModule({ basement, updateBasement, estimate, builtup, pl
         </div>
       </div>
 
+      <MortarVolumeInput value={basement.mortarVolumePercent} fraction={estimate?.basementMortarFraction}
+        onChange={(e) => handleChange('mortarVolumePercent', e.target.value)} />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
         <div className="p-3 rounded-xl border border-slate-200 bg-slate-50">
           <div className="flex items-center justify-between mb-1">
@@ -1292,6 +1307,8 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate, material
       </div>
 
       {/* Wall Runs Table */}
+      <MortarVolumeInput value={brickwork.mortarVolumePercent} fraction={estimate?.brickworkMortarFraction}
+        onChange={(e) => updateBrickwork({ ...brickwork, mortarVolumePercent: e.target.value === '' ? '' : Number(e.target.value) })} />
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold text-slate-700 uppercase">Wall Segments Schedule</span>
@@ -1931,14 +1948,15 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <MaterialSelectDropdown
-            label="Grade"
-            category="concrete_grade"
-            value={materialSelections?.sillLintelGradeId}
-            onChange={updateMaterialSelection ? (v) => updateMaterialSelection('sillLintelGradeId', v) : null}
-            materialsCatalog={materialsCatalog}
-            defaultLabel="M-15 (1:2:4)"
-          />
+          {[
+            ['Sill grade', 'sillGradeId', materialSelections?.sillGradeId ?? materialSelections?.sillLintelGradeId],
+            ['Lintel grade', 'lintelGradeId', materialSelections?.lintelGradeId ?? materialSelections?.sillLintelGradeId],
+            ['Belt grade', 'basementBeltGradeId', materialSelections?.basementBeltGradeId ?? materialSelections?.lintelGradeId ?? materialSelections?.sillLintelGradeId],
+          ].map(([label, key, value]) => (
+            <MaterialSelectDropdown key={key} label={label} category="concrete_grade" value={value}
+              onChange={updateMaterialSelection ? (v) => updateMaterialSelection(key, v) : null}
+              materialsCatalog={materialsCatalog} defaultLabel="M-15 (1:2:4)" />
+          ))}
           <button
             onClick={addSlab}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition-colors"
@@ -1992,7 +2010,7 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
               />
             </div>
           </div>
-          <div className="text-[11px] text-slate-400">Rebar: 2 nos 8mm TMT bars ({format2Dec(estimate?.sillSteelKg || 0)} kg)</div>
+          <div className="text-[11px] text-slate-400">Rebar schedule below · {format2Dec(estimate?.sillSteelKg || 0)} kg</div>
         </div>
 
         <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
@@ -2036,7 +2054,7 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
               />
             </div>
           </div>
-          <div className="text-[11px] text-slate-400">Rebar: 10mm TMT bars ({format2Dec(estimate?.lintelSteelKg || 0)} kg)</div>
+          <div className="text-[11px] text-slate-400">Rebar schedule below · {format2Dec(estimate?.lintelSteelKg || 0)} kg</div>
         </div>
 
         <div className="p-4 rounded-xl border border-teal-200 bg-teal-50/40 space-y-2">
@@ -2075,6 +2093,54 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
           <div className="text-[11px] text-slate-400">M15 concrete; calculated separately in BOQ</div>
         </div>
       </div>
+
+      <details className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <summary className="cursor-pointer text-sm font-bold text-slate-700">Beam reinforcement schedule</summary>
+        <p className="my-2 text-xs text-slate-500">Enter the approved bar and stirrup details for each beam. Extra length is per longitudinal bar for laps and anchorage.</p>
+        <div className="grid gap-4 lg:grid-cols-3">
+          {[
+            { prefix: 'sill', label: 'Sill beam', count: 2, diameter: 8 },
+            { prefix: 'lintel', label: 'Lintel beam', diameter: 10 },
+            { prefix: 'basementBelt', label: 'Basement belt' },
+          ].map(({ prefix, label, count, diameter }) => (
+            <div key={prefix} className="space-y-2 rounded-lg border border-slate-200 bg-white p-3">
+              <h4 className="text-xs font-bold text-slate-700">{label}</h4>
+              {[
+                ['BarCount', 'Longitudinal bars', count], ['BarDiameterMm', 'Bar diameter (mm)', diameter],
+                ['ExtraLengthFt', 'Extra length per bar (ft)'], ['StirrupDiameterMm', 'Stirrup diameter (mm)'],
+                ['StirrupSpacingFt', 'Stirrup spacing (ft)'], ['StirrupCount', 'Stirrup count (optional override)'], ['CoverMm', 'Cover (mm)'],
+                ['HookLengthMm', 'Hook length per end (mm)'],
+              ].map(([suffix, fieldLabel, fallback]) => (
+                <label key={suffix} className="block text-[11px] font-semibold text-slate-600">
+                  {fieldLabel}
+                  <NumberInput min="0" step="any" value={currentData[`${prefix}${suffix}`] ?? fallback ?? ''}
+                    onChange={(e) => handleFieldChange(`${prefix}${suffix}`, e.target.value)}
+                    className="mt-1 w-full rounded border border-slate-200 bg-white px-2 py-1 text-slate-900" />
+                </label>
+              ))}
+            </div>
+          ))}
+        </div>
+      </details>
+
+      <details className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <summary className="cursor-pointer text-sm font-bold text-slate-700">Verified steel quantities</summary>
+        <p className="my-2 text-xs text-slate-500">Enter total kg from the bar bending schedule. Blank fields use the preliminary weight per CFT.</p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            ['footings', 'Footings'], ['columns', 'Columns'], ['plinth', 'Plinth beams'],
+            ['sill', 'Sill beam'], ['lintel', 'Lintel beam'], ['basementBelt', 'Basement belt'],
+            ['lofts', 'Lofts and sunshades'], ['roof', 'Roof beams and slab'], ['staircase', 'Staircase slab'],
+          ].map(([key, label]) => (
+            <label key={key} className="text-xs font-semibold text-slate-600">
+              {label} (kg)
+              <input type="number" min="0" step="any" value={currentData.steelTakeoff?.[key] ?? ''}
+                placeholder="Preliminary" className="mt-1 w-full rounded border border-slate-200 bg-white px-2 py-1"
+                onChange={(e) => updateSillLintel({ ...currentData, steelTakeoff: { ...(currentData.steelTakeoff || {}), [key]: e.target.value } })} />
+            </label>
+          ))}
+        </div>
+      </details>
 
       {/* Lofts & Sunshades Table */}
       <div className="space-y-2 pt-2 border-t border-slate-100">
@@ -2994,6 +3060,8 @@ export function StaircaseModule({ staircase, updateStaircase, estimate, material
 
   return (
     <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-6">
+      <MortarVolumeInput value={currentData.mortarVolumePercent} fraction={estimate?.scMortarFraction}
+        onChange={(e) => handleChange('mortarVolumePercent', e.target.value)} />
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
         <div>
           <div className="flex items-center gap-2.5">

@@ -11,21 +11,44 @@ const fmtNum = (val, decimals = 2) => {
 const ROW_MATERIAL_MAP = {
   1: { key: 'pccGradeId', category: 'concrete_grade', defaultLabel: 'M-7.5 (1:4:8)' },
   2: { key: 'footingGradeId', category: 'concrete_grade', defaultLabel: 'M-20 (1:1.5:3)' },
-  3: { key: 'footingGradeId', category: 'concrete_grade', defaultLabel: 'M-20 (1:1.5:3)' },
+  3: { key: 'columnGradeId', legacyKey: 'footingGradeId', category: 'concrete_grade', defaultLabel: 'M-20 (1:1.5:3)' },
   4: { key: 'plinthGradeId', category: 'concrete_grade', defaultLabel: 'M-20 (1:1.5:3)' },
   5: { key: 'basementBrickId', category: 'brick_type', defaultLabel: 'Flyash Brick (12/CFT)' },
+  9: { key: 'flooringPccGradeId', category: 'concrete_grade', defaultLabel: 'M-7.5 (1:4:8)' },
   10: { key: 'brickworkBrickId', category: 'brick_type', defaultLabel: 'Red Chamber (12/CFT)' },
-  13: { key: 'sillLintelGradeId', category: 'concrete_grade', defaultLabel: 'M-15 (1:2:4)' },
-  14: { key: 'sillLintelGradeId', category: 'concrete_grade', defaultLabel: 'M-15 (1:2:4)' },
+  13: { key: 'sillGradeId', legacyKey: 'sillLintelGradeId', category: 'concrete_grade', defaultLabel: 'M-15 (1:2:4)' },
+  14: { key: 'lintelGradeId', legacyKey: 'sillLintelGradeId', category: 'concrete_grade', defaultLabel: 'M-15 (1:2:4)' },
+  14.5: { key: 'basementBeltGradeId', legacyKey: 'lintelGradeId', category: 'concrete_grade', defaultLabel: 'M-15 (1:2:4)' },
+  15: { key: 'loftsGradeId', category: 'concrete_grade', defaultLabel: 'M-20 (1:1.5:3)' },
   16: { key: 'roofGradeId', category: 'concrete_grade', defaultLabel: 'M-20 (1:1.5:3)' },
   18: { key: 'staircaseGradeId', category: 'concrete_grade', defaultLabel: 'M-20 (1:1.5:3)' },
+  20: { key: 'staircaseBrickId', category: 'brick_type', defaultLabel: 'Red Chamber (12/CFT)' },
 };
+
+const ROW_MORTAR_MAP = {
+  5: { key: 'basementMortarMixId', defaultLabel: 'Default brickwork mortar' },
+  6: { key: 'basementPlasterMixId', defaultLabel: 'Default plaster 1:6' },
+  10: { key: 'brickworkMortarMixId', defaultLabel: 'Default brickwork mortar' },
+  11: { key: 'innerWallPlasterMixId', legacyKey: 'wallPlasterMixId', defaultLabel: 'Default inner plaster 1:6' },
+  11.5: { key: 'outerWallPlasterMixId', legacyKey: 'wallPlasterMixId', defaultLabel: 'Default outer plaster 1:6' },
+  12: { key: 'ceilingPlasterMixId', defaultLabel: 'Default ceiling plaster 1:3' },
+  17: { key: 'tileMortarMixId', defaultLabel: 'Default tile mortar' },
+  20: { key: 'staircaseMortarMixId', defaultLabel: 'Default brickwork mortar' },
+};
+
+const RAW_MATERIAL_SELECTS = [
+  { key: 'steelMaterialId', label: 'Steel rate', unit: 'kg', match: /steel|tmt|rebar/i },
+  { key: 'msandMaterialId', label: 'M-Sand rate', unit: 'cft', match: /m[ -]?sand|manufactured sand/i },
+  { key: 'psandMaterialId', label: 'P-Sand rate', unit: 'cft', match: /p[ -]?sand|plastering sand/i },
+  { key: 'aggregateMaterialId', label: 'Aggregate rate', unit: 'cft', match: /aggregate|blue metal/i },
+];
 
 export function BomDetailedTable({
   bomDetailed = [],
   materialsCatalog = [],
   materialSelections = {},
   onSelectMaterial,
+  disabled = false,
 }) {
   const sections = groupBomBySection(bomDetailed);
   const sumAll = (field) => bomDetailed.reduce((s, r) => s + (Number(r[field]) || 0), 0);
@@ -33,6 +56,7 @@ export function BomDetailedTable({
     ? materialsCatalog
     : DEFAULT_MATERIALS_CATALOG;
   const cementBrands = catalog.filter((m) => m.category === 'cement_brand');
+  const mortarMixes = catalog.filter((m) => m.category === 'mortar_mix');
 
   if (bomDetailed.length === 0) return null;
 
@@ -41,11 +65,12 @@ export function BomDetailedTable({
       {onSelectMaterial && (
         <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#eaf6f4]/70 border border-[#cce7e2] text-xs">
           <span className="font-bold text-[#0f766e]">
-            Select Cement Brand, Concrete Grades & Brick Types directly in the BOM below to recalculate quantities & material cost:
+            Select cement, concrete grades, brick types and mortar mixes to recalculate quantities and material cost.
           </span>
           <div className="flex items-center gap-2 bg-white border border-[#cce7e2] rounded-xl px-3 py-1.5">
             <span className="text-[11px] font-bold text-[#667772] uppercase">Cement Brand:</span>
             <select
+              disabled={disabled}
               value={materialSelections?.cementBrandId || ''}
               onChange={(e) => onSelectMaterial('cementBrandId', e.target.value)}
               className="bg-transparent font-bold text-[#0f766e] text-xs outline-none cursor-pointer"
@@ -57,6 +82,31 @@ export function BomDetailedTable({
                 </option>
               ))}
             </select>
+          </div>
+        </div>
+      )}
+
+      {onSelectMaterial && (
+        <div className="space-y-2 rounded-2xl border border-[#cce7e2] bg-[#f8faf9] p-3.5">
+          <p className="text-xs font-bold text-[#0f766e]">Raw material rates</p>
+          <p className="text-[11px] text-[#667772]">Selections update material costs. Quantities follow the concrete, mortar and reinforcement inputs.</p>
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            {RAW_MATERIAL_SELECTS.map(({ key, label, unit, match }) => (
+              <label key={key} className="flex min-w-0 flex-col gap-1 text-[11px] font-bold text-[#667772]">
+                {label}
+                <select disabled={disabled} value={materialSelections?.[key] || ''}
+                  onChange={(e) => onSelectMaterial(key, e.target.value)}
+                  className="min-w-0 rounded-lg border border-[#e2e9e6] bg-white px-2 py-2 text-xs text-[#0f766e]">
+                  <option value="">Schedule rate</option>
+                  {catalog.filter((item) => item.category === 'raw_material'
+                    && String(item.unit).toLowerCase() === unit
+                    && !/brick.?bat|surkhi/i.test(`${item.id} ${item.name}`)
+                    && match.test(`${item.id} ${item.name}`)).map((item) => (
+                    <option key={item.id} value={item.id}>{item.name} — ₹ {item.rate}/{item.unit}</option>
+                  ))}
+                </select>
+              </label>
+            ))}
           </div>
         </div>
       )}
@@ -109,6 +159,7 @@ export function BomDetailedTable({
                 </tr>
                 {section.items.map((row) => {
                   const matCfg = ROW_MATERIAL_MAP[row.sno];
+                  const mortarCfg = ROW_MORTAR_MAP[row.sno];
                   const options = matCfg ? catalog.filter((m) => m.category === matCfg.category) : [];
                   return (
                     <tr key={row.sno} className="hover:bg-[#f8faf9]">
@@ -117,7 +168,8 @@ export function BomDetailedTable({
                         <div className="font-bold text-[#17211f]">{row.description}</div>
                         {onSelectMaterial && matCfg && (
                           <select
-                            value={materialSelections?.[matCfg.key] || ''}
+                            disabled={disabled}
+                            value={materialSelections?.[matCfg.key] ?? materialSelections?.[matCfg.legacyKey] ?? ''}
                             onChange={(e) => onSelectMaterial(matCfg.key, e.target.value)}
                             className="mt-1 px-2 py-0.5 rounded-lg bg-[#f8faf9] border border-[#e2e9e6] text-[11px] font-bold text-[#0f766e] outline-none cursor-pointer"
                           >
@@ -128,6 +180,24 @@ export function BomDetailedTable({
                               </option>
                             ))}
                           </select>
+                        )}
+                        {onSelectMaterial && mortarCfg && (
+                          <label className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[#0f766e]">
+                            <span className="font-bold">Mortar & Plastering Mixes</span>
+                            <select
+                              disabled={disabled}
+                              value={materialSelections?.[mortarCfg.key] ?? materialSelections?.[mortarCfg.legacyKey] ?? ''}
+                              onChange={(e) => onSelectMaterial(mortarCfg.key, e.target.value)}
+                              className="px-2 py-0.5 rounded-lg bg-[#f8faf9] border border-[#e2e9e6] font-bold outline-none cursor-pointer"
+                            >
+                              <option value="">{mortarCfg.defaultLabel}</option>
+                              {mortarMixes.map((mix) => (
+                                <option key={mix.id} value={mix.id}>
+                                  {mix.name}{mix.mixRatio ? ` (${mix.mixRatio})` : ''}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
                         )}
                       </td>
                       <td className="py-2.5 px-2.5 text-center uppercase font-bold text-[#667772]">{row.unit}</td>

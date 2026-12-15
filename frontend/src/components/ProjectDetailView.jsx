@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { groupBoqBySection } from '../utils/boqSections';
 import { BomDetailedTable } from './BomDetailedTable';
 import { loadMaterialsCatalog } from '../data/materialsData';
@@ -26,9 +26,11 @@ import { DEFAULT_RATES } from '../data/initialData';
 import { FoundationQuotationView } from './DeliverablesViews';
 import { saveProjectToBackend } from '../api/rmcApi';
 
-export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProject, materialsCatalog: propMaterialsCatalog, onProjectUpdated }) {
+export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProject, materialsCatalog: propMaterialsCatalog, onProjectUpdated, routeTab, onTabChange }) {
   const rawEstimateData = project?.estimate_data || project?.estimateData || {};
-  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'sections' | 'boq' | 'materials'
+  const [localTab, setLocalTab] = useState('overview');
+  const activeTab = routeTab || localTab;
+  const setActiveTab = (tab) => onTabChange ? onTabChange(tab) : setLocalTab(tab);
   const [openSections, setOpenSections] = useState({
     'sec-1': true,
     'sec-2': false,
@@ -51,6 +53,9 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
     projectId: project?.id,
     selections: rawEstimateData.materialSelections || {},
   }));
+  const bomSaveLock = useRef(false);
+  const [bomSaving, setBomSaving] = useState(false);
+  const [bomSaveError, setBomSaveError] = useState('');
   const bomMatSel = bomMatState.projectId === project?.id
     ? bomMatState.selections
     : (rawEstimateData.materialSelections || {});
@@ -68,11 +73,15 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
   const estimate = calculateCivilEstimateComplete(estimateData, rates, materialsCatalog);
 
   const handleBomMaterialSelect = async (key, val) => {
+    if (bomSaveLock.current) return;
+    bomSaveLock.current = true;
+    setBomSaveError('');
+    setBomSaving(true);
     const nextSel = { ...bomMatSel, [key]: val };
     setBomMatSel(nextSel);
-    if (project?.id) {
-      try {
-        await saveProjectToBackend({
+    try {
+      if (project?.id) {
+        const result = await saveProjectToBackend({
           id: project.id,
           clientId: project.client_id || null,
           title: project.title,
@@ -85,10 +94,15 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
           estimateData: { ...rawEstimateData, materialSelections: nextSel },
           scheduleRates: rates,
         });
+        if (!result?.success) throw new Error('The server did not confirm the material selection.');
         onProjectUpdated?.();
-      } catch (err) {
-        console.error('Failed to persist BOM material selection to DB:', err);
       }
+    } catch (err) {
+      setBomMatSel(bomMatSel);
+      setBomSaveError(err.message || 'Could not save the material selection. Please try again.');
+    } finally {
+      bomSaveLock.current = false;
+      setBomSaving(false);
     }
   };
 
@@ -108,10 +122,10 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
   const siteAddress = project.site_address || estimateData.builtup?.siteLocation || 'Site Location';
   const projectCode = project.project_code || 'RMC-EST';
   const projectTitle = project.title || 'Civil Estimate Project';
-  const totalCost = Number(project.total_cost) || estimate.grandTotalCost || 0;
-  const directCost = Number(project.direct_cost) || estimate.totalDirectCost || 0;
-  const builtupSqft = Number(project.total_builtup_sqft) || estimate.totalBuiltupArea || 0;
-  const gfArea = Number(project.gf_plinth_sqft) || estimate.gfArea || 0;
+  const totalCost = estimate.grandTotalCost ?? 0;
+  const directCost = estimate.totalDirectCost ?? 0;
+  const builtupSqft = estimate.totalBuiltupArea ?? 0;
+  const gfArea = estimate.gfArea ?? 0;
   const ratePerSqft = builtupSqft > 0 ? (totalCost / builtupSqft) : 0;
   const marginPct = rates.contractorMarginPct ?? 10;
   const marginAmount = totalCost - directCost;
@@ -135,7 +149,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
       category: 'Foundation',
       cost: Math.round((estimate.footingTotalCost || 0) + (estimate.colTotalCost || 0) + (estimate.pccTotalCost || 0) + (estimate.excavationLabCost || 0) + (estimate.backfillingLabCost || 0)),
       summary: `${estimate.totalColumnsCount ?? 0} Columns (${(estimate.totalFootingConcreteCft || 0).toFixed(1)} CFT M20)`,
-      highlight: `${(((estimate.totalFootingConcreteCft || 0) * 0.95) + ((estimate.totalColumnConcreteCft || 0) * 7)).toFixed(0)} kg Rebar`,
+      highlight: `${((estimate.footingSteelKg || 0) + (estimate.colSteelKg || 0)).toFixed(0)} kg Rebar`,
       desc: 'Excavation, PCC 1:4:8 bed, trapezoidal footings & column stubs'
     },
     {
@@ -272,6 +286,13 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
 
   return (
     <div className="space-y-6 text-left animate-in fade-in duration-200">
+      {estimate.quantityWarnings?.length > 0 && (
+        <details className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+          <summary className="cursor-pointer font-bold">Estimate quantities need review ({estimate.quantityWarnings.length})</summary>
+          <ul className="mt-1 list-disc pl-4">{estimate.quantityWarnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
+          <p className="mt-1">Enter verified masonry and steel details in the project editor.</p>
+        </details>
+      )}
       
       {/* 1. TOP HEADER & BREADCRUMB */}
       <div className="p-6 rounded-3xl bg-white border border-[#e2e9e6] shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -1089,11 +1110,14 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
             <h4 className="text-xs font-black uppercase tracking-wider text-[#0f766e]">
               Item-Wise Bill of Materials (Section-Wise)
             </h4>
+            {bomSaving && <p role="status" className="text-xs text-[#0f766e]">Saving material selection…</p>}
+            {bomSaveError && <p role="alert" className="text-xs text-red-700">{bomSaveError} Selection was reverted.</p>}
             <BomDetailedTable
               bomDetailed={estimate.bomDetailed || []}
               materialsCatalog={materialsCatalog}
               materialSelections={bomMatSel}
               onSelectMaterial={handleBomMaterialSelect}
+              disabled={bomSaving}
             />
           </div>
 

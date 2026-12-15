@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { groupBoqBySection } from '../utils/boqSections';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { 
   FolderGit2, 
   Search, 
@@ -38,6 +38,13 @@ import {
 } from './StepperForms';
 
 export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, materialsCatalog = [] }) {
+  const { projectId, section } = useParams();
+  const navigate = useNavigate();
+  const [routeState, setRouteState] = useState(null);
+  const routeKey = projectId ? JSON.stringify([projectId, section || 'overview']) : '';
+  const routeResult = routeState?.key === routeKey ? routeState : null;
+  const routeProject = routeResult?.project;
+  const projectPath = (id, tab = 'overview') => `/projects/${encodeURIComponent(id)}${tab === 'overview' ? '' : `/${tab === 'materials' ? 'bom' : tab}`}`;
   const [projects, setProjects] = useState([]);
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -48,8 +55,6 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
   const [editingProjectId, setEditingProjectId] = useState(null);
   const [operationError, setOperationError] = useState('');
 
-  // Selected project for comprehensive single-page details view
-  const [viewingProject, setViewingProject] = useState(null);
 
   // New Project State with integrated complete 15-module estimate inputs (Defaults to clean Blank template)
   const [newProject, setNewProject] = useState({
@@ -73,45 +78,45 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
   };
 
   // Rates for this modal calculation
-  const rates = appRates || DEFAULT_RATES;
+  const savedRouteRates = routeProject?.schedule_rates;
+  const rates = useMemo(() => ({
+    ...DEFAULT_RATES, ...(appRates || {}),
+    ...(section === 'edit' && savedRouteRates
+      ? (typeof savedRouteRates === 'string' ? JSON.parse(savedRouteRates) : savedRouteRates) : {}),
+  }), [appRates, section, savedRouteRates]);
 
   // Real-time calculation engine within the modal
   const liveEstimate = useMemo(() => {
     return calculateCivilEstimateComplete(newProject.estimateData, rates, materialsCatalog);
   }, [newProject.estimateData, rates, materialsCatalog]);
 
-  const [boqModalProject, setBoqModalProject] = useState(null);
-  const [boqLoading, setBoqLoading] = useState(false);
-
-  const handleOpenBoqModal = async (proj, e) => {
-    if (e) e.stopPropagation();
-    setOperationError('');
-    setBoqLoading(true);
-    try {
-      const res = await fetchProjectById(proj.id);
-      if (res?.success && res.data) {
-        const fullProj = res.data;
-        const estData = typeof fullProj.estimate_data === 'string'
-          ? JSON.parse(fullProj.estimate_data)
-          : (fullProj.estimate_data || {});
-        const schedRates = typeof fullProj.schedule_rates === 'string'
-          ? JSON.parse(fullProj.schedule_rates)
-          : (fullProj.schedule_rates || {});
-        const mergedRates = { ...DEFAULT_RATES, ...schedRates };
-        const calc = calculateCivilEstimateComplete(estData, mergedRates, materialsCatalog);
-        setBoqModalProject({
-          project: fullProj,
-          rates: mergedRates,
-          calc,
+  useEffect(() => {
+    if (!projectId) return undefined;
+    let cancelled = false;
+    fetchProjectById(projectId).then((res) => {
+      if (!res?.success || !res.data) throw new Error('Project could not be loaded.');
+      if (cancelled) return;
+      const project = res.data;
+      if (section === 'edit') {
+        const saved = typeof project.estimate_data === 'string' ? JSON.parse(project.estimate_data) : project.estimate_data;
+        if (!saved || typeof saved !== 'object') throw new Error('This project has no valid saved estimate to edit.');
+        setEditingProjectId(project.id);
+        setNewProject({
+          id: project.id, title: project.title || '', clientId: project.client_id || '',
+          clientName: project.client_name || '', projectCode: project.project_code || '',
+          projectType: project.project_type || 'Residential Villa (Framed RCC)',
+          siteAddress: project.site_address || '', status: project.status || 'In Estimation',
+          stage: project.stage || 'Quotation Ready', completionDate: project.completion_date || '',
+          estimateData: saved,
         });
-      } else throw new Error('Could not load the full project estimate for the BOQ.');
-    } catch (err) {
-      setOperationError(err.message || 'Could not load this project BOQ.');
-      console.error('Error loading BOQ for project:', err);
-    } finally {
-      setBoqLoading(false);
-    }
-  };
+        setShowAddModal(true);
+      }
+      setRouteState({ key: routeKey, project });
+    }).catch((err) => {
+      if (!cancelled) setRouteState({ key: routeKey, error: err.message || 'Could not load project.' });
+    });
+    return () => { cancelled = true; };
+  }, [projectId, section, routeKey]);
 
   // Load real projects & clients from PostgreSQL database RMC
   const loadData = async () => {
@@ -316,39 +321,9 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
   const averagePortfolioRate = portfolioBuiltupArea > 0 ? portfolioEstimateValue / portfolioBuiltupArea : 0;
   const maxProjectValue = Math.max(...projects.map((project) => Number(project.total_cost) || 0), 1);
 
-  // Handle open project in edit mode inside the full 15-module modal
-  const handleEditProject = async (proj, e) => {
-    if (e) e.stopPropagation();
-    setOperationError('');
-    try {
-      const res = await fetchProjectById(proj.id);
-      const fullProj = res?.success && res.data ? res.data : null;
-      if (!fullProj) throw new Error('Could not load the full project estimate for editing.');
-
-      const loadedEstimateData = fullProj.estimate_data 
-        ? (typeof fullProj.estimate_data === 'string' ? JSON.parse(fullProj.estimate_data) : fullProj.estimate_data)
-        : null;
-      if (!loadedEstimateData || typeof loadedEstimateData !== 'object') throw new Error('This project has no valid saved estimate to edit.');
-
-      setEditingProjectId(fullProj.id);
-      setNewProject({
-        id: fullProj.id,
-        title: fullProj.title || '',
-        clientId: fullProj.client_id || '',
-        clientName: fullProj.client_name || '',
-        projectCode: fullProj.project_code || '',
-        projectType: fullProj.project_type || 'Residential Villa (Framed RCC)',
-        siteAddress: fullProj.site_address || '',
-        status: fullProj.status || 'In Estimation',
-        stage: fullProj.stage || 'Quotation Ready',
-        completionDate: fullProj.completion_date || '',
-        estimateData: loadedEstimateData
-      });
-      setShowAddModal(true);
-    } catch (err) {
-      setOperationError(err.message || 'Could not load this project for editing.');
-      console.error('Error loading project for edit:', err);
-    }
+  const closeEditor = () => {
+    setShowAddModal(false);
+    if (projectId) navigate(projectPath(projectId), { replace: true });
   };
 
   const handleOpenNewProject = () => {
@@ -423,6 +398,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
             estimateData: syncedEstimateData
           });
         }
+        if (isEditing && projectId) navigate(projectPath(projectId), { replace: true });
         if (!isEditing && setActiveTab) {
           setActiveTab('quotation');
         }
@@ -463,20 +439,6 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
     }
   };
 
-  // Handle open project details in single clean page view
-  const handleViewProjectDetails = async (proj) => {
-    setOperationError('');
-    try {
-      // Fetch full project payload with estimate_data & schedule_rates from DB
-      const res = await fetchProjectById(proj.id);
-      if (!res?.success || !res.data) throw new Error('Could not load complete project details.');
-      setViewingProject(res.data);
-    } catch (err) {
-      setOperationError(err.message || 'Could not load project details.');
-      console.error('Error fetching project full details:', err);
-    }
-  };
-
   const handleSelectProjectForQuotation = async (project) => {
     setOperationError('');
     try {
@@ -504,34 +466,21 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
     }
   };
 
-  // If a project is selected for single page detailed viewing, render ProjectDetailView
-  if (viewingProject) {
-    return (
-      <ProjectDetailView
-        project={viewingProject}
-        materialsCatalog={materialsCatalog}
+  if (projectId) {
+    if (section && !['edit', 'boq', 'sections', 'bom', 'quotation'].includes(section)) {
+      return <div role="alert">Unknown project page. <Link to="/projects">Back to projects</Link></div>;
+    }
+    if (!routeResult) return <div role="status" className="p-6 text-sm">Loading project…</div>;
+    if (routeResult.error) return <div role="alert" className="p-6 text-sm">{routeResult.error} <Link className="underline" to="/projects">Back to projects</Link></div>;
+    if (section !== 'edit' && routeProject) {
+      const tab = section === 'bom' ? 'materials' : section || 'overview';
+      return <ProjectDetailView key={projectId} project={routeProject} materialsCatalog={materialsCatalog}
+        routeTab={tab} onTabChange={(next) => navigate(projectPath(projectId, next))}
+        onBack={() => navigate('/projects')}
+        onEditProject={() => navigate(projectPath(projectId, 'edit'))}
         onProjectUpdated={loadData}
-        onBack={() => setViewingProject(null)}
-        onEditProject={(p) => {
-          setViewingProject(null);
-          handleEditProject(p);
-        }}
-        onOpenQuotation={(p) => {
-          if (onSelectProject) {
-            onSelectProject({
-              id: p.id,
-              clientId: p.client_id,
-              clientName: p.client_name,
-              siteLocation: p.site_address,
-              title: p.title,
-              estimateData: p.estimate_data || p.estimateData,
-              scheduleRates: p.schedule_rates || p.scheduleRates
-            });
-          }
-          if (setActiveTab) setActiveTab('quotation');
-        }}
-      />
-    );
+        onOpenQuotation={() => navigate(projectPath(projectId, 'quotation'))} />;
+    }
   }
 
   return (
@@ -623,7 +572,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
             </p>
           </div>
           <button
-            onClick={() => setShowAddModal(true)}
+            onClick={handleOpenNewProject}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow transition-all active:scale-95"
           >
             <Plus className="w-4 h-4" />
@@ -732,31 +681,30 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
-                    <button
-                      onClick={(e) => handleEditProject(p, e)}
+                    <Link
+                      to={projectPath(p.id, 'edit')}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 dark:text-amber-400 border border-amber-500/30 transition-all shadow-sm"
                       title="Edit project inputs in the 15-module estimation calculator"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                       <span>Edit Project</span>
-                    </button>
-                    <button
-                      onClick={(e) => handleOpenBoqModal(p, e)}
-                      disabled={boqLoading}
+                    </Link>
+                    <Link
+                      to={projectPath(p.id, 'boq')}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition-all shadow-sm disabled:opacity-50"
-                      title="Open itemized BOQ (11.BOQ) popup"
+                      title="Open itemized BOQ for this project"
                     >
                       <FileText className="w-3.5 h-3.5" />
                       <span>BOQ</span>
-                    </button>
-                    <button
-                      onClick={() => handleViewProjectDetails(p)}
+                    </Link>
+                    <Link
+                      to={projectPath(p.id)}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-all shadow-sm"
                       title="View all inputs & computed outputs in a clean page"
                     >
                       <Eye className="w-3.5 h-3.5 text-blue-500" />
                       <span>View Details</span>
-                    </button>
+                    </Link>
                     <button
                       onClick={() => handleSelectProjectForQuotation(p)}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition-all"
@@ -773,7 +721,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
       )}
 
       {/* Add New Project Modal - Complete 15 Modules Estimation Engine Pop-Up */}
-      {showAddModal && createPortal(
+      {showAddModal && ((!projectId && !editingProjectId) || (section === 'edit' && routeResult?.project)) && createPortal(
         <div className="workspace-modal-overlay bg-slate-900/60 backdrop-blur-sm">
           <div className="workspace-modal-panel bg-white border border-[#e2e9e6] shadow-2xl flex flex-col text-left">
             {/* Modal Header */}
@@ -815,7 +763,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
                   </span>
                 </div>
                 <button
-                  onClick={() => setShowAddModal(false)}
+                  onClick={closeEditor}
                   className="p-2 rounded-xl text-[#667772] hover:text-[#17211f] hover:bg-[#e2e9e6] transition-colors"
                 >
                   <X className="w-5 h-5" />
@@ -829,6 +777,13 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
                 <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
                   {operationError}
                 </div>
+              )}
+              {liveEstimate.quantityWarnings?.length > 0 && (
+                <details className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+                  <summary className="cursor-pointer font-bold">Estimate quantities need review ({liveEstimate.quantityWarnings.length})</summary>
+                  <ul className="mt-1 list-disc pl-4">{liveEstimate.quantityWarnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
+                  <p className="mt-1">Review masonry percentages in Sections 4, 5 and 13, and steel schedules in Section 7.</p>
+                </details>
               )}
               {/* Project Metadata & Client Linking */}
               <div className="p-5 rounded-2xl bg-white border border-[#e2e9e6] shadow-sm space-y-4">
@@ -1088,7 +1043,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
               <div className="flex items-center gap-2.5 self-stretch sm:self-auto justify-end">
                 <button
                   type="button"
-                  onClick={() => setShowAddModal(false)}
+                  onClick={closeEditor}
                   className="px-4 py-2.5 rounded-xl text-[#667772] hover:bg-[#e2e9e6] font-bold text-xs transition-colors"
                 >
                   Cancel
@@ -1109,175 +1064,6 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
         document.body
       )}
 
-      {/* Itemized BOQ Popup Window (Excel 11.BOQ) */}
-      {boqModalProject && (() => {
-        const { project: bp, rates: br, calc: bc } = boqModalProject;
-        const marginPct = Number(br?.contractorMarginPct ?? 0);
-        const marginMult = 1 + marginPct / 100;
-        const boqItems = bc?.boqSchedule || [];
-        return createPortal(
-          <div className="workspace-modal-overlay bg-slate-900/60 backdrop-blur-sm">
-            <div className="workspace-modal-panel bg-white border border-[#e2e9e6] shadow-2xl flex flex-col text-left">
-              {/* Header */}
-              <div className="px-6 py-4 border-b border-[#e2e9e6] flex items-center justify-between bg-[#f8faf9] shrink-0">
-                <div className="flex items-center gap-3">
-                  <span className="p-2.5 bg-[#0f766e] text-white rounded-2xl shadow-sm">
-                    <FileText className="w-5 h-5" />
-                  </span>
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-base sm:text-lg font-black text-[#17211f]">
-                        Bill of Quantities (BOQ) — {bp.title}
-                      </h3>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        {bp.project_code || '11.BOQ'}
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#667772]">
-                      Client: {bp.client_name || 'N/A'} • Built-Up Area: {Math.round(bc?.totalBuiltupArea || 0).toLocaleString('en-IN')} Sq.ft • Margin: {marginPct}%
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setBoqModalProject(null)}
-                  className="p-2 rounded-xl text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 transition-colors"
-                  title="Close BOQ"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* BOQ Table Body */}
-              <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6">
-                <div className="overflow-x-auto rounded-2xl border border-slate-200">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="bg-slate-100/80 border-b border-slate-200 text-slate-600 font-bold uppercase text-[11px]">
-                        <th className="py-3 px-3 text-center">S.No</th>
-                        <th className="py-3 px-3">Description</th>
-                        <th className="py-3 px-3 text-center">Unit</th>
-                        <th className="py-3 px-3 text-right">Quantity</th>
-                        <th className="py-3 px-3 text-right">Material (₹)</th>
-                        <th className="py-3 px-3 text-right">Labour (₹)</th>
-                        <th className="py-3 px-3 text-right">Amount (₹)</th>
-                        <th className="py-3 px-3 text-right">T.Amount (+{marginPct}%)</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {groupBoqBySection(boqItems).map((section) => (
-                        <React.Fragment key={section.title}>
-                          <tr className="bg-emerald-50/70 border-y border-emerald-200/80">
-                            <td colSpan="4" className="py-2.5 px-3">
-                              <div className="flex items-center gap-2">
-                                <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#0f766e] text-white text-[10px] font-black">
-                                  {section.sectionIndex}
-                                </span>
-                                <span className="text-xs font-black text-emerald-900 uppercase tracking-wide">
-                                  {section.title}
-                                </span>
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-emerald-700 border border-emerald-200">
-                                  {section.items.length} {section.items.length === 1 ? 'item' : 'items'}
-                                </span>
-                              </div>
-                            </td>
-                            <td className="py-2.5 px-3 text-right font-bold text-slate-700 tabular-nums">
-                              ₹ {Math.round(section.subtotalMaterial).toLocaleString('en-IN')}
-                            </td>
-                            <td className="py-2.5 px-3 text-right font-bold text-slate-700 tabular-nums">
-                              ₹ {Math.round(section.subtotalLabour).toLocaleString('en-IN')}
-                            </td>
-                            <td className="py-2.5 px-3 text-right font-black text-slate-900 tabular-nums">
-                              ₹ {Math.round(section.subtotalTotal).toLocaleString('en-IN')}
-                            </td>
-                            <td className="py-2.5 px-3 text-right font-black text-emerald-800 tabular-nums">
-                              ₹ {Math.round(section.subtotalTotal * marginMult).toLocaleString('en-IN')}
-                            </td>
-                          </tr>
-                          {section.items.map((row) => {
-                            const mat = Number(row.materialCost) || 0;
-                            const lab = Number(row.labourCost) || 0;
-                            const amt = Number(row.totalCost) || 0;
-                            const withMargin = amt * marginMult;
-                            return (
-                              <tr key={row.sno} className="hover:bg-emerald-50/30 transition-colors">
-                                <td className="py-2.5 px-3 text-center font-bold text-slate-500 tabular-nums">{row.sno}</td>
-                                <td className="py-2.5 px-3">
-                                  <div className="font-bold text-slate-900">{row.item}</div>
-                                  {row.spec && <div className="text-[10px] text-slate-500">{row.spec}</div>}
-                                </td>
-                                <td className="py-2.5 px-3 text-center font-semibold text-slate-600">{row.unit}</td>
-                                <td className="py-2.5 px-3 text-right font-bold text-slate-800 tabular-nums">
-                                  {(Number(row.qty) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
-                                </td>
-                                <td className="py-2.5 px-3 text-right text-slate-700 tabular-nums">
-                                  ₹ {Math.round(mat).toLocaleString('en-IN')}
-                                </td>
-                                <td className="py-2.5 px-3 text-right text-slate-700 tabular-nums">
-                                  ₹ {Math.round(lab).toLocaleString('en-IN')}
-                                </td>
-                                <td className="py-2.5 px-3 text-right font-bold text-slate-900 tabular-nums">
-                                  ₹ {Math.round(amt).toLocaleString('en-IN')}
-                                </td>
-                                <td className="py-2.5 px-3 text-right font-black text-emerald-700 tabular-nums">
-                                  ₹ {Math.round(withMargin).toLocaleString('en-IN')}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </React.Fragment>
-                      ))}
-                    </tbody>
-                    <tfoot>
-                      <tr className="bg-emerald-50/80 border-t-2 border-emerald-200 font-black text-xs">
-                        <td colSpan="6" className="py-3 px-3 text-right text-slate-700 uppercase">
-                          Total Project BOQ Summary:
-                        </td>
-                        <td className="py-3 px-3 text-right text-slate-900 tabular-nums">
-                          ₹ {Math.round(bc?.totalDirectCost || 0).toLocaleString('en-IN')}
-                        </td>
-                        <td className="py-3 px-3 text-right text-emerald-800 text-sm tabular-nums">
-                          ₹ {Math.round(bc?.grandTotalCost || 0).toLocaleString('en-IN')}
-                        </td>
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
-              </div>
-
-              {/* Footer */}
-              <div className="px-6 py-3.5 border-t border-[#e2e9e6] bg-[#f8faf9] flex flex-wrap items-center justify-between gap-3 shrink-0 text-xs">
-                <div className="flex flex-wrap items-center gap-4">
-                  <span>
-                    <span className="text-slate-500">Direct Cost: </span>
-                    <b className="text-slate-900 tabular-nums">₹ {Math.round(bc?.totalDirectCost || 0).toLocaleString('en-IN')}</b>
-                  </span>
-                  <span>
-                    <span className="text-slate-500">Margin ({marginPct}%): </span>
-                    <b className="text-emerald-700 tabular-nums">+ ₹ {Math.round(bc?.contractorMarkup || 0).toLocaleString('en-IN')}</b>
-                  </span>
-                  <span>
-                    <span className="text-slate-500">Grand Total: </span>
-                    <b className="text-emerald-800 text-sm tabular-nums">₹ {Math.round(bc?.grandTotalCost || 0).toLocaleString('en-IN')}</b>
-                  </span>
-                  <span>
-                    <span className="text-slate-500">Rate / Sq.ft: </span>
-                    <b className="text-slate-900 tabular-nums">₹ {Math.round(bc?.costPerSqft || 0).toLocaleString('en-IN')}</b>
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setBoqModalProject(null)}
-                  className="px-5 py-2 rounded-xl bg-[#0f766e] hover:bg-[#115e59] text-white font-bold text-xs transition-colors"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body
-        );
-      })()}
     </div>
   );
 }

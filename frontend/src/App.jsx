@@ -361,6 +361,10 @@ export default function App() {
     { path: '/quotations', label: 'Quotation', icon: FileText },
   ];
 
+  const isNavPathActive = (path) => location.pathname === path
+    || (path === '/projects' && location.pathname.startsWith('/projects/'))
+    || (path === '/dashboard' && location.pathname === '/');
+
   // If user is not authenticated and is on /login
   if (!authToken) {
     return (
@@ -446,7 +450,7 @@ export default function App() {
             <div className="space-y-1">
               {navTabs.map((item) => {
                 const Icon = item.icon;
-                const isActive = location.pathname === item.path || (item.path === '/dashboard' && location.pathname === '/');
+                const isActive = isNavPathActive(item.path);
                 return (
                   <button
                     key={item.path}
@@ -532,7 +536,7 @@ export default function App() {
             <div className="flex items-center gap-2 text-xs">
               <span className="font-semibold text-slate-400 hidden sm:inline">Workspace</span>
               <span className="font-bold text-slate-900 text-base">
-                {navTabs.find((item) => item.path === location.pathname)?.label || 'Overview'}
+                {navTabs.find((item) => isNavPathActive(item.path))?.label || 'Overview'}
               </span>
             </div>
           </div>
@@ -614,7 +618,7 @@ export default function App() {
             } />
 
             {/* /projects */}
-            <Route path="/projects" element={
+            <Route path="/projects/:projectId?/:section?" element={
               <ProjectDirectoryPage
                 setActiveTab={(tab) => {
                   if (tab === 'quotation') navigate('/quotation');
@@ -972,7 +976,7 @@ export default function App() {
         <div className="grid grid-cols-5 h-[58px]">
           {navTabs.map((item) => {
             const Icon = item.icon;
-            const isActive = location.pathname === item.path;
+            const isActive = isNavPathActive(item.path);
             return (
               <button
                 key={item.path}
