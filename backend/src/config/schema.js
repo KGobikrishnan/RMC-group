@@ -76,6 +76,7 @@ export async function initDatabase() {
       name VARCHAR(255) NOT NULL,
       mix_ratio VARCHAR(100) DEFAULT '',
       unit VARCHAR(50) DEFAULT 'Nos',
+      quantity_basis VARCHAR(10) NOT NULL DEFAULT 'm3',
       cement_bags_per_m3 NUMERIC(12, 4) DEFAULT 0,
       sand_cft_per_m3 NUMERIC(12, 4) DEFAULT 0,
       agg_cft_per_m3 NUMERIC(12, 4) DEFAULT 0,
@@ -85,6 +86,8 @@ export async function initDatabase() {
       created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     );
+
+    ALTER TABLE materials ADD COLUMN IF NOT EXISTS quantity_basis VARCHAR(10) NOT NULL DEFAULT 'm3';
 
     -- Create index on project JSONB fields for fast searching
     CREATE INDEX IF NOT EXISTS idx_projects_client_id ON projects(client_id);

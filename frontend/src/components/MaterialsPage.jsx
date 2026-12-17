@@ -25,6 +25,7 @@ const EMPTY_FORM = {
   name: '',
   mixRatio: '',
   unit: 'Nos',
+  quantityBasis: 'm3',
   cementBagsPerM3: '',
   sandCftPerM3: '',
   aggCftPerM3: '',
@@ -94,6 +95,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
       name: item.name || '',
       mixRatio: item.mixRatio || '',
       unit: item.unit || '',
+      quantityBasis: item.quantityBasis || 'm3',
       cementBagsPerM3: item.cementBagsPerM3 ?? '',
       sandCftPerM3: item.sandCftPerM3 ?? '',
       aggCftPerM3: item.aggCftPerM3 ?? '',
@@ -116,6 +118,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
       name: form.name.trim(),
       mixRatio: form.mixRatio.trim(),
       unit: form.unit.trim() || 'Nos',
+      quantityBasis: ['concrete_grade', 'mortar_mix'].includes(form.category) ? form.quantityBasis : 'm3',
       cementBagsPerM3: cleanNum(form.cementBagsPerM3),
       sandCftPerM3: cleanNum(form.sandCftPerM3),
       aggCftPerM3: cleanNum(form.aggCftPerM3),
@@ -169,6 +172,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
 
   const getCategoryLabel = (catId) =>
     MATERIAL_CATEGORIES.find((c) => c.id === catId)?.label || catId;
+  const basisLabel = (item) => ({ m3: 'm³', cft: 'CFT of work', sqft: 'Sq.ft of work' }[item.quantityBasis] || 'm³');
 
   return (
     <div className="directory-page materials-page space-y-6 text-left">
@@ -323,17 +327,17 @@ export function MaterialsPage({ materials = [], setMaterials }) {
                 )}
                 {item.cementBagsPerM3 > 0 && (
                   <span className="px-2 py-0.5 rounded bg-[#faf6fc] border border-[#e9dfee] font-nums">
-                    Cement: <b>{item.cementBagsPerM3.toFixed(2)}</b> Bags/m³
+                    Cement: <b>{item.cementBagsPerM3}</b> Bags/{basisLabel(item)}
                   </span>
                 )}
                 {item.sandCftPerM3 > 0 && (
                   <span className="px-2 py-0.5 rounded bg-[#faf6fc] border border-[#e9dfee] font-nums">
-                    Sand: <b>{item.sandCftPerM3.toFixed(2)}</b> CFT/m³
+                    Sand: <b>{item.sandCftPerM3}</b> CFT/{basisLabel(item)}
                   </span>
                 )}
                 {item.aggCftPerM3 > 0 && (
                   <span className="px-2 py-0.5 rounded bg-[#faf6fc] border border-[#e9dfee] font-nums">
-                    Agg: <b>{item.aggCftPerM3.toFixed(2)}</b> CFT/m³
+                    Agg: <b>{item.aggCftPerM3}</b> CFT/{basisLabel(item)}
                   </span>
                 )}
                 {item.nosPerCft > 0 && (
@@ -361,9 +365,9 @@ export function MaterialsPage({ materials = [], setMaterials }) {
                 <th className="py-3.5 px-4">Category</th>
                 <th className="py-3.5 px-4">Material / Grade Name</th>
                 <th className="py-3.5 px-3 text-center">Ratio / Spec</th>
-                <th className="py-3.5 px-3 text-right">Cement (Bags/m³)</th>
-                <th className="py-3.5 px-3 text-right">Sand (CFT/m³)</th>
-                <th className="py-3.5 px-3 text-right">Agg. (CFT/m³)</th>
+                <th className="py-3.5 px-3 text-right">Cement factor</th>
+                <th className="py-3.5 px-3 text-right">Sand factor</th>
+                <th className="py-3.5 px-3 text-right">Agg. factor</th>
                 <th className="py-3.5 px-3 text-right">Nos / CFT</th>
                 <th className="py-3.5 px-3 text-right">Rate (₹)</th>
                 <th className="py-3.5 px-4 text-center">Actions</th>
@@ -392,13 +396,13 @@ export function MaterialsPage({ materials = [], setMaterials }) {
                       {item.mixRatio || '-'}
                     </td>
                     <td className="py-3 px-3 text-right font-nums text-[#3c214a]">
-                      {item.cementBagsPerM3 > 0 ? item.cementBagsPerM3.toFixed(2) : '-'}
+                      {item.cementBagsPerM3 > 0 ? <>{item.cementBagsPerM3} <small>Bags/{basisLabel(item)}</small></> : '-'}
                     </td>
                     <td className="py-3 px-3 text-right font-nums text-[#3c214a]">
-                      {item.sandCftPerM3 > 0 ? item.sandCftPerM3.toFixed(2) : '-'}
+                      {item.sandCftPerM3 > 0 ? <>{item.sandCftPerM3} <small>CFT/{basisLabel(item)}</small></> : '-'}
                     </td>
                     <td className="py-3 px-3 text-right font-nums text-[#3c214a]">
-                      {item.aggCftPerM3 > 0 ? item.aggCftPerM3.toFixed(2) : '-'}
+                      {item.aggCftPerM3 > 0 ? <>{item.aggCftPerM3} <small>CFT/{basisLabel(item)}</small></> : '-'}
                     </td>
                     <td className="py-3 px-3 text-right font-nums font-bold text-[#49225B]">
                       {item.nosPerCft > 0 ? item.nosPerCft : '-'}
@@ -457,7 +461,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
                   <label className="font-bold text-[#7e578d] block mb-1">Category *</label>
                   <select
                     value={form.category}
-                    onChange={(e) => setForm({ ...form, category: e.target.value })}
+                    onChange={(e) => setForm({ ...form, category: e.target.value, quantityBasis: 'm3' })}
                     className="w-full px-3 py-2 rounded-xl bg-[#faf6fc] border border-[#e9dfee] font-bold text-[#2c1837]"
                   >
                     {MATERIAL_CATEGORIES.map((c) => (
@@ -513,19 +517,28 @@ export function MaterialsPage({ materials = [], setMaterials }) {
               </div>
 
               {(form.category === 'concrete_grade' || form.category === 'mortar_mix') && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-2xl bg-[#f3e9f8]/60 border border-[#dfcee9]">
+                <div className="space-y-3 p-3.5 rounded-2xl bg-[#f3e9f8]/60 border border-[#dfcee9]">
+                  <label className="block font-bold text-[#49225B]">Calculation basis
+                    <select value={form.quantityBasis} onChange={e => setForm({ ...form, quantityBasis: e.target.value })} className="mt-1 block w-full rounded-xl border border-[#dfcee9] bg-white px-3 py-2">
+                      <option value="m3">Per m³</option>
+                      <option value="cft">Factor per CFT of work</option>
+                      {form.category === 'mortar_mix' && <option value="sqft">Factor per Sq.ft of work</option>}
+                    </select>
+                  </label>
+                  <p className="text-[11px] text-[#7e578d]">Per m³ uses the calculated material volume. Factors multiply the matching BOQ work quantity.</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="font-bold text-[#49225B] block mb-1">Cement (Bags / m³)</label>
+                    <label className="font-bold text-[#49225B] block mb-1">Cement (Bags / {basisLabel(form)})</label>
                     <NumberInput
                       type="number"
-                      step="0.001"
+                      step="any"
                       value={form.cementBagsPerM3}
                       onChange={(e) => setForm({ ...form, cementBagsPerM3: e.target.value })}
                       className="w-full px-3 py-2 rounded-xl bg-white border border-[#dfcee9] font-nums font-bold"
                     />
                   </div>
                   <div>
-                    <label className="font-bold text-[#49225B] block mb-1">Sand (CFT / m³)</label>
+                    <label className="font-bold text-[#49225B] block mb-1">Sand (CFT / {basisLabel(form)})</label>
                     <NumberInput
                       type="number"
                       step="0.001"
@@ -536,7 +549,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
                   </div>
                   {form.category === 'concrete_grade' && (
                     <div>
-                      <label className="font-bold text-[#49225B] block mb-1">Aggregate (CFT / m³)</label>
+                        <label className="font-bold text-[#49225B] block mb-1">Aggregate (CFT / {basisLabel(form)})</label>
                       <NumberInput
                         type="number"
                         step="0.001"
@@ -546,6 +559,7 @@ export function MaterialsPage({ materials = [], setMaterials }) {
                       />
                     </div>
                   )}
+                  </div>
                 </div>
               )}
 

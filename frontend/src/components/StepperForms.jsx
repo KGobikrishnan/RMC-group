@@ -2,6 +2,7 @@ import { DEFAULT_MATERIALS_CATALOG } from '../data/materialsData';
 import { format2Dec } from '../utils/formatting';
 import { NumberInput } from './NumberInput';
 import { getOpeningKind, nextOpeningName } from '../../../shared/openingKinds.js';
+import { isParanSlab } from '../../../shared/slabKinds.js';
 import { 
   Building2, 
   Layers, 
@@ -1399,18 +1400,21 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate, material
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h4 className="text-xs font-bold uppercase text-slate-700">Parapet Wall</h4>
-            <p className="mt-1 text-[11px] text-slate-500">Length links to floor perimeter + 10 ft. Excel lists it separately and excludes it from the brickwork volume total.</p>
+            <p className="mt-1 text-[11px] text-slate-500">Length links to floor perimeter + 10 ft. Parapet volume is included in net brickwork.</p>
           </div>
           {parapet.isLengthManual && (
             <button type="button" onClick={() => updateBrickwork({ ...brickwork, parapet: { ...parapet, isLengthManual: false } })} className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-red-600 shadow-sm">Use linked length</button>
           )}
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <label className="text-xs font-semibold text-slate-600">Length (ft)
             <NumberInput type="number" min="0" step="0.1" value={parapet.isLengthManual ? (parapet.length ?? 0) : (estimate?.linkedParapetLength ?? 0)} onChange={(e) => handleParapetChange('length', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-800" />
           </label>
           <label className="text-xs font-semibold text-slate-600">Height (ft)
             <NumberInput type="number" min="0" step="0.1" value={parapet.height ?? 0} onChange={(e) => handleParapetChange('height', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-800" />
+          </label>
+          <label className="text-xs font-semibold text-slate-600">Thickness (ft)
+            <NumberInput type="number" min="0" step="0.005" value={parapet.breadth ?? 0.75} onChange={(e) => handleParapetChange('breadth', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-800" />
           </label>
         </div>
       </div>
@@ -1454,6 +1458,10 @@ export function BrickworkModule({ brickwork, updateBrickwork, estimate, material
         <div>
           <span className="text-slate-500 font-medium">Openings Deductions: </span>
           <span className="font-extrabold text-amber-600">- {format2Dec(estimate?.totalDeductionsVolumeCft || 0)} CFT</span>
+        </div>
+        <div>
+          <span className="text-slate-500 font-medium">Parapet Volume: </span>
+          <span className="font-extrabold text-slate-800">+ {format2Dec(estimate?.parapetVolumeCft || 0)} CFT</span>
         </div>
         <div>
           <span className="text-slate-500 font-medium">Net Brickwork Volume: </span>
@@ -1725,7 +1733,7 @@ export function PlasteringModule({ plastering, updatePlastering, estimate, tiles
           <span className="font-extrabold text-blue-600">{format2Dec(estimate?.totalCeilingSqft || 0)} Sq.ft</span>
           {(Number(estimate?.ceilingSlabAreaSqft) || 0) > 0 && (
             <span className="ml-1 text-[11px] font-semibold text-teal-700">
-              Includes Section 7 Counter Slab + Bedrooms & Kitchen Lofts: {format2Dec(estimate.ceilingSlabAreaSqft)} Sq.ft
+              Includes Section 7 Counter Slab & Lofts: {format2Dec(estimate.counterLoftCeilingAreaSqft || 0)} Sq.ft · Paran Slab: {format2Dec(estimate.paranCeilingAreaSqft || 0)} Sq.ft
             </span>
           )}
         </div>
@@ -1814,7 +1822,7 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
     { id: 's4', name: 'Paran / Cupboard Slab', length: 6.5, breadth: 4.0, depth: 0.333 },
   ];
 
-  const slabs = Array.isArray(currentData.slabs) && currentData.slabs.length > 0 
+  const slabs = Array.isArray(currentData.slabs)
     ? currentData.slabs 
     : DEFAULT_SLABS;
 
@@ -1836,6 +1844,7 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
     const isSunshadeSlab = newSlabs[idx]?.id === 's3' || /window sunshade/i.test(String(newSlabs[idx]?.name || ''));
     newSlabs[idx] = { 
       ...newSlabs[idx], 
+      ...(isParanSlab(newSlabs[idx]) ? { kind: 'paran' } : {}),
       [field]: field === 'name' ? val : (val === '' ? '' : (isNaN(val) ? val : parseFloat(val))),
       ...(isSunshadeSlab && field === 'length' ? { isLengthManual: true } : {}),
       ...(isSunshadeSlab && field === 'breadth' ? { isBreadthManual: true } : {}),
@@ -1861,8 +1870,13 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
     updateSillLintel({ ...currentData, slabs: [...slabs, newSlab] });
   };
 
+  const addParanSlab = () => {
+    const count = slabs.filter(isParanSlab).length;
+    const newSlab = { id: createNextLocalId('paran', slabs), kind: 'paran', name: `Paran Slab ${count + 1}`, length: 0, breadth: 0, depth: 0.25, faces: 1 };
+    updateSillLintel({ ...currentData, slabs: [...slabs, newSlab] });
+  };
+
   const removeSlab = (idx) => {
-    if (slabs.length <= 1) return;
     updateSillLintel({ ...currentData, slabs: slabs.filter((_, i) => i !== idx) });
   };
 
@@ -1888,13 +1902,6 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
               onChange={updateMaterialSelection ? (v) => updateMaterialSelection(key, v) : null}
               materialsCatalog={materialsCatalog} defaultLabel="M-15 (1:2:4)" />
           ))}
-          <button
-            onClick={addSlab}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition-colors"
-          >
-            <PlusCircle className="w-4 h-4" />
-            Add Loft/Sunshade
-          </button>
         </div>
       </div>
 
@@ -2075,7 +2082,17 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
 
       {/* Lofts & Sunshades Table */}
       <div className="space-y-2 pt-2 border-t border-slate-100">
-        <span className="text-xs font-bold text-slate-700 uppercase">Lofts, Sunshades & Counter Slabs</span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-bold text-slate-700 uppercase">Lofts, Sunshades & Counter Slabs</span>
+          <button
+            type="button"
+            onClick={addSlab}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition-colors"
+          >
+            <PlusCircle className="w-4 h-4" />
+            Add Loft / Sunshade / Slab
+          </button>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
@@ -2091,6 +2108,7 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium">
               {slabs.map((s, idx) => {
+                if (isParanSlab(s)) return null;
                 const isSunshadeSlab = s.id === 's3' || /window sunshade/i.test(String(s.name || ''));
                 const linkedSunshade = estimate?.itemizedOuterSurfaces?.find((surface) => surface.id === 'o3');
                 const length = isSunshadeSlab && !s.isLengthManual ? (linkedSunshade?.length ?? estimate?.linkedSunshadeLength ?? s.length ?? 0) : (Number(s.length) || 0);
@@ -2146,7 +2164,6 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
                     <td className="py-2 px-3 text-center">
                       <button
                         onClick={() => removeSlab(idx)}
-                        disabled={slabs.length <= 1}
                         className="p-1 text-slate-400 hover:text-red-500 disabled:opacity-30"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -2160,10 +2177,10 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
               <tr className="border-t-2 border-slate-200 bg-slate-50/80 font-bold text-xs">
                 <td colSpan="4" className="py-2 px-3 text-slate-700">Total Slabs/Lofts:</td>
                 <td className="py-2 px-3 text-right font-black text-teal-700">
-                  {format2Dec(estimate?.totalSlabSurfaceAreaSqft || 0)} Sq.ft
+                  {format2Dec((estimate?.itemizedSlabs || []).filter(s => !isParanSlab(s)).reduce((sum, s) => sum + s.areaSqft, 0))} Sq.ft
                 </td>
                 <td className="py-2 px-3 text-right font-black text-indigo-600">
-                  {format2Dec(estimate?.totalLoftsVolumeCft || 0)} CFT
+                  {format2Dec((estimate?.itemizedSlabs || []).filter(s => !isParanSlab(s)).reduce((sum, s) => sum + s.volumeCft, 0))} CFT
                 </td>
                 <td></td>
               </tr>
@@ -2171,6 +2188,43 @@ export function SillLintelModule({ sillLintel, sillAndLintel: propSillAndLintel,
           </table>
         </div>
       </div>
+
+      <section className="space-y-2 border-t border-slate-100 pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="text-xs font-bold uppercase text-slate-700">Paran Slab</h4>
+          <button type="button" onClick={addParanSlab} className="flex items-center gap-1.5 rounded-xl bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-600 hover:bg-indigo-100">
+            <PlusCircle className="h-4 w-4" /> Add Paran Slab
+          </button>
+        </div>
+        <p className="text-[11px] text-slate-500">Area = Length × Breadth × Faces · Volume = Length × Breadth × Thickness</p>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead><tr className="border-b border-slate-200 bg-slate-50/60 font-bold uppercase text-slate-500">
+              {['Description', 'Length (ft)', 'Breadth (ft)', 'Thickness (ft)', 'Faces', 'Area (Sq.ft)', 'Volume (CFT)', 'Action'].map(label => <th key={label} className="px-3 py-2">{label}</th>)}
+            </tr></thead>
+            <tbody className="divide-y divide-slate-100">
+              {slabs.map((s, idx) => {
+                if (!isParanSlab(s)) return null;
+                const faces = Math.max(0, Math.floor(Number(s.faces ?? 1) || 0));
+                const area = (Number(s.length) || 0) * (Number(s.breadth) || 0) * faces;
+                return <tr key={s.id || idx}>
+                  <td className="px-3 py-2"><input aria-label="Paran slab description" value={s.name ?? ''} onChange={e => handleSlabChange(idx, 'name', e.target.value)} className="w-40 rounded border border-slate-200 bg-white px-2 py-1" /></td>
+                  {['length', 'breadth', 'depth', 'faces'].map(field => <td key={field} className="px-3 py-2">
+                    <NumberInput type="number" min="0" step={field === 'faces' ? '1' : 'any'} aria-label={`Paran slab ${field}`} value={field === 'faces' ? (s.faces ?? 1) : (s[field] ?? '')} onChange={e => handleSlabChange(idx, field, e.target.value)} className="w-20 rounded border border-slate-200 bg-white px-2 py-1" />
+                  </td>)}
+                  <td className="px-3 py-2 font-bold text-teal-700">{format2Dec(area)} Sq.ft</td>
+                  <td className="px-3 py-2 font-bold text-indigo-600">{format2Dec((Number(s.length) || 0) * (Number(s.breadth) || 0) * (Number(s.depth) || 0))} CFT</td>
+                  <td className="px-3 py-2"><button type="button" aria-label="Remove Paran Slab" onClick={() => removeSlab(idx)} className="text-slate-400 hover:text-red-500"><Trash2 className="h-4 w-4" /></button></td>
+                </tr>;
+              })}
+            </tbody>
+            <tfoot><tr className="border-t border-slate-200 bg-slate-50 font-bold"><td colSpan="5" className="px-3 py-2">Total Paran Slab</td>
+              <td className="px-3 py-2">{format2Dec((estimate?.itemizedSlabs || []).filter(isParanSlab).reduce((sum, s) => sum + s.areaSqft, 0))} Sq.ft</td>
+              <td className="px-3 py-2">{format2Dec((estimate?.itemizedSlabs || []).filter(isParanSlab).reduce((sum, s) => sum + s.volumeCft, 0))} CFT</td><td />
+            </tr></tfoot>
+          </table>
+        </div>
+      </section>
 
       {/* Module 7 Results Strip (Sill CFT, Lintel CFT, Lofts CFT, Rebar & Total Cost) */}
       <div className="p-3.5 rounded-xl bg-gradient-to-r from-teal-500/10 to-indigo-500/10 border border-teal-500/20 flex flex-wrap items-center justify-between gap-3 text-xs">

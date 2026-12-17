@@ -1,6 +1,7 @@
 import React from 'react';
 import { groupBomBySection } from '../utils/boqSections';
 import { DEFAULT_MATERIALS_CATALOG } from '../data/materialsData';
+import { isStandardBrickMortar } from '../../../shared/mortarKinds.js';
 
 const fmtNum = (val, decimals = 2) => {
   const n = Number(val) || 0;
@@ -35,6 +36,13 @@ const ROW_MORTAR_MAP = {
   12: { key: 'ceilingPlasterMixId', defaultLabel: 'Default ceiling plaster 1:3' },
   17: { key: 'tileMortarMixId', defaultLabel: 'Default tile mortar' },
   20: { key: 'staircaseMortarMixId', defaultLabel: 'Default brickwork mortar' },
+};
+
+const supportsMortarBasis = (mix, rowNumber) => {
+  if (rowNumber === 5 && isStandardBrickMortar(mix)) return true;
+  if (mix.quantityBasis === 'cft') return [5, 10, 20].includes(rowNumber);
+  if (mix.quantityBasis === 'sqft') return ![5, 10, 20].includes(rowNumber);
+  return true;
 };
 
 const RAW_MATERIAL_SELECTS = [
@@ -194,8 +202,8 @@ export function BomDetailedTable({
                             >
                               <option value="">{mortarCfg.defaultLabel}</option>
                               {mortarMixes.map((mix) => (
-                                <option key={mix.id} value={mix.id}>
-                                  {mix.name}{mix.mixRatio ? ` (${mix.mixRatio})` : ''}
+                                <option key={mix.id} value={mix.id} disabled={!supportsMortarBasis(mix, row.sno)}>
+                                  {mix.name}{mix.mixRatio && !mix.name.includes(mix.mixRatio) ? ` (${mix.mixRatio})` : ''}{row.sno === 5 && isStandardBrickMortar(mix) && mix.quantityBasis === 'sqft' ? ' — 0.064/CFT' : ''}{!supportsMortarBasis(mix, row.sno) ? ' — incompatible unit' : ''}
                                 </option>
                               ))}
                             </select>

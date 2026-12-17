@@ -8,6 +8,41 @@ import { DEFAULT_MATERIALS_CATALOG } from '../../frontend/src/data/materialsData
 import { getPagination, paginationMeta } from '../src/utils/pagination.js';
 import { requireAdmin } from '../src/middleware/authMiddleware.js';
 
+test('paran slab faces affect area only, with concrete volume based on dimensions', () => {
+  const data = structuredClone(BLANK_PROJECT_DATA);
+  data.sillAndLintel = { ...data.sillLintel, slabs: [{ id: 'p1', kind: 'paran', name: 'Paran Slab', length: 6.5, breadth: 4, depth: 0.33, faces: 2 }] };
+  const estimate = calculateFrontend(data, DEFAULT_RATES);
+  assert.equal(estimate.itemizedSlabs[0].areaSqft, 52);
+  assert.ok(Math.abs(estimate.totalLoftsVolumeCft - 8.58) < 1e-9);
+});
+
+test('paran slab face area automatically contributes to ceiling plaster and BOQ', () => {
+  const data = structuredClone(BLANK_PROJECT_DATA);
+  data.sillAndLintel = { ...data.sillLintel, slabs: [] };
+  const base = calculateFrontend(data, DEFAULT_RATES);
+  data.sillAndLintel.slabs = [{ id: 'p1', kind: 'paran', name: 'Paran Slab', length: 6.5, breadth: 4, depth: 0.33, faces: 2 }];
+  const updated = calculateFrontend(data, DEFAULT_RATES);
+  assert.equal(updated.paranCeilingAreaSqft, 52);
+  assert.equal(updated.totalCeilingSqft - base.totalCeilingSqft, 52);
+  const ceilingRow = updated.boqSchedule.find(row => row.sno === 14);
+  assert.equal(ceilingRow.qty, Math.round(updated.totalCeilingSqft * 10) / 10);
+  data.sillAndLintel.slabs[0].faces = 1;
+  assert.equal(calculateFrontend(data, DEFAULT_RATES).totalCeilingSqft - base.totalCeilingSqft, 26);
+});
+
+test('parapet dimensions contribute to net brickwork and its BOQ quantity', () => {
+  const data = structuredClone(BLANK_PROJECT_DATA);
+  data.brickwork.walls = [{ id: 'w', length: 20, breadth: 0.75, height: 10 }];
+  data.brickwork.openings = [];
+  data.brickwork.parapet = { isLengthManual: true, length: 108, breadth: 0.375, height: 3 };
+  const estimate = calculateFrontend(data, DEFAULT_RATES);
+  assert.equal(estimate.parapetVolumeCft, 121.5);
+  assert.equal(estimate.netBrickworkCft, 271.5);
+  assert.equal(estimate.boqSchedule.find((row) => row.sno === 13).qty, 271.5);
+  assert.equal(estimate.chamberBricksNos, 271.5 * 12);
+  assert.deepEqual(estimate, calculateBackend(data, DEFAULT_RATES));
+});
+
 test('BOQ rate overrides update amounts and project totals without changing material quantities', () => {
   const data = structuredClone(BLANK_PROJECT_DATA);
   data.footings.items = [{ id: 'f1', count: 2, length: 4, breadth: 4, depth: 1 }];
@@ -80,9 +115,91 @@ test('BOM mortar selections recalculate cement and sand in both calculators', ()
     const row = estimate.bomDetailed.find((item) => item.sno === sno);
     assert.ok(row.qty > 0);
     const volumeM3 = row.qty * thickness / 35.314;
-    assert.ok(Math.abs(row.cementBags - volumeM3 * mix.cementBagsPerM3) < 1e-8);
+    const expectedCement = sno === 12 ? row.qty * 0.015 : volumeM3 * mix.cementBagsPerM3;
+    assert.ok(Math.abs(row.cementBags - expectedCement) < 1e-8);
     assert.ok(Math.abs((row.msandCft + row.psandCft) - volumeM3 * mix.sandCftPerM3) < 1e-8);
   }
+});
+
+test('standard basement flyash cement uses the project factor of 0.064 bags per CFT', () => {
+  const data = structuredClone(BLANK_PROJECT_DATA);
+  data.basement = { ...data.basement, isFlyashLengthManual: true, flyashLength: 137.81, flyashBreadth: 1, flyashDepth: 1 };
+  data.materialSelections = { basementBrickId: 'brick_flyash', basementMortarMixId: 'mortar_brick_1_6' };
+  const estimate = calculateFrontend(data, DEFAULT_RATES, DEFAULT_MATERIALS_CATALOG);
+  const row = estimate.bomDetailed.find(item => item.sno === 5);
+  assert.ok(Math.abs(row.cementBags - 137.81 * 0.064) < 1e-9);
+  assert.deepEqual(estimate, calculateBackend(data, DEFAULT_RATES, DEFAULT_MATERIALS_CATALOG));
+});
+
+test('selecting 1:6 basement mortar preserves the cement factor for chamber bricks', () => {
+  const data = structuredClone(BLANK_PROJECT_DATA);
+  data.basement = { ...data.basement, isFlyashLengthManual: true, flyashLength: 218.67, flyashBreadth: 1, flyashDepth: 1 };
+  data.materialSelections = { basementBrickId: 'brick_chamber', basementMortarMixId: 'mortar_brick_1_6' };
+  const estimate = calculateFrontend(data, DEFAULT_RATES, DEFAULT_MATERIALS_CATALOG);
+  const row = estimate.bomDetailed.find(item => item.sno === 5);
+  assert.ok(Math.abs(row.cementBags - 218.67 * 0.064) < 1e-9);
+  assert.deepEqual(estimate, calculateBackend(data, DEFAULT_RATES, DEFAULT_MATERIALS_CATALOG));
+});
+
+test('standard basement mortar recovers quantities from an incompatible saved area basis', () => {
+  const data = structuredClone(BLANK_PROJECT_DATA);
+  data.basement = { ...data.basement, isFlyashLengthManual: true, flyashLength: 218.67, flyashBreadth: 1, flyashDepth: 1 };
+  data.materialSelections = { basementBrickId: 'brick_chamber', basementMortarMixId: 'mortar_brick_1_6' };
+  const catalog = DEFAULT_MATERIALS_CATALOG.map(m => m.id === 'mortar_brick_1_6' ? { ...m, quantityBasis: 'sqft' } : m);
+  const estimate = calculateFrontend(data, DEFAULT_RATES, catalog);
+  const row = estimate.bomDetailed.find(item => item.sno === 5);
+  assert.ok(Math.abs(row.cementBags - 218.67 * 0.064) < 1e-9);
+  assert.ok(row.msandCft > 0);
+  assert.ok(!estimate.quantityWarnings.some(w => w.includes('Basement brickwork requires')));
+});
+
+test('project cement factors apply to standard plaster, chamber brickwork and flooring PCC', () => {
+  const data = structuredClone(BLANK_PROJECT_DATA);
+  data.builtup.floors = [{ id: 'gf', length: 20, breadth: 25 }];
+  data.basement = { ...data.basement, height: 3 };
+  data.brickwork.walls = [{ id: 'w', length: 20, breadth: 0.75, height: 10 }];
+  data.plastering.rooms = [{ id: 'r', length: 10, breadth: 10, height: 10 }];
+  data.plastering.outerSurfaces = [{ id: 'o', length: 20, height: 10, multiplier: 1 }];
+  data.materialSelections = { flooringPccGradeId: 'grade_m20' };
+  const estimate = calculateFrontend(data, DEFAULT_RATES, DEFAULT_MATERIALS_CATALOG);
+  const row = sno => estimate.bomDetailed.find(item => item.sno === sno);
+  for (const [sno, factor] of [[6, 0.013], [10, 0.064], [11.5, 0.013], [12, 0.015]]) {
+    assert.ok(row(sno).qty > 0);
+    assert.ok(Math.abs(row(sno).cementBags - row(sno).qty * factor) < 1e-8);
+  }
+  assert.ok(Math.abs(row(9).cementBags - row(9).qty / 35 * 8.064) < 1e-8);
+});
+
+test('loft grade and staircase brickwork cement factors follow the project takeoff', () => {
+  const data = structuredClone(BLANK_PROJECT_DATA);
+  data.sillAndLintel = { ...data.sillLintel, slabs: [{ id: 's1', name: 'Loft', length: 10, breadth: 3, depth: 0.25 }] };
+  data.staircase = { ...data.staircase, stepsCount: 10, tread: 1, riser: 0.5, width: 4 };
+  data.materialSelections = { loftsGradeId: 'grade_m20' };
+  const estimate = calculateFrontend(data, DEFAULT_RATES, DEFAULT_MATERIALS_CATALOG);
+  const loft = estimate.bomDetailed.find(row => row.sno === 15);
+  const stair = estimate.bomDetailed.find(row => row.sno === 20);
+  assert.ok(Math.abs(loft.cementBags - loft.qty / 35.314 * 8.064) < 1e-8);
+  assert.ok(Math.abs(stair.cementBags - stair.qty * 0.064) < 1e-8);
+});
+
+test('custom material factors use the selected work quantity basis', () => {
+  const data = structuredClone(BLANK_PROJECT_DATA);
+  data.sillAndLintel = { ...data.sillLintel, slabs: [{ id: 's1', name: 'Loft', length: 10, breadth: 3, depth: 0.25 }] };
+  data.brickwork.walls = [{ id: 'w', length: 20, breadth: 0.75, height: 10 }];
+  data.plastering.rooms = [{ id: 'r', name: 'Hall', length: 10, breadth: 10, height: 10 }];
+  const catalog = [...DEFAULT_MATERIALS_CATALOG,
+    { id: 'custom_grade', category: 'concrete_grade', quantityBasis: 'cft', cementBagsPerM3: 0.25, sandCftPerM3: 0.5, aggCftPerM3: 1 },
+    { id: 'custom_brick_mix', category: 'mortar_mix', quantityBasis: 'cft', cementBagsPerM3: 0.064, sandCftPerM3: 0.4 },
+    { id: 'custom_plaster', category: 'mortar_mix', quantityBasis: 'sqft', cementBagsPerM3: 0.015, sandCftPerM3: 0.06 },
+  ];
+  data.materialSelections = { loftsGradeId: 'custom_grade', brickworkMortarMixId: 'custom_brick_mix', ceilingPlasterMixId: 'custom_plaster' };
+  const estimate = calculateFrontend(data, DEFAULT_RATES, catalog);
+  const row = sno => estimate.bomDetailed.find(item => item.sno === sno);
+  for (const [sno, factor] of [[15, 0.25], [10, 0.064], [12, 0.015]]) {
+    assert.ok(row(sno).qty > 0);
+    assert.ok(Math.abs(row(sno).cementBags - row(sno).qty * factor) < 1e-8);
+  }
+  assert.deepEqual(estimate, calculateBackend(data, DEFAULT_RATES, catalog));
 });
 
 test('inner and outer plaster BOM rows use independent mixes', () => {
@@ -102,7 +219,8 @@ test('inner and outer plaster BOM rows use independent mixes', () => {
   for (const [row, id] of [[inner, 'mortar_ceiling_1_3'], [outer, 'mortar_plaster_1_6']]) {
     const mix = DEFAULT_MATERIALS_CATALOG.find((item) => item.id === id);
     assert.ok(row.qty > 0);
-    assert.ok(Math.abs(row.cementBags - row.qty * 0.0625 / 35.314 * mix.cementBagsPerM3) < 1e-8);
+    const expectedCement = id === 'mortar_plaster_1_6' ? row.qty * 0.013 : row.qty * 0.0625 / 35.314 * mix.cementBagsPerM3;
+    assert.ok(Math.abs(row.cementBags - expectedCement) < 1e-8);
     assert.ok(Math.abs(row.psandCft - row.qty * 0.0625 / 35.314 * mix.sandCftPerM3) < 1e-8);
   }
 });
@@ -412,11 +530,14 @@ test('roof BOQ separates beam and slab costs and terrace plaster is independentl
   const plaster = result.boqSchedule.find((row) => row.item === 'Terrace Plastering Work');
   assert.equal(beam.qty, 40);
   assert.equal(slab.qty, 50);
-  assert.equal(beam.totalCost + slab.totalCost, result.totalRoofConcreteCost);
+  assert.ok(Math.abs(beam.materialCost + slab.materialCost - result.totalRoofConcreteCost * 0.65) < 1e-7);
+  assert.ok(Math.abs(beam.totalCost - beam.materialCost - beam.labourCost) < 1e-7);
+  assert.ok(Math.abs(slab.totalCost - slab.materialCost - slab.labourCost) < 1e-7);
   assert.equal(plaster.qty, 80);
-  assert.equal(plaster.totalCost, 1600);
+  assert.equal(plaster.materialCost, 960);
+  assert.equal(plaster.totalCost, plaster.materialCost + plaster.labourCost);
   const unpriced = calculateFrontend(data, { ...rates, rateTerracePlasterMaterialPerSqft: 0, rateTerracePlasterLabourPerSqft: 0 });
-  assert.equal(result.totalDirectCost - unpriced.totalDirectCost, 1600);
+  assert.equal(result.totalDirectCost - unpriced.totalDirectCost, 960);
   assert.ok(unpriced.quantityWarnings.some((warning) => warning.includes('Terrace plastering')));
 });
 

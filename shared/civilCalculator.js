@@ -1,6 +1,10 @@
 import { getOpeningKind } from './openingKinds.js';
 import { applyTradeLabour } from './tradeLabour.js';
+import { applyCivilLabour } from './civilLabour.js';
+import { applyGroupLabour, applyActivityRates } from './groupLabour.js';
 import { priceBoqRow } from './boqPricing.js';
+import { isParanSlab } from './slabKinds.js';
+import { isStandardBrickMortar } from './mortarKinds.js';
 
 /**
  * Comprehensive Audited Civil Engine covering Modules 1 to 7:
@@ -54,6 +58,17 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     .filter(([, material]) => material)
     .map(([key, material]) => [key, Number(material.rate)]));
   const rates = { ...rawRates, ...rawMaterialRates, cement: effectiveCementRate };
+  const basisWarnings = new Set();
+  const usesDefaultBasis = id => !id || !findMat(id)?.quantityBasis || findMat(id).quantityBasis === 'm3';
+  // Coefficient columns retain their original API names for existing catalog entries.
+  const materialMultiplier = (material, volumeCft, work) => {
+    const basis = material?.quantityBasis || 'm3';
+    if (basis === 'm3') return volumeCft / 35.314;
+    const unit = basis === 'cft' ? 'CFT' : 'Sq.ft';
+    if (work?.unit === unit) return work.qty;
+    if (volumeCft > 0) basisWarnings.add(`${material?.name || 'Material'} requires a ${unit} work quantity for its factor.`);
+    return 0;
+  };
   const concreteDefaults = {
     grade_m7_5: [3.412, 16.733, 33.467], grade_m20: [8.064, 14.832, 29.664],
     grade_m15: [6.336, 15.538, 31.076],
@@ -63,7 +78,7 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     const fallback = findMat(defaultGrade);
     const m = selected?.category === 'concrete_grade' && Number(selected.cementBagsPerM3) > 0 ? selected : fallback;
     const [cement, sand, aggregate] = concreteDefaults[defaultGrade];
-    const m3 = volCft / 35.314;
+    const m3 = m?.quantityBasis === 'cft' ? volCft : volCft / 35.314;
     return {
       cementBags: m3 * (Number(m?.cementBagsPerM3) > 0 ? Number(m.cementBagsPerM3) : cement),
       sandCft: m3 * (Number(m?.cementBagsPerM3) > 0 ? (Number(m.sandCftPerM3) || 0) : sand),
@@ -81,10 +96,10 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     }
     return { nosPerCft: defaultNosPerCft, rate: defaultRate, name: null };
   };
-  const calcMortarMix = (volCft, selId, defaultCementBags, defaultSandCft) => {
+  const calcMortarMix = (volCft, selId, defaultCementBags, defaultSandCft, work) => {
     const mix = selId ? findMat(selId) : null;
     if (mix?.category === 'mortar_mix' && Number(mix.cementBagsPerM3) > 0) {
-      const volumeM3 = volCft / 35.314;
+      const volumeM3 = materialMultiplier(mix, volCft, work);
       return {
         cementBags: volumeM3 * Number(mix.cementBagsPerM3),
         sandCft: volumeM3 * (Number(mix.sandCftPerM3) || 0),
@@ -107,9 +122,9 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     const unitCft = dims.reduce((product, dimension) => product * dimension, 1) / 1728;
     return Math.min(1, Math.max(0, 1 - unitCft * nosPerCft));
   };
-  const masonryMortarMix = (volumeCft, mixId) => {
+  const masonryMortarMix = (volumeCft, mixId, masonryQty) => {
     const volumeM3 = volumeCft / 35.314;
-    return calcMortarMix(volumeCft, mixId, volumeM3 * 7.5, volumeM3 * 50);
+    return calcMortarMix(volumeCft, mixId, volumeM3 * 7.5, volumeM3 * 50, { unit: 'CFT', qty: masonryQty });
   };
   const steelTakeoff = (sillAndLintel || data?.sillLintel || {}).steelTakeoff || {};
   const hasSteelTakeoff = (key) => steelTakeoff[key] !== undefined && steelTakeoff[key] !== null && steelTakeoff[key] !== '' && Number(steelTakeoff[key]) >= 0;
@@ -314,9 +329,17 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
   const basementBrickSpec = getBrickSpec(matSel.basementBrickId, 12, rates.brickFlyash);
   const basementBrickworkCft = bsmFlyashL * bsmFlyashB * bsmFlyashD;
   const basementFlyashBricksNos = basementBrickworkCft * basementBrickSpec.nosPerCft;
-  const basementMortarFraction = masonryMortarFraction(matSel.basementBrickId || 'brick_flyash', basementBrickSpec.nosPerCft, basement?.mortarVolumePercent);
-  const basementMortar = masonryMortarMix(basementBrickworkCft * (basementMortarFraction ?? 0), matSel.basementMortarMixId);
-  const basementFlyashCementBags = basementMortar.cementBags;
+  const basementMix = findMat(matSel.basementMortarMixId);
+  const standardBasementMix = !matSel.basementMortarMixId || isStandardBrickMortar(basementMix, matSel.basementMortarMixId);
+  const basementMortarFraction = masonryMortarFraction(matSel.basementBrickId || 'brick_flyash', basementBrickSpec.nosPerCft, basement?.mortarVolumePercent)
+    ?? (standardBasementMix ? masonryMortarFraction('brick_flyash', 12, null) : null);
+  const basementMortarVolume = basementBrickworkCft * (basementMortarFraction ?? 0);
+  const incompatibleStandardBasementMix = standardBasementMix && basementMix?.quantityBasis === 'sqft';
+  const basementMortar = masonryMortarMix(basementMortarVolume, incompatibleStandardBasementMix ? '' : matSel.basementMortarMixId, basementBrickworkCft);
+  // Standard flyash and chamber basement brickwork share the project takeoff factor.
+  const basementUsesBrickFactor = standardBasementMix && (incompatibleStandardBasementMix || usesDefaultBasis(matSel.basementMortarMixId)
+    || !(Number(basementMix?.cementBagsPerM3) > 0));
+  const basementFlyashCementBags = basementUsesBrickFactor ? basementBrickworkCft * 0.064 : basementMortar.cementBags;
   const basementFlyashSandCft = basementMortar.sandCft;
 
   const basementBrickworkMatCost = (basementFlyashCementBags * rates.cement) + (basementFlyashBricksNos * basementBrickSpec.rate) + (basementFlyashSandCft * rates.msand);
@@ -325,8 +348,9 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
 
   const basementPlasteringSqft = bsmPerimeter * bsmHeight * 2;
   const defaultBsmPlasterBags = ((basementPlasteringSqft * 0.05) / 35.314) * 7.5;
-  const basementPlasterMix = calcMortarMix(basementPlasteringSqft * 0.05, matSel.basementPlasterMixId, defaultBsmPlasterBags, defaultBsmPlasterBags * (20.0 / 3.0));
-  const bsmPlasterCementBags = basementPlasterMix.cementBags;
+  const basementPlasterMix = calcMortarMix(basementPlasteringSqft * 0.05, matSel.basementPlasterMixId, defaultBsmPlasterBags, defaultBsmPlasterBags * (20.0 / 3.0), { unit: 'Sq.ft', qty: basementPlasteringSqft });
+  const bsmPlasterCementBags = (!matSel.basementPlasterMixId || matSel.basementPlasterMixId === 'mortar_plaster_1_6') && usesDefaultBasis(matSel.basementPlasterMixId)
+    ? basementPlasteringSqft * 0.013 : basementPlasterMix.cementBags;
   const bsmPlasterSandCft = basementPlasterMix.sandCft;
   const basementPlasterMatCost = (bsmPlasterCementBags * rates.cement) + (bsmPlasterSandCft * rates.psand);
   const basementPlasterLabCost = basementPlasteringSqft * rates.labourBasementPlasterPerSqft;
@@ -350,7 +374,8 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
 
   const flooringPccSqft = netBasementArea;
   const flooringPccMix = calcConcreteMix(flooringPccSqft * 0.375, matSel.flooringPccGradeId, 'grade_m7_5');
-  const flooringPccCementBags = flooringPccMix.cementBags;
+  // Flooring PCC schedule quantity is in Sq.ft; use the requested quantity / 35 factor.
+  const flooringPccCementBags = flooringPccSqft / 35 * calcConcreteMix(35.314, matSel.flooringPccGradeId, 'grade_m7_5').cementBags;
   const flooringPccSandCft = flooringPccMix.sandCft;
   const flooringPccAggCft = flooringPccMix.aggCft;
   const flooringPccMatCost = (flooringPccCementBags * rates.cement) + (flooringPccSandCft * rates.msand) + (flooringPccAggCft * rates.aggregate);
@@ -374,6 +399,14 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     return { ...w, length: l, breadth: b, height: h, volumeCft: vol };
   });
 
+  const parapetInput = brickwork?.parapet || {};
+  const computedParapetLength = parapetInput.isLengthManual
+    ? (Number(parapetInput.length) || 0)
+    : (computedGfPerimeter > 0 ? computedGfPerimeter + 10 : 0);
+  const parapetBreadth = Math.max(0, Number(parapetInput.breadth ?? 0.75) || 0);
+  const parapetHeight = Math.max(0, Number(parapetInput.height) || 0);
+  const parapetVolumeCft = Math.max(0, computedParapetLength) * parapetBreadth * parapetHeight;
+
   // Openings Deductions
   const rawOpenings = brickwork?.openings || [];
   let totalDeductionsVolumeCft = 0;
@@ -394,7 +427,7 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
 
   const superBrickSpec = getBrickSpec(matSel.brickworkBrickId, 12, rates.brickChamber);
   // Net Brickwork Volume: Gross - Deductions = 1485 - 168.75 = 1316.25 CFT
-  const netBrickworkCft = grossWallVolumeCft > 0 ? Math.max(0, grossWallVolumeCft - totalDeductionsVolumeCft) : 0;
+  const netBrickworkCft = Math.max(0, grossWallVolumeCft - totalDeductionsVolumeCft) + parapetVolumeCft;
   // Bricks Count: Net CFT * nosPerCft (default 12 Nos/CFT)
   const chamberBricksNos = netBrickworkCft * superBrickSpec.nosPerCft;
 
@@ -402,8 +435,10 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
   // Cement = (Net CFT / 35.314) * (1.54/7) * (1440/50) = 73.711 bags
   // M-Sand = Cement * 8.0 = 589.688 CFT
   const brickworkMortarFraction = masonryMortarFraction(matSel.brickworkBrickId || 'brick_chamber', superBrickSpec.nosPerCft, brickwork?.mortarVolumePercent);
-  const chamberMortar = masonryMortarMix(netBrickworkCft * (brickworkMortarFraction ?? 0), matSel.brickworkMortarMixId);
-  const chamberCementBags = chamberMortar.cementBags;
+  const chamberMortar = masonryMortarMix(netBrickworkCft * (brickworkMortarFraction ?? 0), matSel.brickworkMortarMixId, netBrickworkCft);
+  const chamberCementBags = (!matSel.brickworkBrickId || matSel.brickworkBrickId === 'brick_chamber')
+    && (!matSel.brickworkMortarMixId || matSel.brickworkMortarMixId === 'mortar_brick_1_6') && usesDefaultBasis(matSel.brickworkMortarMixId)
+    ? netBrickworkCft * 0.064 : chamberMortar.cementBags;
   const chamberSandCft = chamberMortar.sandCft;
 
   const chamberBrickworkMatCost = (chamberCementBags * rates.cement) + 
@@ -418,10 +453,14 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
   // From DATA SHEET Section 6 & Sheet 4.PLASTERING
   const currentSillLintel = sillAndLintel || data?.sillLintel || {};
   const rawSlabs = Array.isArray(currentSillLintel?.slabs) ? currentSillLintel.slabs : [];
-  const ceilingSlabAreaSqft = rawSlabs.reduce((sum, slab) =>
-    /counter|loft/i.test(String(slab.name || ''))
+  const paranCeilingAreaSqft = rawSlabs.reduce((sum, slab) => isParanSlab(slab)
+    ? sum + (Number(slab.length) || 0) * (Number(slab.breadth) || 0) * Math.max(0, Math.floor(Number(slab.faces ?? 1) || 0))
+    : sum, 0);
+  const counterLoftCeilingAreaSqft = rawSlabs.reduce((sum, slab) =>
+    !isParanSlab(slab) && /counter|loft/i.test(String(slab.name || ''))
       ? sum + (Number(slab.length) || 0) * (Number(slab.breadth) || 0)
       : sum, 0);
+  const ceilingSlabAreaSqft = counterLoftCeilingAreaSqft + paranCeilingAreaSqft;
   const rawRooms = plastering?.rooms || [];
   let totalCeilingSqft = 0;
   let totalInnerWallGrossSqft = 0;
@@ -452,10 +491,6 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
   const linkedWindowRun = itemizedOpenings
     .filter((opening) => getOpeningKind(opening) === 'window')
     .reduce((sum, opening) => sum + (Number(opening.width) || 0) * (Number(opening.nos) || 0), 0);
-  const parapetInput = brickwork?.parapet || {};
-  const computedParapetLength = parapetInput.isLengthManual
-    ? (Number(parapetInput.length) || 0)
-    : computedGfPerimeter + 10;
   const linkedOuterSurfaceLength = (surface) => {
     if (surface.isLengthManual) return Number(surface.length) || 0;
     if ((Number(surface.length) || 0) > 0) return Number(surface.length);
@@ -500,8 +535,9 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
   // Plastering Materials from BOQ Rows 14, 15, 16:
   // Ceiling Plaster (1:3 Mortar): Cement = ((808 * 0.05)/35.314) * 11.08 = 12.676 bags, P-Sand = Cement * 4.0 = 50.703 CFT
   const defaultCeilingBags = ((totalCeilingSqft * 0.05) / 35.314) * 11.08;
-  const ceilingMortar = calcMortarMix(totalCeilingSqft * 0.05, matSel.ceilingPlasterMixId, defaultCeilingBags, defaultCeilingBags * 4.0);
-  const ceilingCementBags = ceilingMortar.cementBags;
+  const ceilingMortar = calcMortarMix(totalCeilingSqft * 0.05, matSel.ceilingPlasterMixId, defaultCeilingBags, defaultCeilingBags * 4.0, { unit: 'Sq.ft', qty: totalCeilingSqft });
+  const ceilingCementBags = (!matSel.ceilingPlasterMixId || matSel.ceilingPlasterMixId === 'mortar_ceiling_1_3') && usesDefaultBasis(matSel.ceilingPlasterMixId)
+    ? totalCeilingSqft * 0.015 : ceilingMortar.cementBags;
   const ceilingPsandCft = ceilingMortar.sandCft;
   const ceilingPlasterMatCost = (ceilingCementBags * rates.cement) + (ceilingPsandCft * rates.psand);
   const ceilingPlasterLabCost = totalCeilingSqft * (Number(rates.labourCeilingPlasterPerSqft ?? 0));
@@ -511,10 +547,13 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
   const calcWallPlasterMix = (area, mixId) => {
     const volume = area * 0.0625;
     const defaultBags = (volume / 35.314) * 7.5;
-    return calcMortarMix(volume, mixId, defaultBags, defaultBags * (20.0 / 3.0));
+    return calcMortarMix(volume, mixId, defaultBags, defaultBags * (20.0 / 3.0), { unit: 'Sq.ft', qty: area });
   };
   const innerWallMortar = calcWallPlasterMix(netInnerPlasteringSqft, matSel.innerWallPlasterMixId ?? matSel.wallPlasterMixId);
-  const outerWallMortar = calcWallPlasterMix(totalOuterPlasteringSqft, matSel.outerWallPlasterMixId ?? matSel.wallPlasterMixId);
+  const outerWallMixId = matSel.outerWallPlasterMixId ?? matSel.wallPlasterMixId;
+  const outerWallMix = calcWallPlasterMix(totalOuterPlasteringSqft, outerWallMixId);
+  const outerWallMortar = { ...outerWallMix, cementBags: (!outerWallMixId || outerWallMixId === 'mortar_plaster_1_6') && usesDefaultBasis(outerWallMixId)
+    ? totalOuterPlasteringSqft * 0.013 : outerWallMix.cementBags };
   const wallPlasterCementBags = innerWallMortar.cementBags + outerWallMortar.cementBags;
   const wallPlasterPsandCft = innerWallMortar.sandCft + outerWallMortar.sandCft;
   const innerWallPlasterMatCost = innerWallMortar.cementBags * rates.cement + innerWallMortar.sandCft * rates.psand;
@@ -602,11 +641,12 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
       ? (Number(linkedSunshadeSurface?.height ?? s.breadth) || 0)
       : (Number(s.breadth) || 0);
     const d = Number(s.depth) || 0;
-    const areaSqft = l * b;
+    const faces = isParanSlab(s) ? Math.max(0, Math.floor(Number(s.faces ?? 1) || 0)) : 1;
+    const areaSqft = l * b * faces;
     const vol = l * b * d;
     totalSlabSurfaceAreaSqft += areaSqft;
     totalLoftsVolumeCft += vol;
-    return { ...s, length: l, breadth: b, depth: d, areaSqft, volumeCft: vol };
+    return { ...s, length: l, breadth: b, depth: d, faces, areaSqft, volumeCft: vol };
   });
 
   // Lofts Concrete Material (M20: 8.064 bags/m3, 3.2 kg/cft steel)
@@ -792,7 +832,7 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     : 0;
   const tileMortarVolumeCft = tileMortarAreaSqft * 0.21;
   const defaultTileMortarBags = (tileMortarVolumeCft / 35.314) * 7.5;
-  const tileMortar = calcMortarMix(tileMortarVolumeCft, matSel.tileMortarMixId, defaultTileMortarBags, defaultTileMortarBags * (20 / 3));
+  const tileMortar = calcMortarMix(tileMortarVolumeCft, matSel.tileMortarMixId, defaultTileMortarBags, defaultTileMortarBags * (20 / 3), { unit: 'Sq.ft', qty: tileMortarAreaSqft });
   const tileMortarCementBags = tileMortar.cementBags;
   const tileMortarSandCft = tileMortar.sandCft;
   const tileMortarCost = (tileMortarCementBags * rates.cement) + (tileMortarSandCft * rates.msand);
@@ -912,10 +952,13 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
   const scBrickSpec = getBrickSpec(matSel.staircaseBrickId, 12, rates.brickChamber);
   const scMortarFraction = masonryMortarFraction(matSel.staircaseBrickId || 'brick_chamber', scBrickSpec.nosPerCft, scInput.mortarVolumePercent);
   const scBrickNos = scBrickworkVolumeCft * scBrickSpec.nosPerCft;
-  const scBrickMortar = masonryMortarMix(scBrickworkVolumeCft * (scMortarFraction ?? 0), matSel.staircaseMortarMixId);
+  const scBrickMix = masonryMortarMix(scBrickworkVolumeCft * (scMortarFraction ?? 0), matSel.staircaseMortarMixId, scBrickworkVolumeCft);
+  const scUsesBrickFactor = (!matSel.staircaseBrickId || matSel.staircaseBrickId === 'brick_chamber')
+    && (!matSel.staircaseMortarMixId || matSel.staircaseMortarMixId === 'mortar_brick_1_6') && usesDefaultBasis(matSel.staircaseMortarMixId);
+  const scBrickMortar = { ...scBrickMix, cementBags: scUsesBrickFactor ? scBrickworkVolumeCft * 0.064 : scBrickMix.cementBags };
   const scBrickMatCost = scBrickNos * scBrickSpec.rate + scBrickMortar.cementBags * rates.cement + scBrickMortar.sandCft * rates.msand;
   const defaultScMortar = masonryMortarMix(scBrickworkVolumeCft * (masonryMortarFraction('brick_chamber', 12, null) ?? 0), '');
-  const defaultScMaterialCost = scBrickworkVolumeCft * 12 * rates.brickChamber + defaultScMortar.cementBags * rates.cement + defaultScMortar.sandCft * rates.msand;
+  const defaultScMaterialCost = scBrickworkVolumeCft * 12 * rates.brickChamber + scBrickworkVolumeCft * 0.064 * rates.cement + defaultScMortar.sandCft * rates.msand;
   const scBrickLabCost = Math.max(0, scBrickworkVolumeCft * (rates.rateStaircaseBrickSteps ?? 0) - defaultScMaterialCost);
   const scBrickworkCost = scBrickMatCost + scBrickLabCost;
 
@@ -1610,6 +1653,7 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     },
     ...itemizedAdditional.map((a) => ({
       category: 'additional',
+      section: 'Additional / External Works',
       item: a.name || 'Additional Infrastructure Work',
       unit: a.unit || 'LS',
       qty: a.qty,
@@ -1621,7 +1665,21 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
   ];
 
   const tradePricing = applyTradeLabour(boqSchedule, data.tradeLabourRates, totalBuiltupArea);
-  boqSchedule = tradePricing.rows;
+  const groupRates = data.groupLabourRates || {};
+  const civilLabourPricing = applyCivilLabour(tradePricing.rows, totalBuiltupArea, rates.civilLabourPerSqft ?? 450);
+  const civilEnabled = groupRates.civil?.enabled !== false;
+  // Overall rates remain the fallback in both modes. Activity overrides are
+  // applied only when the corresponding group is switched ON.
+  const overallRates = Object.fromEntries(Object.entries(groupRates).map(([key, config]) => [
+    key, { ...config, enabled: config.rate !== '' && config.rate != null },
+  ]));
+  const groupPricing = applyGroupLabour(civilLabourPricing.rows,
+    { ...overallRates, civil: { enabled: false } }, totalBuiltupArea);
+  groupPricing.summary.civil = {
+    ...civilLabourPricing.summary, basis: totalBuiltupArea, enabled: civilEnabled,
+    labourCost: civilLabourPricing.summary.allocated,
+  };
+  boqSchedule = applyActivityRates(groupPricing.rows, groupRates, data.activityLabourRates);
 
   // Contract unit rates are independent of the underlying material and labour
   // estimates. Keep their difference visible as a rate adjustment.
@@ -2028,7 +2086,7 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     },
   ];
 
-  const quantityWarnings = [];
+  const quantityWarnings = [...basisWarnings];
   if (terracePlasterSqft > 0 && terracePlasterMatCost + terracePlasterLabCost === 0) {
     quantityWarnings.push('Terrace plastering needs material or labour rates.');
   }
@@ -2109,6 +2167,7 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     itemizedWalls,
     itemizedOpenings,
     grossWallVolumeCft,
+    parapetVolumeCft,
     totalDeductionsVolumeCft,
     netBrickworkCft,
     chamberBricksNos,
@@ -2124,6 +2183,8 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     totalInnerWallGrossSqft,
     grossOuterPlasteringSqft,
     ceilingSlabAreaSqft,
+    paranCeilingAreaSqft,
+    counterLoftCeilingAreaSqft,
     windowSunshadeAreaSqft,
     totalSlabSurfaceAreaSqft,
     netInnerPlasteringSqft,
@@ -2237,6 +2298,8 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     costPerSqft,
     costCheck,
     tradeLabourSummary: tradePricing.summary,
+    civilLabourSummary: civilLabourPricing.summary,
+    groupLabourSummary: groupPricing.summary,
     areaWisePaintingCost,
     boqSchedule: boqSchedule.map((row, idx) => ({ ...row, sno: idx + 1 })),
     foundationSchedule,

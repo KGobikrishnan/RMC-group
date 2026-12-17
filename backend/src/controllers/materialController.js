@@ -10,6 +10,7 @@ export function mapMaterialRow(row) {
     name: row.name,
     mixRatio: row.mix_ratio || '',
     unit: row.unit || 'Nos',
+    quantityBasis: row.quantity_basis || 'm3',
     cementBagsPerM3: Number(row.cement_bags_per_m3) || 0,
     sandCftPerM3: Number(row.sand_cft_per_m3) || 0,
     aggCftPerM3: Number(row.agg_cft_per_m3) || 0,
@@ -73,6 +74,7 @@ export async function saveMaterial(req, res) {
       name,
       mixRatio = '',
       unit = 'Nos',
+      quantityBasis = 'm3',
       cementBagsPerM3 = 0,
       sandCftPerM3 = 0,
       aggCftPerM3 = 0,
@@ -86,6 +88,10 @@ export async function saveMaterial(req, res) {
     }
     if (String(category).length > 100 || String(name).length > 255 || String(unit).length > 50 || String(mixRatio).length > 100) {
       return res.status(400).json({ success: false, error: 'Material text fields exceed their allowed lengths.' });
+    }
+    const allowedBases = category === 'concrete_grade' ? ['m3', 'cft'] : category === 'mortar_mix' ? ['m3', 'cft', 'sqft'] : ['m3'];
+    if (!allowedBases.includes(quantityBasis)) {
+      return res.status(400).json({ success: false, error: 'Invalid quantity basis for this material category.' });
     }
     const numericValues = { cementBagsPerM3, sandCftPerM3, aggCftPerM3, nosPerCft, rate };
     for (const [field, rawValue] of Object.entries(numericValues)) {
@@ -104,8 +110,8 @@ export async function saveMaterial(req, res) {
     const result = await pool.query(
       `INSERT INTO materials (
         id, category, name, mix_ratio, unit,
-        cement_bags_per_m3, sand_cft_per_m3, agg_cft_per_m3, nos_per_cft, rate, spec, updated_at
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,CURRENT_TIMESTAMP)
+        cement_bags_per_m3, sand_cft_per_m3, agg_cft_per_m3, nos_per_cft, rate, spec, quantity_basis, updated_at
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,CURRENT_TIMESTAMP)
       ON CONFLICT (id) DO UPDATE SET
         category = EXCLUDED.category,
         name = EXCLUDED.name,
@@ -117,6 +123,7 @@ export async function saveMaterial(req, res) {
         nos_per_cft = EXCLUDED.nos_per_cft,
         rate = EXCLUDED.rate,
         spec = EXCLUDED.spec,
+        quantity_basis = EXCLUDED.quantity_basis,
         updated_at = CURRENT_TIMESTAMP
       RETURNING *`,
       [
@@ -131,6 +138,7 @@ export async function saveMaterial(req, res) {
         Number(nosPerCft) || 0,
         Number(rate) || 0,
         String(spec || '').trim(),
+        quantityBasis,
       ]
     );
 

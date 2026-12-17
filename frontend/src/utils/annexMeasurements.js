@@ -1,3 +1,5 @@
+import { isParanSlab } from '../../../shared/slabKinds.js';
+
 export function measurementBlocks(estimate) {
   const n = v => (Number(v) || 0).toLocaleString('en-IN', { maximumFractionDigits: 3 });
   return [
@@ -16,7 +18,9 @@ export function measurementBlocks(estimate) {
     { title: 'Outer plastering surfaces', headers: ['Surface', 'Length (ft)', 'Height (ft)', 'Faces', 'Area (sq.ft)'],
       rows: (estimate.itemizedOuterSurfaces || []).map(r => [r.name, n(r.length), n(r.height), n(r.multiplier), n(r.area)]) },
     { title: 'Lofts, sunshades and counter slabs', headers: ['Description', 'Length (ft)', 'Breadth (ft)', 'Depth (ft)', 'Area (sq.ft)', 'Volume (CFT)'],
-      rows: (estimate.itemizedSlabs || []).map(r => [r.name, n(r.length), n(r.breadth), n(r.depth), n(r.areaSqft), n(r.volumeCft)]) },
+      rows: (estimate.itemizedSlabs || []).filter(r => !isParanSlab(r)).map(r => [r.name, n(r.length), n(r.breadth), n(r.depth), n(r.areaSqft), n(r.volumeCft)]) },
+    { title: 'Paran slabs', headers: ['Description', 'Length (ft)', 'Breadth (ft)', 'Thickness (ft)', 'Faces', 'Area (sq.ft)', 'Volume (CFT)'],
+      rows: (estimate.itemizedSlabs || []).filter(isParanSlab).map(r => [r.name, n(r.length), n(r.breadth), n(r.depth), n(r.faces), n(r.areaSqft), n(r.volumeCft)]) },
     { title: 'Wall cladding and dado', headers: ['Surface', 'Length (ft)', 'Height (ft)', 'Area (sq.ft)'],
       rows: (estimate.tileCladdingItems || []).map(r => [r.name, n(r.length), n(r.height), n(r.area)]) },
     { title: 'Doors and windows', headers: ['Description', 'Nos', 'Length (ft)', 'Height (ft)', 'Area (sq.ft)'],

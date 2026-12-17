@@ -26,6 +26,7 @@ import {
 import { calculateCivilEstimateComplete } from '../utils/calculator';
 import { priceBoqRow } from '../../../shared/boqPricing.js';
 import { downloadBoqPdf } from '../utils/boqPdf';
+import { downloadLabourBoqPdf } from '../utils/labourBoqPdf';
 import { DEFAULT_RATES } from '../data/initialData';
 import { FoundationQuotationView } from './DeliverablesViews';
 import { saveProjectToBackend } from '../api/rmcApi';
@@ -74,16 +75,21 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
   const [rateDirty, setRateDirty] = useState(false);
   const [rateSaving, setRateSaving] = useState(false);
   const [rateStatus, setRateStatus] = useState('');
+  const [civilRateDraft, setCivilRateDraft] = useState(() =>
+    String(project?.schedule_rates?.civilLabourPerSqft ?? project?.scheduleRates?.civilLabourPerSqft ?? DEFAULT_RATES.civilLabourPerSqft ?? 450));
+  const [civilRateDirty, setCivilRateDirty] = useState(false);
+  const [civilRateSaving, setCivilRateSaving] = useState(false);
+  const [civilRateStatus, setCivilRateStatus] = useState('');
+  const [groupLabourRates, setGroupLabourRates] = useState(() => rawEstimateData.groupLabourRates || {});
+  const [activityLabourRates, setActivityLabourRates] = useState(() => rawEstimateData.activityLabourRates || {});
   const [marginDraft, setMarginDraft] = useState(() => Number(
     project?.schedule_rates?.contractorMarginPct ?? project?.scheduleRates?.contractorMarginPct ?? DEFAULT_RATES.contractorMarginPct ?? 0
   ));
   const [marginDirty, setMarginDirty] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfError, setPdfError] = useState('');
-  const [tradeRates, setTradeRates] = useState(() => rawEstimateData.tradeLabourRates || {});
-  const [tradeDirty, setTradeDirty] = useState(false);
-  const [tradeSaving, setTradeSaving] = useState(false);
-  const [tradeStatus, setTradeStatus] = useState('');
+  const [labourPdfBusy, setLabourPdfBusy] = useState(false);
+  const [labourPdfError, setLabourPdfError] = useState('');
   const bomMatSel = bomMatState.projectId === project?.id
     ? bomMatState.selections
     : (rawEstimateData.materialSelections || {});
@@ -94,8 +100,11 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
   const materialsCatalog = Array.isArray(propMaterialsCatalog) && propMaterialsCatalog.length > 0
     ? propMaterialsCatalog
     : loadMaterialsCatalog();
-  const estimateData = { ...rawEstimateData, materialSelections: bomMatSel, boqRateOverrides: rateDraft, tradeLabourRates: tradeRates };
-  const rates = { ...DEFAULT_RATES, ...(project.schedule_rates || project.scheduleRates || {}), contractorMarginPct: marginDraft };
+  const estimateData = { ...rawEstimateData, materialSelections: bomMatSel, boqRateOverrides: rateDraft, groupLabourRates, activityLabourRates };
+  const savedRates = { ...DEFAULT_RATES, ...(project.schedule_rates || project.scheduleRates || {}) };
+  const validCivilRate = civilRateDraft !== '' && Number.isFinite(Number(civilRateDraft)) && Number(civilRateDraft) >= 0;
+  const rates = { ...savedRates, contractorMarginPct: marginDraft,
+    civilLabourPerSqft: validCivilRate ? Number(civilRateDraft) : savedRates.civilLabourPerSqft ?? 450 };
   
   // Recalculate using audited engine to ensure 100% precision
   const estimate = calculateCivilEstimateComplete(estimateData, rates, materialsCatalog);
@@ -112,38 +121,17 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
     }
   };
 
-  const changeTradeRate = (key, value) => {
-    setTradeRates(prev => ({ ...prev, [key]: value }));
-    setTradeDirty(true);
-    setTradeStatus('');
-  };
-
-  const saveTradeRates = async () => {
-    const entries = Object.entries(tradeRates).filter(([, value]) => value !== '' && value != null);
-    if (entries.some(([, value]) => !Number.isFinite(Number(value)) || Number(value) < 0)) {
-      setTradeStatus('Enter valid non-negative labour rates.');
-      return;
-    }
-    setTradeSaving(true);
-    setTradeStatus('');
+  const handleDownloadLabourBoq = async () => {
+    setLabourPdfBusy(true);
+    setLabourPdfError('');
     try {
-      const result = await saveProjectToBackend({
-        id: project.id, clientId: project.client_id || null, title: project.title,
-        projectCode: project.project_code, projectType: project.project_type,
-        siteAddress: project.site_address, status: project.status, stage: project.stage,
-        completionDate: project.completion_date,
-        estimateData: { ...rawEstimateData, materialSelections: bomMatSel,
-          tradeLabourRates: Object.fromEntries(entries.map(([key, value]) => [key, Number(value)])) },
-        scheduleRates: rates,
+      await downloadLabourBoqPdf({
+        project, schedule: estimate.boqSchedule, marginPct: marginDraft, builtupArea: estimate.totalBuiltupArea,
       });
-      if (!result?.success) throw new Error('Labour rates could not be saved.');
-      setTradeDirty(false);
-      setTradeStatus('Labour rates saved.');
-      onProjectUpdated?.();
-    } catch (err) {
-      setTradeStatus(err.message || 'Labour rates could not be saved.');
+    } catch {
+      setLabourPdfError('Could not generate the Material & Labour BOQ PDF. Please try again.');
     } finally {
-      setTradeSaving(false);
+      setLabourPdfBusy(false);
     }
   };
 
@@ -157,6 +145,66 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
     setRateStatus('');
   };
 
+  const changeCivilRate = value => {
+    setCivilRateDraft(value);
+    setCivilRateDirty(true);
+    setCivilRateStatus('');
+  };
+
+  const changeGroupLabour = (key, update) => {
+    setGroupLabourRates(prev => ({ ...prev, [key]: { ...prev[key], ...update } }));
+    setCivilRateDirty(true);
+    setCivilRateStatus('');
+  };
+
+  const changeActivityLabourRate = (key, value) => {
+    setActivityLabourRates(prev => {
+      const next = { ...prev };
+      if (value === null) delete next[key];
+      else next[key] = value;
+      return next;
+    });
+    setCivilRateDirty(true);
+    setCivilRateStatus('');
+  };
+
+  const saveCivilRate = async () => {
+    if (!validCivilRate) {
+      setCivilRateStatus('Enter a valid non-negative rate.');
+      return;
+    }
+    if (Object.values(activityLabourRates).some(value => value !== '' && (!Number.isFinite(Number(value)) || Number(value) < 0))) {
+      setCivilRateStatus('Enter valid non-negative activity labour rates.');
+      return;
+    }
+    if (Object.values(groupLabourRates).some(config => config.rate != null &&
+      (config.rate === '' || !Number.isFinite(Number(config.rate)) || Number(config.rate) < 0))) {
+      setCivilRateStatus('Enter valid non-negative overall labour rates.');
+      return;
+    }
+    setCivilRateSaving(true);
+    setCivilRateStatus('');
+    try {
+      const result = await saveProjectToBackend({
+        id: project.id, clientId: project.client_id || null, title: project.title,
+        projectCode: project.project_code, projectType: project.project_type,
+        siteAddress: project.site_address, status: project.status, stage: project.stage,
+        completionDate: project.completion_date,
+        estimateData: { ...rawEstimateData, materialSelections: bomMatSel, groupLabourRates, activityLabourRates },
+        scheduleRates: { ...savedRates, civilLabourPerSqft: Number(civilRateDraft), contractorMarginPct: marginDraft },
+      });
+      if (!result?.success) throw new Error('Civil labour rate could not be saved.');
+      setCivilRateDirty(false);
+      setMarginDirty(false);
+      setCivilRateStatus('Labour and margin inputs saved.');
+      onProjectUpdated?.();
+    } catch (err) {
+      setCivilRateStatus(err.message || 'Civil labour rate could not be saved.');
+    } finally {
+      setCivilRateSaving(false);
+    }
+  };
+
   const resetBoqRate = (key) => {
     setRateDraft(prev => {
       const next = { ...prev };
@@ -168,6 +216,19 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
   };
 
   const saveBoqRates = async () => {
+    if (!validCivilRate) {
+      setRateStatus('Enter a valid civil labour rate in Material & Labour BOQ.');
+      return;
+    }
+    if (Object.values(activityLabourRates).some(value => value !== '' && (!Number.isFinite(Number(value)) || Number(value) < 0))) {
+      setRateStatus('Enter valid non-negative activity labour rates.');
+      return;
+    }
+    if (Object.values(groupLabourRates).some(config => config.rate != null &&
+      (config.rate === '' || !Number.isFinite(Number(config.rate)) || Number(config.rate) < 0))) {
+      setRateStatus('Enter valid non-negative overall labour rates.');
+      return;
+    }
     if (Object.values(rateDraft).some(value => !Number.isFinite(Number(value)) || Number(value) < 0)) {
       setRateStatus('Enter valid non-negative rates.');
       return;
@@ -180,13 +241,14 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
         projectCode: project.project_code, projectType: project.project_type,
         siteAddress: project.site_address, status: project.status, stage: project.stage,
         completionDate: project.completion_date,
-        estimateData: { ...rawEstimateData, materialSelections: bomMatSel,
+        estimateData: { ...rawEstimateData, materialSelections: bomMatSel, groupLabourRates, activityLabourRates,
           boqRateOverrides: Object.fromEntries(Object.entries(rateDraft).filter(([, value]) => value !== '')) },
         scheduleRates: rates,
       });
       if (!result?.success) throw new Error('Rates could not be saved.');
       setRateDirty(false);
       setMarginDirty(false);
+      setCivilRateDirty(false);
       setRateStatus('BOQ rates saved.');
       onProjectUpdated?.();
     } catch (err) {
@@ -215,7 +277,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
         siteAddress: project.site_address, status: project.status, stage: project.stage,
         completionDate: project.completion_date,
         estimateData: { ...rawEstimateData, materialSelections: bomMatSel, annexRemarks: remarks, annexText },
-        scheduleRates: rates,
+        scheduleRates: savedRates,
       });
       if (!result?.success) throw new Error('Remarks could not be saved.');
       try { sessionStorage.removeItem(draftKey); } catch { /* storage unavailable */ }
@@ -248,7 +310,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
           stage: project.stage,
           completionDate: project.completion_date,
           estimateData: { ...rawEstimateData, materialSelections: nextSel },
-          scheduleRates: rates,
+          scheduleRates: savedRates,
         });
         if (!result?.success) throw new Error('The server did not confirm the material selection.');
         onProjectUpdated?.();
@@ -1289,8 +1351,13 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
       {/* TAB 4: MATERIALS BILL OF MATERIALS (BOM) */}
       {/* ============================================================== */}
       {activeTab === 'cost-boq' && <CostBreakdownBoq schedule={estimate.boqSchedule || []}
-        tradeRates={tradeRates} tradeSummary={estimate.tradeLabourSummary} onRateChange={changeTradeRate}
-        onSave={saveTradeRates} saving={tradeSaving} dirty={tradeDirty} status={tradeStatus} />}
+        onDownloadPdf={handleDownloadLabourBoq} pdfBusy={labourPdfBusy} pdfError={labourPdfError}
+        civilSummary={estimate.civilLabourSummary} civilRate={civilRateDraft} onCivilRateChange={changeCivilRate}
+        marginPct={marginDraft} builtupArea={builtupSqft} marginDirty={marginDirty}
+        onMarginChange={pct => { setMarginDraft(pct); setMarginDirty(true); setRateStatus(''); }}
+        groupSummary={estimate.groupLabourSummary} groupRates={groupLabourRates} onGroupChange={changeGroupLabour}
+        activityRates={activityLabourRates} onActivityRateChange={changeActivityLabourRate}
+        onSaveCivilRate={saveCivilRate} civilDirty={civilRateDirty} civilSaving={civilRateSaving} civilStatus={civilRateStatus} />}
 
       {activeTab === 'materials' && (
         <div className="p-6 rounded-3xl bg-white border border-[#e9dfee] shadow-sm space-y-4">
