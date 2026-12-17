@@ -1,3 +1,4 @@
+import { CostBreakdownBoq } from './CostBreakdownBoq';
 import { AnnexView, AnnexMeasurementView } from './AnnexViews';
 import React, { useRef, useState } from 'react';
 import { groupBoqBySection } from '../utils/boqSections';
@@ -23,6 +24,8 @@ import {
   Info,
 } from 'lucide-react';
 import { calculateCivilEstimateComplete } from '../utils/calculator';
+import { priceBoqRow } from '../../../shared/boqPricing.js';
+import { downloadBoqPdf } from '../utils/boqPdf';
 import { DEFAULT_RATES } from '../data/initialData';
 import { FoundationQuotationView } from './DeliverablesViews';
 import { saveProjectToBackend } from '../api/rmcApi';
@@ -55,12 +58,32 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
     selections: rawEstimateData.materialSelections || {},
   }));
   const [remarks] = useState(rawEstimateData.annexRemarks || {});
-  const [annexText, setAnnexText] = useState(rawEstimateData.annexText || {});
+  const draftKey = `rmc-annex-draft:${project?.id}`;
+  const [annexText, setAnnexText] = useState(() => {
+    try {
+      const draft = sessionStorage.getItem(draftKey);
+      return draft ? JSON.parse(draft) : (rawEstimateData.annexText || {});
+    } catch { return rawEstimateData.annexText || {}; }
+  });
   const [remarksStatus, setRemarksStatus] = useState('');
   const [remarksSaving, setRemarksSaving] = useState(false);
   const bomSaveLock = useRef(false);
   const [bomSaving, setBomSaving] = useState(false);
   const [bomSaveError, setBomSaveError] = useState('');
+  const [rateDraft, setRateDraft] = useState(() => rawEstimateData.boqRateOverrides || {});
+  const [rateDirty, setRateDirty] = useState(false);
+  const [rateSaving, setRateSaving] = useState(false);
+  const [rateStatus, setRateStatus] = useState('');
+  const [marginDraft, setMarginDraft] = useState(() => Number(
+    project?.schedule_rates?.contractorMarginPct ?? project?.scheduleRates?.contractorMarginPct ?? DEFAULT_RATES.contractorMarginPct ?? 0
+  ));
+  const [marginDirty, setMarginDirty] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfError, setPdfError] = useState('');
+  const [tradeRates, setTradeRates] = useState(() => rawEstimateData.tradeLabourRates || {});
+  const [tradeDirty, setTradeDirty] = useState(false);
+  const [tradeSaving, setTradeSaving] = useState(false);
+  const [tradeStatus, setTradeStatus] = useState('');
   const bomMatSel = bomMatState.projectId === project?.id
     ? bomMatState.selections
     : (rawEstimateData.materialSelections || {});
@@ -71,11 +94,116 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
   const materialsCatalog = Array.isArray(propMaterialsCatalog) && propMaterialsCatalog.length > 0
     ? propMaterialsCatalog
     : loadMaterialsCatalog();
-  const estimateData = { ...rawEstimateData, materialSelections: bomMatSel };
-  const rates = { ...DEFAULT_RATES, ...(project.schedule_rates || project.scheduleRates || {}) };
+  const estimateData = { ...rawEstimateData, materialSelections: bomMatSel, boqRateOverrides: rateDraft, tradeLabourRates: tradeRates };
+  const rates = { ...DEFAULT_RATES, ...(project.schedule_rates || project.scheduleRates || {}), contractorMarginPct: marginDraft };
   
   // Recalculate using audited engine to ensure 100% precision
   const estimate = calculateCivilEstimateComplete(estimateData, rates, materialsCatalog);
+
+  const handleDownloadBoq = async () => {
+    setPdfBusy(true);
+    setPdfError('');
+    try {
+      await downloadBoqPdf({ project, schedule: estimate.boqSchedule });
+    } catch {
+      setPdfError('Could not generate the BOQ PDF. Please try again.');
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
+  const changeTradeRate = (key, value) => {
+    setTradeRates(prev => ({ ...prev, [key]: value }));
+    setTradeDirty(true);
+    setTradeStatus('');
+  };
+
+  const saveTradeRates = async () => {
+    const entries = Object.entries(tradeRates).filter(([, value]) => value !== '' && value != null);
+    if (entries.some(([, value]) => !Number.isFinite(Number(value)) || Number(value) < 0)) {
+      setTradeStatus('Enter valid non-negative labour rates.');
+      return;
+    }
+    setTradeSaving(true);
+    setTradeStatus('');
+    try {
+      const result = await saveProjectToBackend({
+        id: project.id, clientId: project.client_id || null, title: project.title,
+        projectCode: project.project_code, projectType: project.project_type,
+        siteAddress: project.site_address, status: project.status, stage: project.stage,
+        completionDate: project.completion_date,
+        estimateData: { ...rawEstimateData, materialSelections: bomMatSel,
+          tradeLabourRates: Object.fromEntries(entries.map(([key, value]) => [key, Number(value)])) },
+        scheduleRates: rates,
+      });
+      if (!result?.success) throw new Error('Labour rates could not be saved.');
+      setTradeDirty(false);
+      setTradeStatus('Labour rates saved.');
+      onProjectUpdated?.();
+    } catch (err) {
+      setTradeStatus(err.message || 'Labour rates could not be saved.');
+    } finally {
+      setTradeSaving(false);
+    }
+  };
+
+  const changeBoqRate = (key, value) => {
+    setRateDraft(prev => {
+      const next = { ...prev };
+      next[key] = value;
+      return next;
+    });
+    setRateDirty(true);
+    setRateStatus('');
+  };
+
+  const resetBoqRate = (key) => {
+    setRateDraft(prev => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    setRateDirty(true);
+    setRateStatus('');
+  };
+
+  const saveBoqRates = async () => {
+    if (Object.values(rateDraft).some(value => !Number.isFinite(Number(value)) || Number(value) < 0)) {
+      setRateStatus('Enter valid non-negative rates.');
+      return;
+    }
+    setRateSaving(true);
+    setRateStatus('');
+    try {
+      const result = await saveProjectToBackend({
+        id: project.id, clientId: project.client_id || null, title: project.title,
+        projectCode: project.project_code, projectType: project.project_type,
+        siteAddress: project.site_address, status: project.status, stage: project.stage,
+        completionDate: project.completion_date,
+        estimateData: { ...rawEstimateData, materialSelections: bomMatSel,
+          boqRateOverrides: Object.fromEntries(Object.entries(rateDraft).filter(([, value]) => value !== '')) },
+        scheduleRates: rates,
+      });
+      if (!result?.success) throw new Error('Rates could not be saved.');
+      setRateDirty(false);
+      setMarginDirty(false);
+      setRateStatus('BOQ rates saved.');
+      onProjectUpdated?.();
+    } catch (err) {
+      setRateStatus(err.message || 'Rates could not be saved.');
+    } finally {
+      setRateSaving(false);
+    }
+  };
+
+  const updateAnnexText = (key, field, value) => {
+    setAnnexText(prev => {
+      const next = { ...prev, [key]: { ...prev[key], [field]: value } };
+      try { sessionStorage.setItem(draftKey, JSON.stringify(next)); } catch { /* storage unavailable */ }
+      return next;
+    });
+    setRemarksStatus('');
+  };
 
   const saveRemarks = async () => {
     setRemarksSaving(true);
@@ -90,6 +218,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
         scheduleRates: rates,
       });
       if (!result?.success) throw new Error('Remarks could not be saved.');
+      try { sessionStorage.removeItem(draftKey); } catch { /* storage unavailable */ }
       setRemarksStatus('Annex changes saved.');
       onProjectUpdated?.();
     } catch (err) {
@@ -501,6 +630,11 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
           >
             <FileText className="w-4 h-4 shrink-0" />
             <span>Full Civil BOQ ({estimate.boqSchedule?.length || 26})</span>
+          </button>
+
+          <button type="button" onClick={() => setActiveTab('cost-boq')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl whitespace-nowrap ${activeTab === 'cost-boq' ? 'bg-[#49225B] text-white' : 'text-[#7e578d] hover:bg-[#f5edf9]'}`}>
+            <DollarSign className="w-4 h-4" /> Material & Labour BOQ
           </button>
 
           <button
@@ -1013,21 +1147,33 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                 Itemized Bill of Quantities (Civil BOQ) & Margin Breakup
               </h3>
               <p className="text-xs text-[#7e578d]">
-                Official contract item schedule audited from 03-11-2026_BRICK_ESTIMATE.xlsm
+                Enter unit costs and select a markup. Rate = Cost + markup, Amount = Rate × Quantity.
               </p>
             </div>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" onClick={handleDownloadBoq} disabled={pdfBusy}
+                className="rounded-xl border border-[#49225B] px-4 py-2 text-xs font-bold text-[#49225B] disabled:opacity-50">
+                {pdfBusy ? 'Preparing PDF…' : 'Download PDF'}
+              </button>
+              <button type="button" onClick={saveBoqRates} disabled={(!rateDirty && !marginDirty) || rateSaving}
+                className="rounded-xl bg-[#49225B] px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
+                {rateSaving ? 'Saving…' : 'Save BOQ rates'}
+              </button>
+            </div>
           </div>
+          {rateStatus && <p role="status" className="text-xs text-[#49225B]">{rateStatus}</p>}
+          {pdfError && <p role="alert" className="text-xs text-red-700">{pdfError}</p>}
 
-          {/* 12.Breakup Margin Comparison (5% / 8% / 10% / 12%) */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            {[5, 8, 10, 12].map((pct) => {
-              const simTotal = directCost * (1 + pct / 100);
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 text-xs">
+            {[5, 8, 10, 12, 20, 25].map((pct) => {
+              const simTotal = (estimate.boqSchedule || []).reduce((sum, row) => sum + priceBoqRow(row, pct).amount, 0);
               const simRate = builtupSqft > 0 ? simTotal / builtupSqft : 0;
               const isCurrent = marginPct === pct;
               return (
-                <div
+                <button type="button" aria-pressed={isCurrent} disabled={rateSaving}
                   key={pct}
-                  className={`p-3 rounded-2xl border ${
+                  onClick={() => { setMarginDraft(pct); setMarginDirty(true); setRateStatus(''); }}
+                  className={`p-3 rounded-2xl border text-left ${
                     isCurrent ? 'bg-emerald-50 border-emerald-300' : 'bg-[#faf6fc] border-[#e9dfee]'
                   }`}
                 >
@@ -1038,7 +1184,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                   <div className="text-[10px] text-[#49225B] font-semibold mt-0.5">
                     ₹ {Math.round(simRate).toLocaleString('en-IN')} / sq.ft
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -1051,6 +1197,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                   <th className="py-3 px-3">Description of Work</th>
                   <th className="py-3 px-3 text-center">Unit</th>
                   <th className="py-3 px-3 text-right">Quantity</th>
+                  <th className="py-3 px-3 text-right">Cost (₹/unit)</th>
                   <th className="py-3 px-3 text-right">Rate (₹)</th>
                   <th className="py-3 px-3 text-right">Amount (₹)</th>
                 </tr>
@@ -1059,7 +1206,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                 {groupBoqBySection(estimate.boqSchedule || []).map((section) => (
                   <React.Fragment key={section.title}>
                     <tr className="bg-[#f3e9f8]/80 border-y border-[#dfcee9]">
-                      <td colSpan="5" className="py-2.5 px-3">
+                      <td colSpan="6" className="py-2.5 px-3">
                         <div className="flex items-center gap-2">
                           <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#49225B] text-white text-[10px] font-black">
                             {section.sectionIndex}
@@ -1073,7 +1220,7 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                         </div>
                       </td>
                       <td className="py-2.5 px-3 text-right font-nums text-xs font-black text-[#49225B]">
-                        ₹ {Math.round(section.subtotalTotal).toLocaleString('en-IN')}
+                        ₹ {section.items.reduce((sum, row) => sum + row.pricing.amount, 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                       </td>
                     </tr>
                     {section.items.map((item, idx) => (
@@ -1088,10 +1235,25 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
                           {typeof item.qty === 'number' ? item.qty.toLocaleString('en-IN', { maximumFractionDigits: 2 }) : item.qty}
                         </td>
                         <td className="py-2.5 px-3 text-right font-nums text-[#7e578d]">
-                          ₹ {item.qty > 0 ? Math.round(item.totalCost / item.qty).toLocaleString('en-IN') : '-'}
+                          <div className="flex items-center justify-end gap-1">
+                            <span>₹</span>
+                            <input type="number" min="0" step="0.01" aria-label={`Cost for ${item.item}`}
+                              disabled={rateSaving}
+                              value={rateDraft[item.rateKey] ?? item.pricing.cost}
+                              placeholder="0"
+                              onChange={event => changeBoqRate(item.rateKey, event.target.value)}
+                              onBlur={() => { if (rateDraft[item.rateKey] === '') resetBoqRate(item.rateKey); }}
+                              className="w-24 rounded-lg border border-[#dfcee9] bg-white px-2 py-1.5 text-right text-[#49225B] focus:border-[#6e3482] focus:outline-none" />
+                            {rateDraft[item.rateKey] !== undefined && <button type="button" disabled={rateSaving}
+                              aria-label={`Reset cost for ${item.item}`} title="Reset to calculated cost"
+                              onClick={() => resetBoqRate(item.rateKey)} className="px-1 text-sm">↺</button>}
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-nums text-[#7e578d]">
+                          ₹ {item.pricing.rate.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </td>
                         <td className="py-2.5 px-3 text-right font-nums font-black text-[#49225B]">
-                          ₹ {Math.round(item.totalCost || 0).toLocaleString('en-IN')}
+                          ₹ {item.pricing.amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </td>
                       </tr>
                     ))}
@@ -1100,21 +1262,21 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
               </tbody>
               <tfoot>
                 <tr className="border-t-2 border-[#e9dfee] bg-[#faf6fc] font-bold">
-                  <td colSpan="5" className="py-3 px-3 text-right text-[#7e578d]">Total Direct Works Cost:</td>
+                  <td colSpan="6" className="py-3 px-3 text-right text-[#7e578d]">Total Direct Works Cost:</td>
                   <td className="py-3 px-3 text-right font-nums text-base font-black text-[#2c1837]">
-                    ₹ {Math.round(estimate.totalDirectCost || 0).toLocaleString('en-IN')}
+                    ₹ {(estimate.totalDirectCost || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </td>
                 </tr>
                 <tr className="bg-[#faf6fc] font-bold">
-                  <td colSpan="5" className="py-2 px-3 text-right text-[#49225B]">Contractor Margin ({marginPct}%):</td>
+                  <td colSpan="6" className="py-2 px-3 text-right text-[#49225B]">Contractor Markup ({marginPct}%, included in rates):</td>
                   <td className="py-2 px-3 text-right font-nums text-sm font-black text-[#49225B]">
-                    ₹ {Math.round(estimate.contractorMarkup || 0).toLocaleString('en-IN')}
+                    ₹ {(estimate.contractorMarkup || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </td>
                 </tr>
                 <tr className="border-t border-[#e9dfee] bg-[#f3e9f8] font-black">
-                  <td colSpan="5" className="py-3 px-3 text-right text-[#49225B] uppercase tracking-wider">Grand Project BOQ Total:</td>
+                  <td colSpan="6" className="py-3 px-3 text-right text-[#49225B] uppercase tracking-wider">Grand Project BOQ Total:</td>
                   <td className="py-3 px-3 text-right font-nums text-lg font-black text-[#49225B]">
-                    ₹ {Math.round(totalCost).toLocaleString('en-IN')}
+                    ₹ {totalCost.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </td>
                 </tr>
               </tfoot>
@@ -1126,6 +1288,10 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
       {/* ============================================================== */}
       {/* TAB 4: MATERIALS BILL OF MATERIALS (BOM) */}
       {/* ============================================================== */}
+      {activeTab === 'cost-boq' && <CostBreakdownBoq schedule={estimate.boqSchedule || []}
+        tradeRates={tradeRates} tradeSummary={estimate.tradeLabourSummary} onRateChange={changeTradeRate}
+        onSave={saveTradeRates} saving={tradeSaving} dirty={tradeDirty} status={tradeStatus} />}
+
       {activeTab === 'materials' && (
         <div className="p-6 rounded-3xl bg-white border border-[#e9dfee] shadow-sm space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-[#e9dfee]">
@@ -1200,13 +1366,11 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
       {/* ============================================================== */}
       {/* TAB 5: CLIENT QUOTATION (PRINT / PDF READY)                    */}
       {/* ============================================================== */}
-      {activeTab === 'annex-b-2' && <AnnexMeasurementView estimate={estimate} />}
+      {activeTab === 'annex-b-2' && <AnnexMeasurementView estimate={estimate} textOverrides={annexText} onTextChange={updateAnnexText}
+        onSave={saveRemarks} saving={remarksSaving} status={remarksStatus} />}
       {activeTab === 'annex-b' && (
         <AnnexView project={project} schedule={estimate.boqSchedule || []} detailed={activeTab === 'annex-b-2'}
-          textOverrides={annexText} onTextChange={(key, field, value) => {
-            setAnnexText(prev => ({ ...prev, [key]: { ...prev[key], [field]: value } }));
-            setRemarksStatus('');
-          }}
+          textOverrides={annexText} onTextChange={updateAnnexText}
           onSave={saveRemarks} saving={remarksSaving} status={remarksStatus} />
       )}
 

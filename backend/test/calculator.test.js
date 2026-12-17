@@ -8,6 +8,22 @@ import { DEFAULT_MATERIALS_CATALOG } from '../../frontend/src/data/materialsData
 import { getPagination, paginationMeta } from '../src/utils/pagination.js';
 import { requireAdmin } from '../src/middleware/authMiddleware.js';
 
+test('BOQ rate overrides update amounts and project totals without changing material quantities', () => {
+  const data = structuredClone(BLANK_PROJECT_DATA);
+  data.footings.items = [{ id: 'f1', count: 2, length: 4, breadth: 4, depth: 1 }];
+  const base = calculateFrontend(data, DEFAULT_RATES);
+  const row = base.boqSchedule[0];
+  const updated = calculateFrontend({ ...data, boqRateOverrides: { [row.rateKey]: 123 } }, DEFAULT_RATES);
+  const changed = updated.boqSchedule[0];
+  const delta = changed.qty * 123 - row.totalCost;
+  assert.equal(changed.totalCost, changed.qty * 123);
+  assert.equal(changed.unitRateOverride, 123);
+  assert.ok(Math.abs(updated.totalDirectCost - base.totalDirectCost - delta) < 1e-7);
+  assert.ok(Math.abs(updated.grandTotalCost - base.grandTotalCost - delta * (1 + DEFAULT_RATES.contractorMarginPct / 100)) < 1e-7);
+  assert.equal(updated.totalCementBags, base.totalCementBags);
+  assert.deepEqual(updated, calculateBackend({ ...data, boqRateOverrides: { [row.rateKey]: 123 } }, DEFAULT_RATES));
+});
+
 function makeOpeningData() {
   const data = structuredClone(BLANK_PROJECT_DATA);
   const setCount = (id, nos) => {

@@ -468,7 +468,7 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
   };
 
   if (projectId) {
-    if (section && !['edit', 'boq', 'sections', 'bom', 'annex-b', 'annex-b-2', 'quotation'].includes(section)) {
+    if (section && !['edit', 'boq', 'sections', 'bom', 'cost-boq', 'annex-b', 'annex-b-2', 'quotation'].includes(section)) {
       return <div role="alert">Unknown project page. <Link to="/projects">Back to projects</Link></div>;
     }
     if (!routeResult) return <div role="status" className="p-6 text-sm">Loading project…</div>;

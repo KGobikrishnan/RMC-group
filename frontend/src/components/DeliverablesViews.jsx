@@ -8,6 +8,7 @@ import {
   Sliders,
 } from 'lucide-react';
 import rmcLogo from '../assets/logo-rmc.png';
+import { priceBoqRow } from '../../../shared/boqPricing.js';
 
 /**
  * FEATURE 2: Interactive Contractor Profit Margin Slider & Breakup Analysis (Sheet 12.Breakup)
@@ -20,11 +21,14 @@ export function ProfitBreakupDashboard({ estimate, rates, updateRates }) {
   const totalDirectCost = Number(estimate.totalDirectCost ?? 0);
   const additionalCost = Number(estimate.totalAdditionalCost ?? 0);
   const directCivilCost = Math.max(0, totalDirectCost - additionalCost);
-  const markupAmount = directCivilCost * (margin / 100);
-  const overallWithMarkup = directCivilCost + markupAmount;
+  const schedule = estimate.boqSchedule || [];
+  const overallWithMarkup = schedule.filter(row => row.category !== 'additional')
+    .reduce((sum, row) => sum + priceBoqRow(row, margin).amount, 0);
+  const markupAmount = overallWithMarkup - directCivilCost;
 
   // Additional Works (Site Infrastructure)
-  const additionalQuotedCost = additionalCost * (1 + margin / 100);
+  const additionalQuotedCost = schedule.filter(row => row.category === 'additional')
+    .reduce((sum, row) => sum + priceBoqRow(row, margin).amount, 0);
   const totalProjectWithAdditional = overallWithMarkup + additionalQuotedCost;
 
   // Rates per sq.ft
@@ -242,9 +246,9 @@ export function ProfitBreakupDashboard({ estimate, rates, updateRates }) {
                 { pct: 8, tag: 'Competitive' },
                 { pct: 5, tag: 'Minimum Viable' },
               ].map((tier) => {
-                const tierMarkup = directCivilCost * (tier.pct / 100);
-                const tierCivil = directCivilCost + tierMarkup;
-                const tierGrand = tierCivil + (additionalCost * (1 + tier.pct / 100));
+                const tierCivil = schedule.filter(row => row.category !== 'additional')
+                  .reduce((sum, row) => sum + priceBoqRow(row, tier.pct).amount, 0);
+                const tierGrand = schedule.reduce((sum, row) => sum + priceBoqRow(row, tier.pct).amount, 0);
                 const tierCivilRate = gfArea > 0 ? (tierCivil / gfArea) : 0;
                 const tierGrandRate = gfArea > 0 ? (tierGrand / gfArea) : 0;
                 const isCurrent = Math.abs(margin - tier.pct) < 0.1;
@@ -273,10 +277,10 @@ export function ProfitBreakupDashboard({ estimate, rates, updateRates }) {
                       ₹ {Math.round(tierCivilRate).toLocaleString('en-IN')}
                     </td>
                     <td className="py-3 px-3 text-right font-bold text-emerald-600 dark:text-emerald-400">
-                      + ₹ {Math.round(tierMarkup).toLocaleString('en-IN')}
+                      + ₹ {Math.round(tierCivil - directCivilCost).toLocaleString('en-IN')}
                     </td>
                     <td className="py-3 px-3 text-right text-slate-500">
-                      ₹ {Math.round(additionalCost * (1 + tier.pct / 100)).toLocaleString('en-IN')}
+                      ₹ {Math.round(tierGrand - tierCivil).toLocaleString('en-IN')}
                     </td>
                     <td className="py-3 px-3 text-right font-black text-slate-900 dark:text-white text-sm">
                       ₹ {Math.round(tierGrand).toLocaleString('en-IN')}
@@ -671,9 +675,8 @@ export function FoundationQuotationView({ estimate, projectInfo = {}, rates = {}
   const totalDirectCost = Number(estimate.totalDirectCost ?? 0);
   const additionalCost = Number(estimate.totalAdditionalCost ?? 0);
   const directCivilCost = Math.max(0, totalDirectCost - additionalCost);
-  const markupAmount = directCivilCost * (margin / 100);
-  const civilQuotedAmount = directCivilCost + markupAmount;
-  const additionalQuotedCost = additionalCost;
+  const civilQuotedAmount = Number(estimate.buildingEstimate ?? directCivilCost * (1 + margin / 100));
+  const additionalQuotedCost = Number(estimate.grandTotalCost ?? 0) - civilQuotedAmount;
   const grandTotalAmount = civilQuotedAmount + additionalQuotedCost;
 
   const amountInWords = (num) => {

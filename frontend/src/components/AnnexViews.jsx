@@ -1,3 +1,5 @@
+import { measurementBlocks, measurementTotals } from '../utils/annexMeasurements';
+import { downloadMeasurementPdf } from '../utils/annexPdf';
 import { downloadAnnexPdf } from '../utils/annexPdf';
 import React from 'react';
 
@@ -19,7 +21,9 @@ export function AnnexView({ project, schedule = [], detailed = false, textOverri
   return <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 space-y-4">
     <div><h3 className="text-lg font-bold">{detailed ? 'Annex-B (2) — Quantity Breakdown' : 'Annex-B — Civil Works Schedule'}</h3>
       <p className="text-xs text-slate-500">Calculated from the current project BOQ. Metric quantities converted from application units. Commercial building details without matching inputs are not included.</p></div>
-    <div className="flex justify-end">
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <span role="status" className="text-xs text-slate-600">{status}</span>
+      <button type="button" disabled={saving} onClick={onSave} className="rounded-lg border border-[#49225B] px-4 py-2 text-xs font-bold text-[#49225B] disabled:opacity-50">{saving ? 'Saving…' : 'Save descriptions'}</button>
       <button type="button" onClick={() => downloadAnnexPdf({ project, schedule, textOverrides })}
         className="rounded-lg bg-[#49225B] px-4 py-2 text-xs font-bold text-white">Download as PDF</button>
     </div>
@@ -52,45 +56,28 @@ export function AnnexView({ project, schedule = [], detailed = false, textOverri
   </div>;
 }
 
-export function AnnexMeasurementView({ estimate }) {
-  const n = (v, factor = 1) => (Number(v || 0) * factor).toLocaleString('en-IN', { maximumFractionDigits: 3 });
-  const metric = 0.3048, area = 0.09290304, volume = 0.028316846592;
-  const blocks = [
-    { title: 'Floor areas', headers: ['Floor', 'Length (m)', 'Breadth (m)', 'Area (m²)'],
-      rows: (estimate.floorItems || []).map(r => [r.name || r.level || r.id, n(r.length,metric), n(r.breadth,metric), n(r.computedArea,area)]) },
-    { title: 'Plinth beams', headers: ['Beam', 'Length (m)', 'Breadth (m)', 'Depth (m)'],
-      rows: (estimate.itemizedPlinthBeams || []).map(r => [r.name || r.id, n(r.length,metric), n(r.breadth,metric), n(r.depth,metric)]) },
-    { title: 'Brickwork walls', headers: ['Wall', 'Length (m)', 'Thickness (m)', 'Height (m)', 'Volume (m³)'],
-      rows: (estimate.itemizedWalls || []).map(r => [r.name || r.id, n(r.length,metric), n(r.breadth,metric), n(r.height,metric), n(r.volumeCft,volume)]) },
-    { title: 'Opening deductions', headers: ['Opening', 'Nos', 'Width (m)', 'Thickness (m)', 'Height (m)', 'Deduction (m³)'],
-      rows: (estimate.itemizedOpenings || []).map(r => [r.name || r.id, r.nos, n(r.width,metric), n(r.thickness,metric), n(r.height,metric), n(r.deductionCft,volume)]) },
-    { title: 'Outer plastering surfaces', headers: ['Surface', 'Length (m)', 'Height (m)', 'Faces', 'Area (m²)'],
-      rows: (estimate.itemizedOuterSurfaces || []).map(r => [r.name, n(r.length,metric), n(r.height,metric), r.multiplier, n(r.area,area)]) },
-    { title: 'Footing measurements', headers: ['Type', 'Nos', 'Length (m)', 'Breadth (m)', 'Depth (m)', 'Excavation (m³)', 'Concrete (m³)'],
-      rows: (estimate.itemizedFootings || []).map(r => [r.name || r.footingType || r.id, r.nos, n(r.footingL,.3048), n(r.footingB,.3048), n(r.depth,.3048), n(r.excavationCft,.028316846592), n(r.footingConcreteCft,.028316846592)]) },
-    { title: 'Room plastering measurements', headers: ['Space', 'Length (m)', 'Breadth (m)', 'Height (m)', 'Ceiling (m²)', 'Wall (m²)'],
-      rows: (estimate.itemizedRooms || []).map(r => [r.name, n(r.length,.3048), n(r.breadth,.3048), n(r.height,.3048), n(r.ceilingArea,.09290304), n(r.wallArea,.09290304)]) },
-    { title: 'Lofts, sunshades and counter slabs', headers: ['Description', 'Length (m)', 'Breadth (m)', 'Depth (m)', 'Area (m²)', 'Volume (m³)'],
-      rows: (estimate.itemizedSlabs || []).map(r => [r.name, n(r.length,.3048), n(r.breadth,.3048), n(r.depth,.3048), n(r.areaSqft,.09290304), n(r.volumeCft,.028316846592)]) },
-    { title: 'Wall cladding and dado', headers: ['Surface', 'Length (m)', 'Height (m)', 'Area (m²)'],
-      rows: (estimate.tileCladdingItems || []).map(r => [r.name, n(r.length,metric), n(r.height,metric), n(r.area,area)]) },
-    { title: 'Doors and windows', headers: ['Description', 'Nos', 'Length (m)', 'Height (m)', 'Area (m²)'],
-      rows: (estimate.itemizedJoinery || []).map(r => [r.name || r.description || r.id, r.nos, n(r.length,metric), n(r.height,metric), n(r.area,area)]) },
-    { title: 'Other measured works', headers: ['Work', 'Quantity', 'Unit'],
-      rows: (estimate.boqSchedule || []).filter(r => Number(r.qty) > 0).map(r => {
-        const u = String(r.unit).toUpperCase();
-        const [unit, factor] = metricUnits[u] || [r.unit, 1];
-        return [r.item, n(r.qty,factor), unit];
-      }) },
-  ];
+export function AnnexMeasurementView({ estimate, textOverrides = {}, onTextChange, onSave, saving, status }) {
+  const blocks = measurementBlocks(estimate);
   return <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
     <div><h3 className="text-lg font-bold">Annex-B (2) — Measurement Breakdown</h3>
-      <p className="text-xs text-slate-500">Project measurements in metric units. Edit dimensions in Edit Measurements to update quantities.</p></div>
+      <p className="text-xs text-slate-500">Project measurements in the original input units. Edit dimensions in Edit Measurements to update quantities.</p></div>
+    <div className="flex flex-wrap justify-end gap-2">
+      <span role="status" className="text-xs">{status}</span>
+      <button type="button" onClick={onSave} disabled={saving} className="rounded-lg border px-3 py-2 text-xs font-bold">Save remarks</button>
+      <button type="button" onClick={() => downloadMeasurementPdf(blocks, textOverrides)} className="rounded-lg bg-[#49225B] px-3 py-2 text-xs font-bold text-white">Download landscape PDF</button>
+    </div>
     {blocks.map(block => <section key={block.title} className="rounded-xl border border-slate-200 p-3">
       <h4 className="mb-2 font-bold text-sm">{block.title}</h4>
       <div className="overflow-x-auto"><table className="w-full min-w-[540px] text-left text-xs">
-        <thead className="bg-slate-50 text-slate-500"><tr>{block.headers.map(h => <th key={h} className="px-2 py-2">{h}</th>)}</tr></thead>
-        <tbody>{block.rows.map((row,i) => <tr key={i} className="border-b border-slate-100">{row.map((v,j) => <td key={j} className="px-2 py-2">{v}</td>)}</tr>)}</tbody>
+        <thead className="bg-slate-50 text-slate-500"><tr>{[...block.headers, 'Remarks'].map(h => <th key={h} className="px-2 py-2">{h}</th>)}</tr></thead>
+        <tbody>{block.rows.map((row,i) => <tr key={i} className="border-b border-slate-100">{row.map((v,j) => <td key={j} className="px-2 py-2">{v}</td>)}
+          <td className="px-2 py-2"><input aria-label={`Remarks for ${block.title} row ${i+1}`}
+            value={textOverrides[`b2:${block.title}:${i}`]?.remark || ''} placeholder="Add remarks"
+            onChange={e => onTextChange(`b2:${block.title}:${i}`, 'remark', e.target.value)}
+            className="w-36 rounded border border-slate-200 px-2 py-1" /></td></tr>)}</tbody>
+        {measurementTotals(block).length > 0 && <tfoot><tr className="bg-purple-50 font-bold text-[#49225B]">
+          <td colSpan={block.headers.length + 1} className="px-2 py-2">Section total · {measurementTotals(block).join('  |  ')}</td>
+        </tr></tfoot>}
       </table></div>
     </section>)}
     <p className="text-xs text-slate-500">Other measured works use BOQ quantities where individual dimensions are unavailable.</p>

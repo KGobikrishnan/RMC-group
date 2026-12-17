@@ -1,4 +1,6 @@
 import { getOpeningKind } from './openingKinds.js';
+import { applyTradeLabour } from './tradeLabour.js';
+import { priceBoqRow } from './boqPricing.js';
 
 /**
  * Comprehensive Audited Civil Engine covering Modules 1 to 7:
@@ -1105,7 +1107,7 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     basementBeltLabCost +
     loftsTotalCost;
 
-  const buildingDirectCost =
+  let buildingDirectCost =
     civilDirectCost +
     loftsLabCost +
     scBrickLabCost +
@@ -1116,12 +1118,12 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     terracePlasterCost +
     totalPaintingCost;
 
-  const totalDirectCost = buildingDirectCost + totalAdditionalCost;
+  let totalDirectCost = buildingDirectCost + totalAdditionalCost;
   const marginPct = Number(rates.contractorMarginPct ?? 0);
-  const contractorMarkup = (buildingDirectCost * marginPct) / 100;
-  const buildingEstimate = buildingDirectCost + contractorMarkup;
-  const grandTotalCost = buildingEstimate + totalAdditionalCost;
-  const costPerSqft = totalBuiltupArea > 0 ? (buildingEstimate / totalBuiltupArea) : 0;
+  let contractorMarkup = (buildingDirectCost * marginPct) / 100;
+  let buildingEstimate = buildingDirectCost + contractorMarkup;
+  let grandTotalCost = buildingEstimate + totalAdditionalCost;
+  let costPerSqft = totalBuiltupArea > 0 ? (buildingEstimate / totalBuiltupArea) : 0;
 
   const costCheck = {
     flatCivilLabourCost: civilLabourCost,
@@ -1142,7 +1144,7 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     return totalPaintingCost / 3;
   };
 
-  const boqSchedule = [
+  let boqSchedule = [
     {
       sno: 1,
       category: 'foundation',
@@ -1371,9 +1373,9 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
       item: 'Roof Beam Concrete (M20)',
       unit: 'CFT',
       qty: Math.round(roofBeamVolumeCft * 100) / 100,
-      materialCost: roofBeamCost * 0.65,
+      materialCost: roofBeamCost * 0.65 + (roofBeamRowSteelKg - roofBeamSteelKg) * rates.steel,
       labourCost: roofBeamCost * 0.35,
-      totalCost: roofBeamCost,
+      totalCost: roofBeamCost + (roofBeamRowSteelKg - roofBeamSteelKg) * rates.steel,
       spec: 'Roof beam RCC, reinforcement and shuttering'
     },
     {
@@ -1383,9 +1385,9 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
       item: 'Roof Slab Concrete (M20)',
       unit: 'CFT',
       qty: Math.round(roofSlabVolumeCft * 100) / 100,
-      materialCost: roofSlabCost * 0.65,
+      materialCost: roofSlabCost * 0.65 + (roofSlabRowSteelKg - roofSlabSteelKg) * rates.steel,
       labourCost: roofSlabCost * 0.35,
-      totalCost: roofSlabCost,
+      totalCost: roofSlabCost + (roofSlabRowSteelKg - roofSlabSteelKg) * rates.steel,
       spec: 'Roof slab RCC, reinforcement and staging'
     },
     {
@@ -1464,6 +1466,7 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
       category: 'joinery_painting',
       section: 'Doors & Windows Joinery',
       item: j.name || 'Door / Window Joinery',
+      pieceCount: j.nos,
       unit: 'Sq.ft',
       qty: Math.round(j.area * 100) / 100,
       materialCost: (j.cost * 0.85),
@@ -1617,9 +1620,38 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     }))
   ];
 
+  const tradePricing = applyTradeLabour(boqSchedule, data.tradeLabourRates, totalBuiltupArea);
+  boqSchedule = tradePricing.rows;
+
+  // Contract unit rates are independent of the underlying material and labour
+  // estimates. Keep their difference visible as a rate adjustment.
+  for (const row of boqSchedule) {
+    const rateKey = `${row.category}:${row.item}`;
+    row.rateKey = rateKey;
+    const value = data.boqRateOverrides?.[rateKey];
+    if (value === undefined || value === null || value === '' ||
+        !Number.isFinite(Number(value)) || Number(value) < 0 || !Number.isFinite(row.qty)) continue;
+    const unitCost = Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+    const adjustedCost = row.qty * unitCost;
+    row.rateAdjustment = adjustedCost - row.totalCost;
+    row.unitRateOverride = unitCost;
+    row.totalCost = adjustedCost;
+  }
+  // Price every activity from its displayed unit cost and quantity.
+  for (const row of boqSchedule) row.pricing = priceBoqRow(row, marginPct);
+  totalDirectCost = boqSchedule.reduce((sum, row) => sum + row.pricing.costAmount, 0);
+  totalAdditionalCost = boqSchedule.filter(row => row.category === 'additional')
+    .reduce((sum, row) => sum + row.pricing.costAmount, 0);
+  buildingDirectCost = totalDirectCost - totalAdditionalCost;
+  buildingEstimate = boqSchedule.filter(row => row.category !== 'additional')
+    .reduce((sum, row) => sum + row.pricing.amount, 0);
+  grandTotalCost = boqSchedule.reduce((sum, row) => sum + row.pricing.amount, 0);
+  contractorMarkup = grandTotalCost - totalDirectCost;
+  costPerSqft = totalBuiltupArea > 0 ? buildingEstimate / totalBuiltupArea : 0;
+
   const foundationSchedule = boqSchedule.slice(0, 5);
-  const totalDirectFoundationCost = foundationSchedule.reduce((a, b) => a + b.totalCost, 0);
-  const grandTotalFoundationCost = totalDirectFoundationCost * (1 + rates.contractorMarginPct / 100);
+  const totalDirectFoundationCost = foundationSchedule.reduce((a, b) => a + b.pricing.costAmount, 0);
+  const grandTotalFoundationCost = foundationSchedule.reduce((a, b) => a + b.pricing.amount, 0);
 
   // Bill of Materials Summary (All trades raw requirements)
   const brickSummaryMap = new Map();
@@ -2204,6 +2236,7 @@ export function calculateCivilEstimateComplete(data, rawRates, materialsCatalog 
     grandTotalCost,
     costPerSqft,
     costCheck,
+    tradeLabourSummary: tradePricing.summary,
     areaWisePaintingCost,
     boqSchedule: boqSchedule.map((row, idx) => ({ ...row, sno: idx + 1 })),
     foundationSchedule,
