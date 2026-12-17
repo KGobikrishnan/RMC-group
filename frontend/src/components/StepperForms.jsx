@@ -1520,6 +1520,18 @@ export function PlasteringModule({ plastering, updatePlastering, estimate, tiles
     updatePlastering({ ...plastering, outerSurfaces: next });
   };
 
+  const addOuterSurface = () => updatePlastering({
+    ...plastering,
+    outerSurfaces: [...outerSurfaces, {
+      id: createNextLocalId('outer-local', outerSurfaces),
+      name: '', length: '', height: '', multiplier: 1,
+      isLengthManual: true, isHeightManual: true, isMultiplierManual: true,
+    }],
+  });
+  const removeOuterSurface = (idx) => updatePlastering({
+    ...plastering, outerSurfaces: outerSurfaces.filter((_, i) => i !== idx),
+  });
+
   const setOuterSurfaceAuto = (idx, field) => {
     const next = [...outerSurfaces];
     next[idx] = {
@@ -1618,43 +1630,25 @@ export function PlasteringModule({ plastering, updatePlastering, estimate, tiles
         </div>
       </div>
 
-      {roomGroups.slice(0, 2).map((group) => (
-        <details key={group.key} className="group rounded-xl border border-slate-200 bg-slate-50/50">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-bold text-slate-800 [&::-webkit-details-marker]:hidden">
-            <span>{group.title}<span className="ml-2 text-xs font-medium text-slate-500">{group.rows.length} spaces</span></span>
-            <span className="text-xs font-semibold text-blue-600 group-open:hidden">Show</span><span className="hidden text-xs font-semibold text-blue-600 group-open:inline">Hide</span>
-          </summary>
-          <div className="border-t border-slate-200 p-3">
-            <div className="mb-3 flex justify-end">
-              <button type="button" onClick={() => addRoom(group.key)} className="flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100">
-                <PlusCircle className="h-4 w-4" /> {group.key === 'bathrooms' ? 'Add Toilet / Bathroom' : 'Add Room'}
-              </button>
-            </div>
-            {renderRoomTable(group.rows, group.key === 'bathrooms' ? 'No toilets or bathrooms yet. Use Add Toilet / Bathroom to add one.' : 'No rooms yet. Use Add Room to add one.')}
-          </div>
-        </details>
-      ))}
-
-      <details className="group rounded-xl border border-slate-200 bg-white">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-bold text-slate-800 [&::-webkit-details-marker]:hidden">
-          <span>3. Portico & Outdoor <span className="ml-2 text-xs font-medium text-slate-500">{roomGroups[2].rows.length} spaces</span></span>
-          <span className="text-xs font-semibold text-blue-600 group-open:hidden">Show</span><span className="hidden text-xs font-semibold text-blue-600 group-open:inline">Hide</span>
-        </summary>
-        <div className="border-t border-slate-200 p-3">
-          <div className="mb-3 flex justify-end">
-            <button type="button" onClick={() => addRoom('outdoor')} className="flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100">
-              <PlusCircle className="h-4 w-4" /> Add Portico / Outdoor
+      {roomGroups.map((group) => (
+        <section key={group.key} className="rounded-xl border border-slate-200 bg-slate-50/50">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <h4 className="text-sm font-bold text-slate-800">{group.title}<span className="ml-2 text-xs font-medium text-slate-500">{group.rows.length} spaces</span></h4>
+            <button type="button" onClick={() => addRoom(group.key)} className="flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100">
+              <PlusCircle className="h-4 w-4" /> {group.key === 'bathrooms' ? 'Add Toilet / Bathroom' : group.key === 'outdoor' ? 'Add Portico / Outdoor' : 'Add Room'}
             </button>
           </div>
-          {renderRoomTable(roomGroups[2].rows, 'No portico or outdoor spaces yet. Use Add Portico / Outdoor to add one.')}
-        </div>
-      </details>
+          <div className="border-t border-slate-200 p-3">
+            {renderRoomTable(group.rows, 'No spaces yet. Use the Add button above to add one.')}
+          </div>
+        </section>
+      ))}
 
-      <details className="group rounded-xl border border-slate-200 bg-white">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-bold text-slate-800 [&::-webkit-details-marker]:hidden">
-          <span>4. Outer Wall Plastering Surfaces <span className="ml-2 text-xs font-medium text-slate-500">{outerSurfaces.length} surfaces</span></span>
-          <span className="text-xs font-semibold text-blue-600 group-open:hidden">Show</span><span className="hidden text-xs font-semibold text-blue-600 group-open:inline">Hide</span>
-        </summary>
+      <section className="rounded-xl border border-slate-200 bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <h4 className="text-sm font-bold text-slate-800">4. Outer Wall Plastering Surfaces <span className="ml-2 text-xs font-medium text-slate-500">{outerSurfaces.length} surfaces</span></h4>
+          <button type="button" onClick={addOuterSurface} className="flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100"><PlusCircle className="h-4 w-4" /> Add Surface</button>
+        </div>
         <div className="space-y-3 border-t border-slate-200 p-3">
         <div className="overflow-x-auto rounded-xl border border-slate-200">
           <table className="w-full min-w-[560px] text-left text-xs">
@@ -1665,6 +1659,7 @@ export function PlasteringModule({ plastering, updatePlastering, estimate, tiles
                 <th className="px-3 py-2">Height (ft)</th>
                 <th className="px-3 py-2">Faces</th>
                 <th className="px-3 py-2 text-right">Area (sq.ft)</th>
+                <th className="px-3 py-2 text-center">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -1677,6 +1672,7 @@ export function PlasteringModule({ plastering, updatePlastering, estimate, tiles
                     <td className="px-3 py-2"><NumberInput type="number" step="0.1" value={calculated.height ?? 0} onChange={(e) => handleOuterSurfaceChange(idx, 'height', e.target.value)} className="w-20 rounded border border-slate-200 px-2 py-1" />{surface.isHeightManual && ['o1', 'o2', 'o3'].includes(surface.id) && <button type="button" onClick={() => setOuterSurfaceAuto(idx, 'height')} className="mt-1 block text-[10px] font-bold text-blue-600">{surface.id === 'o2' ? 'Use linked height' : 'Use Excel default'}</button>}</td>
                     <td className="px-3 py-2"><NumberInput type="number" min="0" step="1" value={calculated.multiplier ?? 1} onChange={(e) => handleOuterSurfaceChange(idx, 'multiplier', e.target.value)} className={`w-16 rounded border px-2 py-1 ${surface.isMultiplierManual ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-white'}`} aria-label={`${surface.name} faces`} />{surface.isMultiplierManual && <button type="button" onClick={() => { const next = [...outerSurfaces]; next[idx] = { ...next[idx], multiplier: surface.id === 'o3' ? 2 : 1, isMultiplierManual: false }; updatePlastering({ ...plastering, outerSurfaces: next }); }} className="mt-1 block text-[10px] font-bold text-blue-600">Use default faces</button>}</td>
                     <td className="px-3 py-2 text-right font-bold text-indigo-700">{(Number(calculated.area) || 0).toFixed(2)}</td>
+                    <td className="px-3 py-2 text-center">{!['o1', 'o2', 'o3'].includes(surface.id) && <button type="button" onClick={() => removeOuterSurface(idx)} aria-label="Remove surface" className="rounded p-1 text-slate-400 hover:text-red-600"><Trash2 className="h-3.5 w-3.5" /></button>}</td>
                   </tr>
                 );
               })}
@@ -1684,25 +1680,22 @@ export function PlasteringModule({ plastering, updatePlastering, estimate, tiles
           </table>
         </div>
         </div>
-      </details>
+      </section>
 
-      <details className="group rounded-xl border border-slate-200 bg-slate-50/50">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-bold text-slate-800 [&::-webkit-details-marker]:hidden">
-          <span>5. Wall cladding & Dado Works</span>
-          <span className="text-xs font-semibold text-amber-700 group-open:hidden">Show</span><span className="hidden text-xs font-semibold text-amber-700 group-open:inline">Hide</span>
-        </summary>
-        <div className="border-t border-slate-200 p-3">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-slate-500">Area calculates automatically: Length × Height. Section 8 shows the total.</p>
-            <div className="flex flex-wrap items-center gap-2">
+      <section className="rounded-xl border border-slate-200 bg-slate-50/50">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <h4 className="text-sm font-bold text-slate-800">5. Wall cladding & Dado Works</h4>
+          <div className="flex flex-wrap items-center gap-2">
             {excludedCladdingSourceKeys.length > 0 && (
               <button type="button" onClick={() => updateCladding({ excludedCladdingSourceKeys: [] })} className="rounded-lg bg-white px-3 py-2 text-xs font-bold text-blue-700 ring-1 ring-slate-200">Restore linked surfaces</button>
             )}
             <button type="button" onClick={addCladdingRow} className="flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 hover:bg-amber-100">
               <PlusCircle className="h-4 w-4" /> Add Wall Surface
             </button>
-            </div>
           </div>
+        </div>
+        <div className="border-t border-slate-200 p-3">
+          <p className="mb-3 text-xs text-slate-500">Area calculates automatically: Length × Height. Section 8 shows the total.</p>
           <div className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full min-w-[680px] text-left text-xs">
               <thead className="bg-slate-50 text-slate-500"><tr className="font-bold uppercase">
@@ -1723,7 +1716,7 @@ export function PlasteringModule({ plastering, updatePlastering, estimate, tiles
             </table>
           </div>
         </div>
-      </details>
+      </section>
 
       {/* Module 6 Results Strip (Ceiling, Inner Wall, Outer Wall, Total Plaster & Costs) */}
       <div className="p-3.5 rounded-xl bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20 flex flex-wrap items-center justify-between gap-3 text-xs">
