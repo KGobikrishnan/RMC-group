@@ -147,14 +147,12 @@ test('wall surfaces can be deleted and stay deleted after saving', async ({ page
     return route.fulfill({ status: 200, headers, json: body });
   });
   await page.goto('/projects/test-project/edit');
-  await page.getByText('4. Outer Wall Plastering Surfaces', { exact: false }).click();
-  const outerTable = page.locator('details').filter({ has: page.getByText('4. Outer Wall Plastering Surfaces', { exact: false }) }).last().locator('table');
+  const outerTable = page.locator('section').filter({ has: page.getByRole('heading', { name: /4\. Outer Wall Plastering Surfaces/ }) }).locator('table');
   await expect(outerTable.getByRole('columnheader')).toHaveCount(5);
   for (const name of ['Door Open', 'Window Open', 'Wall Open', 'Ventilator Open']) {
     await expect(outerTable.getByRole('columnheader', { name, exact: true })).toHaveCount(0);
   }
   await expect(outerTable.getByRole('columnheader', { name: 'Faces' })).toBeVisible();
-  await page.getByText('5. Wall cladding & Dado Works', { exact: true }).click();
   await page.getByRole('button', { name: 'Remove Toilet 1 Wall Dado' }).click();
   await expect(page.getByRole('button', { name: 'Remove Toilet 1 Wall Dado' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Add Wall Surface' }).click();
@@ -162,7 +160,6 @@ test('wall surfaces can be deleted and stay deleted after saving', async ({ page
   await page.getByRole('button', { name: 'Update Project & Recalculate' }).click();
   await expect(page).not.toHaveURL(/\/edit/);
   await page.goto('/projects/test-project/edit');
-  await page.getByText('5. Wall cladding & Dado Works', { exact: true }).click();
   await expect(page.getByRole('button', { name: 'Remove Toilet 1 Wall Dado' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Remove Toilet 2 Wall Dado' })).toBeVisible();
   await page.getByRole('button', { name: 'Restore linked surfaces' }).click();
