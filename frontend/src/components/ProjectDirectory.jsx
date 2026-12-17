@@ -468,14 +468,14 @@ export function ProjectDirectoryPage({ setActiveTab, onSelectProject, appRates, 
   };
 
   if (projectId) {
-    if (section && !['edit', 'boq', 'sections', 'bom', 'quotation'].includes(section)) {
+    if (section && !['edit', 'boq', 'sections', 'bom', 'annex-b', 'annex-b-2', 'quotation'].includes(section)) {
       return <div role="alert">Unknown project page. <Link to="/projects">Back to projects</Link></div>;
     }
     if (!routeResult) return <div role="status" className="p-6 text-sm">Loading project…</div>;
     if (routeResult.error) return <div role="alert" className="p-6 text-sm">{routeResult.error} <Link className="underline" to="/projects">Back to projects</Link></div>;
     if (section !== 'edit' && routeProject) {
       const tab = section === 'bom' ? 'materials' : section || 'overview';
-      return <ProjectDetailView key={projectId} project={routeProject} materialsCatalog={materialsCatalog}
+      return <ProjectDetailView key={projectId} project={{ ...routeProject, annexClient: clients.find(c => String(c.id) === String(routeProject.client_id)) }} materialsCatalog={materialsCatalog}
         routeTab={tab} onTabChange={(next) => navigate(projectPath(projectId, next))}
         onBack={() => navigate('/projects')}
         onEditProject={() => navigate(projectPath(projectId, 'edit'))}

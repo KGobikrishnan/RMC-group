@@ -1,3 +1,4 @@
+import { AnnexView, AnnexMeasurementView } from './AnnexViews';
 import React, { useRef, useState } from 'react';
 import { groupBoqBySection } from '../utils/boqSections';
 import { BomDetailedTable } from './BomDetailedTable';
@@ -53,6 +54,10 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
     projectId: project?.id,
     selections: rawEstimateData.materialSelections || {},
   }));
+  const [remarks] = useState(rawEstimateData.annexRemarks || {});
+  const [annexText, setAnnexText] = useState(rawEstimateData.annexText || {});
+  const [remarksStatus, setRemarksStatus] = useState('');
+  const [remarksSaving, setRemarksSaving] = useState(false);
   const bomSaveLock = useRef(false);
   const [bomSaving, setBomSaving] = useState(false);
   const [bomSaveError, setBomSaveError] = useState('');
@@ -71,6 +76,28 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
   
   // Recalculate using audited engine to ensure 100% precision
   const estimate = calculateCivilEstimateComplete(estimateData, rates, materialsCatalog);
+
+  const saveRemarks = async () => {
+    setRemarksSaving(true);
+    setRemarksStatus('');
+    try {
+      const result = await saveProjectToBackend({
+        id: project.id, clientId: project.client_id || null, title: project.title,
+        projectCode: project.project_code, projectType: project.project_type,
+        siteAddress: project.site_address, status: project.status, stage: project.stage,
+        completionDate: project.completion_date,
+        estimateData: { ...rawEstimateData, materialSelections: bomMatSel, annexRemarks: remarks, annexText },
+        scheduleRates: rates,
+      });
+      if (!result?.success) throw new Error('Remarks could not be saved.');
+      setRemarksStatus('Annex changes saved.');
+      onProjectUpdated?.();
+    } catch (err) {
+      setRemarksStatus(err.message || 'Remarks could not be saved.');
+    } finally {
+      setRemarksSaving(false);
+    }
+  };
 
   const handleBomMaterialSelect = async (key, val) => {
     if (bomSaveLock.current) return;
@@ -487,6 +514,13 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
             <PackageCheck className="w-4 h-4" />
             <span>Materials Takeoff (BOM)</span>
           </button>
+
+          {['annex-b', 'annex-b-2'].map((tab) => (
+            <button key={tab} type="button" onClick={() => setActiveTab(tab)}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl whitespace-nowrap transition-all ${activeTab === tab ? 'bg-[#49225B] text-white' : 'text-[#7e578d] hover:bg-[#f5edf9]'}`}>
+              <FileText className="w-4 h-4" /> {tab === 'annex-b' ? 'Annex-B · Civil Schedule' : 'Annex-B (2) · Quantity Breakdown'}
+            </button>
+          ))}
 
           <button
             onClick={() => setActiveTab('quotation')}
@@ -1166,6 +1200,16 @@ export function ProjectDetailView({ project, onBack, onOpenQuotation, onEditProj
       {/* ============================================================== */}
       {/* TAB 5: CLIENT QUOTATION (PRINT / PDF READY)                    */}
       {/* ============================================================== */}
+      {activeTab === 'annex-b-2' && <AnnexMeasurementView estimate={estimate} />}
+      {activeTab === 'annex-b' && (
+        <AnnexView project={project} schedule={estimate.boqSchedule || []} detailed={activeTab === 'annex-b-2'}
+          textOverrides={annexText} onTextChange={(key, field, value) => {
+            setAnnexText(prev => ({ ...prev, [key]: { ...prev[key], [field]: value } }));
+            setRemarksStatus('');
+          }}
+          onSave={saveRemarks} saving={remarksSaving} status={remarksStatus} />
+      )}
+
       {activeTab === 'quotation' && (
         <FoundationQuotationView
           estimate={estimate}
